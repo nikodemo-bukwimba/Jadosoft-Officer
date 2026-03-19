@@ -1,5 +1,5 @@
-// main.dart
-// ─────────────────────────────────────────────────────────────
+﻿// main.dart
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // App entry point. Intentionally minimal.
 //
 // Responsibilities (and only these):
@@ -8,7 +8,7 @@
 //   - Hand off to HMSCPPD
 //
 // Everything else (theme, routing, BLoCs) lives in app/app.dart.
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'package:flutter/material.dart';
 
@@ -18,5 +18,6 @@ import 'config/di/injection_container.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initDependencies();
-  runApp(const HMSCPPD());
+  runApp(const JadoLite());
 }
+

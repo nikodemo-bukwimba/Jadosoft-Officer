@@ -1,4 +1,11 @@
-﻿import 'package:flutter/material.dart';
+﻿// order_form_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// Order creation — customer places their own order.
+// No customer selector — order is tied to the logged-in user.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../enums/order_form_node.dart';
@@ -6,14 +13,10 @@ import '../bloc/order_bloc.dart';
 import '../bloc/order_event.dart';
 import '../bloc/order_state.dart';
 import '../../domain/usecases/create_order_usecase.dart';
-import '../../../customer/data/datasources/customer_mock_datasource.dart';
-import '../../../customer/data/models/customer_model.dart';
 import '../../../product/data/datasources/product_mock_datasource.dart';
 import '../../../product/data/models/product_model.dart';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// OrderFormPage — Manual order creation / edit
-// ─────────────────────────────────────────────────────────────────────────────
+import '../../../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../../../features/auth/presentation/bloc/auth_state.dart';
 
 class OrderFormPage extends StatefulWidget {
   final OrderFormNode mode;
@@ -28,32 +31,29 @@ class OrderFormPage extends StatefulWidget {
 class _OrderFormPageState extends State<OrderFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _paymentRefController = TextEditingController();
+  final _notesController = TextEditingController();
 
   bool _isSubmitting = false;
-  bool _loadingLookups = true;
+  bool _loadingProducts = true;
 
-  List<CustomerModel> _customers = [];
   List<ProductModel> _products = [];
-  CustomerModel? _selectedCustomer;
   final List<_OrderLineItem> _lineItems = [];
 
   @override
   void initState() {
     super.initState();
-    _loadLookupData();
+    _loadProducts();
   }
 
-  Future<void> _loadLookupData() async {
-    final customers = await CustomerMockDataSource().getAll();
+  Future<void> _loadProducts() async {
     final products = await ProductMockDataSource().getAll();
     if (mounted) {
       setState(() {
-        _customers = customers.cast<CustomerModel>();
         _products = products
             .cast<ProductModel>()
             .where((p) => p.isAvailable && p.status != 'archived')
             .toList();
-        _loadingLookups = false;
+        _loadingProducts = false;
       });
     }
   }
@@ -64,23 +64,29 @@ class _OrderFormPageState extends State<OrderFormPage> {
   @override
   void dispose() {
     _paymentRefController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isCreate = widget.mode == OrderFormNode.create;
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isCreate ? 'New Order' : 'Edit Order'),
+        title: const Text('Place Order'),
         centerTitle: false,
       ),
       body: BlocListener<OrderBloc, OrderState>(
         listener: (context, state) {
           if (state is OrderOperationSuccess) {
             setState(() => _isSubmitting = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Order placed successfully!'),
+                backgroundColor: Colors.green,
+              ),
+            );
             context.pop();
           }
           if (state is OrderFailure) {
@@ -93,7 +99,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
             );
           }
         },
-        child: _loadingLookups
+        child: _loadingProducts
             ? const Center(child: CircularProgressIndicator())
             : Align(
                 alignment: Alignment.topCenter,
@@ -106,16 +112,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _SectionHeader(
-                            label: 'Customer',
-                            icon: Icons.person_outline,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildCustomerSelector(theme),
-                          const SizedBox(height: 24),
+                          // ── Order Items ──────────────────────
                           _SectionHeader(
                             label: 'Order Items',
-                            icon: Icons.inventory_2_outlined,
+                            icon: Icons.medication_outlined,
                             trailing: TextButton.icon(
                               onPressed: _addProduct,
                               icon: const Icon(Icons.add, size: 18),
@@ -127,15 +127,18 @@ class _OrderFormPageState extends State<OrderFormPage> {
                             _EmptyItemsPlaceholder(onAdd: _addProduct)
                           else
                             _buildItemsList(theme),
+
                           const SizedBox(height: 24),
+
+                          // ── Payment Reference ─────────────────
                           _SectionHeader(
-                            label: 'Payment Reference',
-                            icon: Icons.receipt_outlined,
+                            label: 'Payment',
+                            icon: Icons.payments_outlined,
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Optional — leave blank for cash orders. '
-                            'M-Pesa/Airtel ref auto-confirms the order.',
+                            'Enter your M-Pesa or Airtel Money reference '
+                            'to auto-confirm your order.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -151,11 +154,33 @@ class _OrderFormPageState extends State<OrderFormPage> {
                             ),
                             textCapitalization: TextCapitalization.characters,
                           ),
+
+                          const SizedBox(height: 16),
+
+                          // ── Notes ─────────────────────────────
+                          TextFormField(
+                            controller: _notesController,
+                            decoration: const InputDecoration(
+                              labelText: 'Order Notes (optional)',
+                              hintText: 'Any special instructions...',
+                              border: OutlineInputBorder(),
+                              prefixIcon: Icon(Icons.note_outlined),
+                            ),
+                            maxLines: 2,
+                          ),
+
                           const SizedBox(height: 24),
+
+                          // ── Total ─────────────────────────────
                           if (_lineItems.isNotEmpty) ...[
-                            _TotalCard(total: _calculatedTotal, theme: theme),
+                            _TotalCard(
+                              total: _calculatedTotal,
+                              theme: theme,
+                            ),
                             const SizedBox(height: 24),
                           ],
+
+                          // ── Submit ────────────────────────────
                           FilledButton(
                             onPressed: _isSubmitting ? null : _submit,
                             style: FilledButton.styleFrom(
@@ -170,9 +195,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                                       color: Colors.white,
                                     ),
                                   )
-                                : Text(
-                                    isCreate ? 'Create Order' : 'Save Changes',
-                                  ),
+                                : const Text('Place Order'),
                           ),
                           const SizedBox(height: 32),
                         ],
@@ -185,72 +208,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
-  // ── Customer selector ──────────────────────────────────────────────────────
-
-  Widget _buildCustomerSelector(ThemeData theme) {
-    return FormField<CustomerModel>(
-      validator: (_) =>
-          _selectedCustomer == null ? 'Please select a customer' : null,
-      builder: (state) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: _pickCustomer,
-            borderRadius: BorderRadius.circular(4),
-            child: InputDecorator(
-              decoration: InputDecoration(
-                labelText: 'Customer *',
-                border: const OutlineInputBorder(),
-                errorText: state.errorText,
-                suffixIcon: const Icon(Icons.arrow_drop_down),
-              ),
-              child: _selectedCustomer == null
-                  ? Text(
-                      'Select customer...',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _selectedCustomer!.businessName,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          _selectedCustomer!.officeAddress ?? '',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _pickCustomer() async {
-    final picked = await showModalBottomSheet<CustomerModel>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _CustomerListSheet(
-        customers: _customers,
-        selected: _selectedCustomer,
-      ),
-    );
-    if (picked != null && mounted) {
-      setState(() => _selectedCustomer = picked);
-    }
-  }
-
-  // ── Items list ─────────────────────────────────────────────────────────────
+  // ── Items list ─────────────────────────────────────────────
 
   Widget _buildItemsList(ThemeData theme) {
     return Column(
@@ -262,7 +220,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
             item: item,
             theme: theme,
             onRemove: () => setState(() => _lineItems.removeAt(i)),
-            onQtyChanged: (qty) => setState(() => _lineItems[i].quantity = qty),
+            onQtyChanged: (qty) =>
+                setState(() => _lineItems[i].quantity = qty),
           );
         }),
         const Divider(height: 24),
@@ -270,22 +229,22 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
-  // ── Add product: two-step — list sheet → qty dialog ────────────────────────
+  // ── Add product: list sheet → qty dialog ──────────────────
 
   Future<void> _addProduct() async {
     final alreadyAdded = _lineItems.map((e) => e.product.id).toSet();
-    final available = _products
-        .where((p) => !alreadyAdded.contains(p.id))
-        .toList();
+    final available =
+        _products.where((p) => !alreadyAdded.contains(p.id)).toList();
 
     if (available.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('All available products have been added')),
+        const SnackBar(
+          content: Text('All available products have been added'),
+        ),
       );
       return;
     }
 
-    // Step 1: pick product from list — sheet has NO setState, just pops value
     final picked = await showModalBottomSheet<ProductModel>(
       context: context,
       isScrollControlled: true,
@@ -294,7 +253,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
     if (picked == null || !mounted) return;
 
-    // Step 2: pick qty in a plain AlertDialog — completely isolated state
     final qty = await _showQtyDialog(picked);
     if (qty == null || !mounted) return;
 
@@ -320,8 +278,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Text(
                 'TZS ${product.price.toStringAsFixed(0)} per unit',
                 style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                ),
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
               ),
               const SizedBox(height: 20),
               Row(
@@ -337,9 +295,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     child: Text(
                       '$qty',
                       textAlign: TextAlign.center,
-                      style: Theme.of(ctx).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style:
+                          Theme.of(ctx).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -353,19 +312,21 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Text(
                 'Total: TZS ${(product.price * qty).toStringAsFixed(0)}',
                 style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(ctx).colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+                      color: Theme.of(ctx).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(null),
+              onPressed: () =>
+                  Navigator.of(ctx, rootNavigator: true).pop(null),
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(qty),
+              onPressed: () =>
+                  Navigator.of(ctx, rootNavigator: true).pop(qty),
               child: const Text('Add to Order'),
             ),
           ],
@@ -374,48 +335,53 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
-  // ── Submit ─────────────────────────────────────────────────────────────────
+  // ── Submit ─────────────────────────────────────────────────
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     if (_lineItems.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one product to the order')),
+        const SnackBar(
+          content: Text('Add at least one product to your order'),
+        ),
       );
       return;
     }
+
     setState(() => _isSubmitting = true);
 
+    // Get logged-in customer ID from auth state
+    final authState = context.read<AuthBloc>().state;
+    final customerId = authState is AuthAuthenticated
+        ? authState.activeSession.user.id
+        : 'guest';
+
     final items = _lineItems
-        .map(
-          (e) => {
-            'productId': e.product.id,
-            'name': e.product.name,
-            'unitPrice': e.product.price,
-            'qty': e.quantity,
-            'subtotal': e.product.price * e.quantity,
-          },
-        )
+        .map((e) => {
+              'productId': e.product.id,
+              'name': e.product.name,
+              'unitPrice': e.product.price,
+              'qty': e.quantity,
+              'subtotal': e.product.price * e.quantity,
+            })
         .toList();
 
     context.read<OrderBloc>().add(
-      OrderCreateRequested(
-        CreateOrderParams(
-          customerId: _selectedCustomer!.id,
-          items: items,
-          total: _calculatedTotal,
-          paymentRef: _paymentRefController.text.trim().isEmpty
-              ? null
-              : _paymentRefController.text.trim(),
-        ),
-      ),
-    );
+          OrderCreateRequested(
+            CreateOrderParams(
+              customerId: customerId,
+              items: items,
+              total: _calculatedTotal,
+              paymentRef: _paymentRefController.text.trim().isEmpty
+                  ? null
+                  : _paymentRefController.text.trim(),
+            ),
+          ),
+        );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Internal line item model
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Internal model ─────────────────────────────────────────
 
 class _OrderLineItem {
   final ProductModel product;
@@ -423,9 +389,7 @@ class _OrderLineItem {
   _OrderLineItem({required this.product, required this.quantity});
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Section header
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Section header ──────────────────────────────────────────
 
 class _SectionHeader extends StatelessWidget {
   final String label;
@@ -458,9 +422,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Empty items placeholder
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Empty items placeholder ─────────────────────────────────
 
 class _EmptyItemsPlaceholder extends StatelessWidget {
   final VoidCallback onAdd;
@@ -501,9 +463,7 @@ class _EmptyItemsPlaceholder extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Line item row
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Line item row ───────────────────────────────────────────
 
 class _LineItemRow extends StatelessWidget {
   final _OrderLineItem item;
@@ -562,14 +522,11 @@ class _LineItemRow extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Qty stepper — used only on the main form page (inside Scaffold/Material)
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Qty stepper ─────────────────────────────────────────────
 
 class _QtyStepper extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
-
   const _QtyStepper({required this.value, required this.onChanged});
 
   @override
@@ -592,9 +549,8 @@ class _QtyStepper extends StatelessWidget {
             child: Text(
               '$value',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           _StepBtn(
@@ -610,7 +566,6 @@ class _QtyStepper extends StatelessWidget {
 class _StepBtn extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
-
   const _StepBtn({required this.icon, this.onTap});
 
   @override
@@ -633,14 +588,11 @@ class _StepBtn extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Total card
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Total card ──────────────────────────────────────────────
 
 class _TotalCard extends StatelessWidget {
   final double total;
   final ThemeData theme;
-
   const _TotalCard({required this.total, required this.theme});
 
   @override
@@ -676,122 +628,10 @@ class _TotalCard extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Customer list sheet — StatelessWidget, pops selected customer
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _CustomerListSheet extends StatefulWidget {
-  final List<CustomerModel> customers;
-  final CustomerModel? selected;
-
-  const _CustomerListSheet({required this.customers, this.selected});
-
-  @override
-  State<_CustomerListSheet> createState() => _CustomerListSheetState();
-}
-
-class _CustomerListSheetState extends State<_CustomerListSheet> {
-  String _search = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final filtered = widget.customers.where((c) {
-      final q = _search.toLowerCase();
-      return c.businessName.toLowerCase().contains(q) ||
-          (c.ownerName?.toLowerCase().contains(q) ?? false) ||
-          (c.officeAddress?.toLowerCase().contains(q) ?? false);
-    }).toList();
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      maxChildSize: 0.92,
-      minChildSize: 0.4,
-      expand: false,
-      builder: (ctx, scrollController) => Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 10, bottom: 8),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(
-              'Select Customer',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: TextField(
-              autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Search by name or address...',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              onChanged: (v) => setState(() => _search = v),
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: ListView.builder(
-              controller: scrollController,
-              itemCount: filtered.length,
-              itemBuilder: (_, i) {
-                final c = filtered[i];
-                final isSelected = widget.selected?.id == c.id;
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    child: Text(
-                      c.businessName[0].toUpperCase(),
-                      style: TextStyle(
-                        color: theme.colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  title: Text(c.businessName),
-                  subtitle: Text(
-                    '${c.ownerName ?? ''} · ${c.officeAddress ?? ''}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: isSelected
-                      ? Icon(
-                          Icons.check_circle,
-                          color: theme.colorScheme.primary,
-                        )
-                      : null,
-                  selected: isSelected,
-                  onTap: () => Navigator.of(ctx).pop(c),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Product list sheet — StatelessWidget, pops selected product
-// No setState anywhere — qty is handled by AlertDialog in parent
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Product list sheet ──────────────────────────────────────
 
 class _ProductListSheet extends StatelessWidget {
   final List<ProductModel> products;
-
   const _ProductListSheet({required this.products});
 
   @override
@@ -809,17 +649,18 @@ class _ProductListSheet extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
+              color: theme.colorScheme.onSurfaceVariant
+                  .withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+                horizontal: 16, vertical: 10),
             child: Text(
               'Select Product',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           const Divider(height: 1),
@@ -843,7 +684,8 @@ class _ProductListSheet extends StatelessWidget {
                     ),
                   ),
                   title: Text(p.name),
-                  subtitle: Text('TZS ${p.price.toStringAsFixed(0)}'),
+                  subtitle: Text(
+                      'TZS ${p.price.toStringAsFixed(0)}'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(ctx).pop(p),
                 );

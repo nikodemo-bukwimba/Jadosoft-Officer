@@ -1,27 +1,27 @@
-// profile_repository_impl.dart
-// ─────────────────────────────────────────────────────────────
+﻿// profile_repository_impl.dart
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Cache-first strategy:
 //
 //   1. Read active user's email from SecureStorageService.
 //   2. Check ProfileCacheDao for a fresh row (within TTL).
-//   3. If fresh  → return cached ProfileModel immediately.
-//   4. If stale/missing → call remote → save result → return.
-//   5. If remote fails AND stale cache exists → return stale data.
+//   3. If fresh  â†’ return cached ProfileModel immediately.
+//   4. If stale/missing â†’ call remote â†’ save result â†’ return.
+//   5. If remote fails AND stale cache exists â†’ return stale data.
 //      (graceful degradation: user sees last-known profile instead
 //       of an error screen when briefly offline)
 //
 // TTL is controlled by AppConstants.profileCacheTtlMinutes.
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'dart:convert';
 
 import 'package:dartz/dartz.dart';
-import 'package:admin_panel/core/constants/app_constants.dart';
-import 'package:admin_panel/core/database/app_database.dart';
-import 'package:admin_panel/core/database/profile_cache_dao.dart';
-import 'package:admin_panel/core/error/exceptions.dart';
-import 'package:admin_panel/core/error/failures.dart';
-import 'package:admin_panel/core/storage/secure_storage_service.dart';
+import 'package:jado_lite/core/constants/app_constants.dart';
+import 'package:jado_lite/core/database/app_database.dart';
+import 'package:jado_lite/core/database/profile_cache_dao.dart';
+import 'package:jado_lite/core/error/exceptions.dart';
+import 'package:jado_lite/core/error/failures.dart';
+import 'package:jado_lite/core/storage/secure_storage_service.dart';
 import 'package:drift/drift.dart' show Value;
 
 import '../../../../features/auth/data/models/user_model.dart';
@@ -45,10 +45,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<Either<Failure, ProfileEntity>> getOwnProfile() async {
-    // ── Step 1: Identify active user ──────────────────────
+    // â”€â”€ Step 1: Identify active user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     final email = await _storage.read(AppConstants.activeAccountKey);
 
-    // ── Step 2: Try cache ─────────────────────────────────
+    // â”€â”€ Step 2: Try cache â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     CachedProfile? cached;
     if (email != null) {
       cached = await _cacheDao.getByEmail(email);
@@ -58,11 +58,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
       return Right(_fromCacheRow(cached));
     }
 
-    // ── Step 3: Fetch remote ──────────────────────────────
+    // â”€â”€ Step 3: Fetch remote â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     try {
       final profile = await _remote.getOwnProfile();
 
-      // ── Step 4: Persist to cache ──────────────────────
+      // â”€â”€ Step 4: Persist to cache â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       if (email != null) {
         await _cacheDao.upsert(
           CachedProfilesCompanion(
@@ -80,10 +80,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
       return Right(profile);
     } on AuthException catch (e) {
-      // ── Step 5a: Auth error — don't serve stale, force re-login ─
+      // â”€â”€ Step 5a: Auth error â€” don't serve stale, force re-login â”€
       return Left(AuthFailure(e.message));
     } on NetworkException catch (e) {
-      // ── Step 5b: Network failure — serve stale cache if available ─
+      // â”€â”€ Step 5b: Network failure â€” serve stale cache if available â”€
       if (cached != null) {
         return Right(_fromCacheRow(cached));
       }
@@ -101,9 +101,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
     }
   }
 
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Helpers
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   bool _isFresh(int fetchedAtMs) {
     final age = DateTime.now().millisecondsSinceEpoch - fetchedAtMs;
@@ -137,11 +137,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
     );
   }
 
-  // ── Serialisers ───────────────────────────────────────────
+  // â”€â”€ Serialisers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   String _encodeUser(dynamic user) {
     if (user is UserModel) return jsonEncode(user.toJson());
-    // Fallback — build UserModel from entity fields
+    // Fallback â€” build UserModel from entity fields
     return jsonEncode(
       UserModel(
         id: user.id,
@@ -198,3 +198,4 @@ class ProfileRepositoryImpl implements ProfileRepository {
     );
   }
 }
+

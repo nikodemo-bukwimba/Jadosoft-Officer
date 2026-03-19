@@ -1,11 +1,7 @@
-// shell_page_home_tab.dart
+// shell_page.dart
 // ─────────────────────────────────────────────────────────────
-// Admin command centre — the authenticated landing page.
-//
-// Displays all system modules organized by functional group.
-// Each card navigates to its feature's list/dashboard page.
-// Integration monitoring pages are accessible from here even
-// though they don't have dedicated sidebar nav entries.
+// Jado Lite — Customer App home tab.
+// Customer landing page showing quick access to all features.
 // ─────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -46,7 +42,7 @@ class _HomeContent extends StatelessWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // ── Header ──────────────────────────────────────────
+          // ── Header ─────────────────────────────────────────
           SliverToBoxAdapter(child: _GreetingHeader(auth: auth)),
 
           // ── Feature sections ────────────────────────────────
@@ -54,31 +50,46 @@ class _HomeContent extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+
                 _FeatureSection(
-                  title: 'Field Operations',
-                  subtitle: 'Officers, customers, visits & reporting',
-                  accentColor: scheme.primary,
+                  title: 'Shop',
+                  subtitle: 'Browse products and active promotions',
+                  accentColor: const Color(0xFF3F51B5),
                   items: [
-                    _FeatureItem(icon: Icons.badge_outlined,              label: 'Officers',      path: AppRouter.officerList,    accent: const Color(0xFF2196F3)),
-                    _FeatureItem(icon: Icons.store_outlined,              label: 'Customers',     path: AppRouter.customerList,   accent: const Color(0xFF4CAF50)),
-                    _FeatureItem(icon: Icons.place_outlined,              label: 'Visits',        path: AppRouter.visitList,      accent: const Color(0xFFFF9800)),
-                    _FeatureItem(icon: Icons.calendar_month_outlined,     label: 'Weekly Plans',  path: AppRouter.weeklyPlanList, accent: const Color(0xFF9C27B0)),
-                    _FeatureItem(icon: Icons.summarize_outlined,          label: 'Daily Reports', path: AppRouter.dailyReportList,accent: const Color(0xFF00BCD4)),
+                    _FeatureItem(
+                      icon: Icons.medication_outlined,
+                      label: 'Products',
+                      path: AppRouter.productList,
+                      accent: const Color(0xFF3F51B5),
+                    ),
+                    _FeatureItem(
+                      icon: Icons.local_offer_outlined,
+                      label: 'Promotions',
+                      path: AppRouter.promotionList,
+                      accent: const Color(0xFFE91E63),
+                    ),
                   ],
                 ),
 
                 const SizedBox(height: 28),
 
                 _FeatureSection(
-                  title: 'Products & Commerce',
-                  subtitle: 'Catalog, promotions, orders & payments',
-                  accentColor: const Color(0xFFFF9800),
+                  title: 'My Orders',
+                  subtitle: 'Place and track your orders',
+                  accentColor: const Color(0xFF009688),
                   items: [
-                    _FeatureItem(icon: Icons.category_outlined,           label: 'Categories',  path: AppRouter.categoryList,  accent: const Color(0xFF607D8B)),
-                    _FeatureItem(icon: Icons.inventory_2_outlined,        label: 'Products',    path: AppRouter.productList,   accent: const Color(0xFF3F51B5)),
-                    _FeatureItem(icon: Icons.campaign_outlined,           label: 'Promotions',  path: AppRouter.promotionList, accent: const Color(0xFFE91E63)),
-                    _FeatureItem(icon: Icons.receipt_long_outlined,       label: 'Orders',      path: AppRouter.orderList,     accent: const Color(0xFF009688)),
-                    _FeatureItem(icon: Icons.payments_outlined,           label: 'Payments',    path: AppRouter.paymentList,   accent: const Color(0xFF4CAF50)),
+                    _FeatureItem(
+                      icon: Icons.shopping_bag_outlined,
+                      label: 'My Orders',
+                      path: AppRouter.orderList,
+                      accent: const Color(0xFF009688),
+                    ),
+                    _FeatureItem(
+                      icon: Icons.receipt_outlined,
+                      label: 'Payments',
+                      path: AppRouter.paymentList,
+                      accent: const Color(0xFF4CAF50),
+                    ),
                   ],
                 ),
 
@@ -86,40 +97,40 @@ class _HomeContent extends StatelessWidget {
 
                 _FeatureSection(
                   title: 'Communication',
-                  subtitle: 'Messages & notification centre',
+                  subtitle: 'Messages and notifications',
                   accentColor: const Color(0xFF9C27B0),
                   items: [
-                    _FeatureItem(icon: Icons.forum_outlined,              label: 'Messages',      path: AppRouter.conversationList, accent: const Color(0xFF2196F3)),
-                    _FeatureItem(icon: Icons.notifications_outlined,      label: 'Notifications', path: AppRouter.notificationList, accent: const Color(0xFFFF5722)),
+                    _FeatureItem(
+                      icon: Icons.forum_outlined,
+                      label: 'Messages',
+                      path: AppRouter.conversationList,
+                      accent: const Color(0xFF2196F3),
+                    ),
+                    _FeatureItem(
+                      icon: Icons.notifications_outlined,
+                      label: 'Notifications',
+                      path: AppRouter.notificationList,
+                      accent: const Color(0xFFFF5722),
+                    ),
                   ],
                 ),
 
                 const SizedBox(height: 28),
 
                 _FeatureSection(
-                  title: 'Analytics & Reports',
-                  subtitle: 'Dashboards, exports & audit trail',
-                  accentColor: const Color(0xFF4CAF50),
-                  items: [
-                    _FeatureItem(icon: Icons.insights_outlined,           label: 'Marketing',     path: AppRouter.marketingDashboard, accent: const Color(0xFF2196F3)),
-                    _FeatureItem(icon: Icons.trending_up_outlined,        label: 'Sales',         path: AppRouter.salesDashboard,     accent: const Color(0xFF4CAF50)),
-                    _FeatureItem(icon: Icons.file_download_outlined,      label: 'Export',        path: AppRouter.reportExport,       accent: const Color(0xFF607D8B)),
-                    _FeatureItem(icon: Icons.history_outlined,            label: 'Activity Logs', path: AppRouter.activityLogList,    accent: const Color(0xFF795548)),
-                  ],
-                ),
-
-                const SizedBox(height: 28),
-
-                _FeatureSection(
-                  title: 'Integrations',
-                  subtitle: 'SMS, WhatsApp & mobile money status',
+                  title: 'My Account',
+                  subtitle: 'Manage your business profile',
                   accentColor: const Color(0xFF607D8B),
                   items: [
-                    _FeatureItem(icon: Icons.sms_outlined,                label: 'SMS Gateway',   path: AppRouter.smsGateway,  accent: const Color(0xFF009688)),
-                    _FeatureItem(icon: Icons.chat_outlined,               label: 'WhatsApp',      path: AppRouter.whatsapp,    accent: const Color(0xFF4CAF50)),
-                    _FeatureItem(icon: Icons.phone_android_outlined,      label: 'Mobile Money',  path: AppRouter.mobileMoney, accent: const Color(0xFFFF9800)),
+                    _FeatureItem(
+                      icon: Icons.store_outlined,
+                      label: 'My Profile',
+                      path: AppRouter.profile,
+                      accent: const Color(0xFF607D8B),
+                    ),
                   ],
                 ),
+
               ]),
             ),
           ),
@@ -159,19 +170,19 @@ class _GreetingHeader extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             scheme.primaryContainer,
-            scheme.primaryContainer.withOpacity(0.6),
+            scheme.primaryContainer.withValues(alpha: 0.6),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
-          // ── Avatar ──────────────────────────────────────────
+          // ── Avatar ─────────────────────────────────────────
           Container(
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: scheme.primary.withOpacity(0.15),
+              color: scheme.primary.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Center(
@@ -186,7 +197,7 @@ class _GreetingHeader extends StatelessWidget {
           ),
           const SizedBox(width: 20),
 
-          // ── Text block ──────────────────────────────────────
+          // ── Text block ─────────────────────────────────────
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,7 +205,7 @@ class _GreetingHeader extends StatelessWidget {
                 Text(
                   '$_greeting,',
                   style: textTheme.bodyLarge?.copyWith(
-                    color: scheme.onPrimaryContainer.withOpacity(0.7),
+                    color: scheme.onPrimaryContainer.withValues(alpha: 0.7),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -213,7 +224,7 @@ class _GreetingHeader extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: scheme.primary.withOpacity(0.12),
+                      color: scheme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -229,12 +240,12 @@ class _GreetingHeader extends StatelessWidget {
             ),
           ),
 
-          // ── Pharmacy brand mark ─────────────────────────────
+          // ── Brand mark ─────────────────────────────────────
           Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: scheme.primary.withOpacity(0.1),
+              color: scheme.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
@@ -274,7 +285,7 @@ class _FeatureSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Section header ─────────────────────────────────────
+        // ── Section header ──────────────────────────────────
         Row(
           children: [
             Container(
@@ -311,11 +322,10 @@ class _FeatureSection extends StatelessWidget {
 
         const SizedBox(height: 14),
 
-        // ── Card grid ──────────────────────────────────────────
+        // ── Card grid ───────────────────────────────────────
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            // Responsive columns: 2 on small, 3 on medium, 4+ on wide
             final crossAxisCount = width < 400 ? 2 : width < 700 ? 3 : 4;
             final childAspectRatio = width < 400 ? 1.15 : 1.2;
 
@@ -326,9 +336,7 @@ class _FeatureSection extends StatelessWidget {
               crossAxisSpacing: 10,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              children: items
-                  .map((item) => _FeatureCard(item: item))
-                  .toList(),
+              children: items.map((item) => _FeatureCard(item: item)).toList(),
             );
           },
         ),
@@ -360,7 +368,7 @@ class _FeatureCard extends StatelessWidget {
             color: scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: scheme.outlineVariant.withOpacity(0.5),
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
               width: 1,
             ),
           ),
@@ -369,24 +377,16 @@ class _FeatureCard extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // ── Icon container ────────────────────────────
                 Container(
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: item.accent.withOpacity(0.12),
+                    color: item.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(
-                    item.icon,
-                    color: item.accent,
-                    size: 24,
-                  ),
+                  child: Icon(item.icon, color: item.accent, size: 24),
                 ),
-
                 const SizedBox(height: 10),
-
-                // ── Label ─────────────────────────────────────
                 Text(
                   item.label,
                   style: textTheme.labelMedium?.copyWith(

@@ -1,14 +1,17 @@
-﻿import 'package:flutter/material.dart';
+﻿// notification_list_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// Notification inbox — order alerts, promotions, delivery updates.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
 import '../../domain/entities/notification_entity.dart';
-import '../../domain/value_objects/notification_status.dart';
 import '../bloc/notification_bloc.dart';
 import '../bloc/notification_event.dart';
 import '../bloc/notification_state.dart';
-import '../widgets/notification_card_tile.dart';
-import '../widgets/notification_list_row.dart';
-
-enum _ViewMode { cards, list, table }
 
 class NotificationListPage extends StatefulWidget {
   const NotificationListPage({super.key});
@@ -18,58 +21,28 @@ class NotificationListPage extends StatefulWidget {
 }
 
 class _NotificationListPageState extends State<NotificationListPage> {
-  _ViewMode _viewMode = _ViewMode.cards;
-  String _search = '';
-  NotificationStatus? _filterStatus;
-  String? _filterChannel;
-
-  static const _channels = ['sms', 'whatsapp', 'in_app'];
+  // Filter: null = all, true = unread, false = read
+  bool? _showUnreadOnly;
 
   List<NotificationEntity> _apply(List<NotificationEntity> items) {
-    var r = items;
-    if (_filterStatus != null) {
-      r = r
-          .where((e) =>
-              NotificationStatusX.fromString(e.status) == _filterStatus)
-          .toList();
+    if (_showUnreadOnly == true) {
+      return items.where((e) => !e.isRead).toList();
     }
-    if (_filterChannel != null) {
-      r = r.where((e) => e.channel == _filterChannel).toList();
-    }
-    if (_search.isNotEmpty) {
-      final q = _search.toLowerCase();
-      r = r
-          .where((e) =>
-              e.recipientId.toLowerCase().contains(q) ||
-              e.content.toLowerCase().contains(q) ||
-              (e.templateId ?? '').toLowerCase().contains(q))
-          .toList();
-    }
-    return r;
+    return items;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return BlocListener<NotificationBloc, NotificationState>(
       listener: (context, state) {
-        if (state is NotificationOperationSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.green,
-            ),
-          );
-          context
-              .read<NotificationBloc>()
-              .add(NotificationLoadAllRequested());
-        }
         if (state is NotificationFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message),
-              backgroundColor: theme.colorScheme.error,
+              backgroundColor: scheme.error,
             ),
           );
         }
@@ -79,118 +52,164 @@ class _NotificationListPageState extends State<NotificationListPage> {
           title: const Text('Notifications'),
           centerTitle: false,
           actions: [
-            // Status filter
-            PopupMenuButton<NotificationStatus?>(
-              icon: Badge(
-                isLabelVisible: _filterStatus != null,
-                child: const Icon(Icons.filter_list),
-              ),
-              tooltip: 'Filter by status',
-              onSelected: (v) => setState(() => _filterStatus = v),
-              itemBuilder: (_) => [
-                const PopupMenuItem(value: null, child: Text('All statuses')),
-                ...NotificationStatus.values.map((s) => PopupMenuItem(
-                      value: s,
-                      child: Text(s.displayName),
-                    )),
-              ],
+            // Simple unread toggle only
+            FilterChip(
+              label: const Text('Unread'),
+              selected: _showUnreadOnly == true,
+              onSelected: (v) =>
+                  setState(() => _showUnreadOnly = v ? true : null),
             ),
-            // Channel filter
-            PopupMenuButton<String?>(
-              icon: Badge(
-                isLabelVisible: _filterChannel != null,
-                child: const Icon(Icons.cell_tower_outlined),
-              ),
-              tooltip: 'Filter by channel',
-              onSelected: (v) => setState(() => _filterChannel = v),
-              itemBuilder: (_) => [
-                const PopupMenuItem(value: null, child: Text('All channels')),
-                ..._channels.map((c) => PopupMenuItem(
-                      value: c,
-                      child: Text(_channelLabel(c)),
-                    )),
-              ],
-            ),
-            // View toggle
-            _ViewToggle(
-                current: _viewMode,
-                onChanged: (v) => setState(() => _viewMode = v)),
             const SizedBox(width: 8),
           ],
         ),
-        body: Column(
-          children: [
-            // Search
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: SearchBar(
-                hintText: 'Search by recipient, content…',
-                leading: const Icon(Icons.search, size: 20),
-                padding: const WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(horizontal: 16)),
-                onChanged: (v) => setState(() => _search = v),
-              ),
-            ),
-            // Active filter chips
-            if (_filterStatus != null || _filterChannel != null)
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Row(
-                  children: [
-                    if (_filterStatus != null)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: FilterChip(
-                          label: Text(_filterStatus!.displayName),
-                          selected: true,
-                          onSelected: (_) =>
-                              setState(() => _filterStatus = null),
-                          deleteIcon: const Icon(Icons.close, size: 14),
-                          onDeleted: () =>
-                              setState(() => _filterStatus = null),
-                        ),
-                      ),
-                    if (_filterChannel != null)
-                      FilterChip(
-                        label: Text(_channelLabel(_filterChannel!)),
-                        selected: true,
-                        onSelected: (_) =>
-                            setState(() => _filterChannel = null),
-                        deleteIcon: const Icon(Icons.close, size: 14),
-                        onDeleted: () =>
-                            setState(() => _filterChannel = null),
-                      ),
-                  ],
+        body: BlocBuilder<NotificationBloc, NotificationState>(
+          builder: (context, state) {
+            if (state is NotificationLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (state is NotificationFailure) {
+              return _ErrorView(
+                message: state.message,
+                onRetry: () => context.read<NotificationBloc>().add(
+                  NotificationLoadAllRequested(),
                 ),
+              );
+            }
+            if (state is NotificationEmpty) {
+              return const _EmptyView();
+            }
+            if (state is NotificationListLoaded) {
+              final items = _apply(state.items);
+              if (items.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No unread notifications.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+              return RefreshIndicator(
+                onRefresh: () async => context.read<NotificationBloc>().add(
+                  NotificationLoadAllRequested(),
+                ),
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) =>
+                      Divider(height: 1, color: scheme.outlineVariant),
+                  itemBuilder: (_, i) => _NotificationTile(
+                    item: items[i],
+                    onTap: () => context.push(
+                      AppRouter.notificationDetailPath(items[i].id),
+                    ),
+                  ),
+                ),
+              );
+            }
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// ── Notification tile ───────────────────────────────────────
+
+class _NotificationTile extends StatelessWidget {
+  final NotificationEntity item;
+  final VoidCallback onTap;
+  const _NotificationTile({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isUnread = !item.isRead;
+
+    // Icon + colour per notification type
+    final (icon, color) = switch (item.type) {
+      'order_update' => (Icons.shopping_bag_outlined, Colors.teal),
+      'payment' => (Icons.payments_outlined, Colors.green),
+      'promotion' => (Icons.local_offer_outlined, Colors.pink),
+      'delivery' => (Icons.local_shipping_outlined, Colors.orange),
+      _ => (Icons.notifications_outlined, scheme.primary),
+    };
+
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        color: isUnread
+            ? scheme.primaryContainer.withValues(alpha: 0.15)
+            : Colors.transparent,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Icon
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
               ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(width: 12),
+
             // Content
             Expanded(
-              child: BlocBuilder<NotificationBloc, NotificationState>(
-                builder: (context, state) {
-                  if (state is NotificationLoading) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (state is NotificationFailure) {
-                    return _ErrorView(
-                      message: state.message,
-                      onRetry: () => context
-                          .read<NotificationBloc>()
-                          .add(NotificationLoadAllRequested()),
-                    );
-                  }
-                  if (state is NotificationEmpty) {
-                    return const _EmptyView(filtered: false);
-                  }
-                  if (state is NotificationListLoaded) {
-                    final items = _apply(state.items);
-                    if (items.isEmpty) {
-                      return const _EmptyView(filtered: true);
-                    }
-                    return _buildContent(items, theme);
-                  }
-                  return const SizedBox.shrink();
-                },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _typeLabel(item.type),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        _timeAgo(item.createdAt),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (isUnread) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: scheme.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.content,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: isUnread
+                          ? scheme.onSurface
+                          : scheme.onSurfaceVariant,
+                      fontWeight: isUnread
+                          ? FontWeight.w500
+                          : FontWeight.normal,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
           ],
@@ -199,99 +218,28 @@ class _NotificationListPageState extends State<NotificationListPage> {
     );
   }
 
-  Widget _buildContent(List<NotificationEntity> items, ThemeData theme) {
-    switch (_viewMode) {
-      case _ViewMode.cards:
-        return RefreshIndicator(
-          onRefresh: () async => context
-              .read<NotificationBloc>()
-              .add(NotificationLoadAllRequested()),
-          child: ListView.builder(
-            padding: const EdgeInsets.only(bottom: 24),
-            itemCount: items.length,
-            itemBuilder: (_, i) => NotificationCardTile(item: items[i]),
-          ),
-        );
+  String _typeLabel(String type) => switch (type) {
+    'order_update' => 'Order Update',
+    'payment' => 'Payment',
+    'promotion' => 'Special Offer',
+    'delivery' => 'Delivery',
+    _ => 'Notification',
+  };
 
-      case _ViewMode.list:
-        return RefreshIndicator(
-          onRefresh: () async => context
-              .read<NotificationBloc>()
-              .add(NotificationLoadAllRequested()),
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: items.length,
-            separatorBuilder: (_, __) =>
-                Divider(height: 1, color: theme.colorScheme.outlineVariant),
-            itemBuilder: (_, i) => NotificationListRow(item: items[i]),
-          ),
-        );
-
-      case _ViewMode.table:
-        return SingleChildScrollView(
-          scrollDirection: Axis.vertical,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: IntrinsicWidth(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  NotificationTableRow.header(),
-                  ...items.map((e) => NotificationTableRow(item: e)),
-                ],
-              ),
-            ),
-          ),
-        );
-    }
-  }
-
-  String _channelLabel(String c) => switch (c) {
-        'sms' => 'SMS',
-        'whatsapp' => 'WhatsApp',
-        'in_app' => 'In-App',
-        _ => c,
-      };
-}
-
-// ─── View Toggle ───────────────────────────────────────────────────────────
-
-class _ViewToggle extends StatelessWidget {
-  final _ViewMode current;
-  final ValueChanged<_ViewMode> onChanged;
-  const _ViewToggle({required this.current, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _btn(context, _ViewMode.cards, Icons.view_agenda_outlined),
-        _btn(context, _ViewMode.list, Icons.format_list_bulleted),
-        _btn(context, _ViewMode.table, Icons.table_rows_outlined),
-      ],
-    );
-  }
-
-  Widget _btn(BuildContext ctx, _ViewMode mode, IconData icon) {
-    final selected = current == mode;
-    return IconButton(
-      icon: Icon(icon),
-      color: selected
-          ? Theme.of(ctx).colorScheme.primary
-          : Theme.of(ctx).colorScheme.outline,
-      iconSize: 20,
-      onPressed: () => onChanged(mode),
-      tooltip: mode.name,
-    );
+  String _timeAgo(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    return '${dt.day}/${dt.month}/${dt.year}';
   }
 }
 
-// ─── Empty & Error ─────────────────────────────────────────────────────────
+// ── Empty & Error ───────────────────────────────────────────
 
 class _EmptyView extends StatelessWidget {
-  final bool filtered;
-  const _EmptyView({required this.filtered});
+  const _EmptyView();
 
   @override
   Widget build(BuildContext context) {
@@ -299,21 +247,22 @@ class _EmptyView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.notifications_none_outlined,
-              size: 56, color: Theme.of(context).colorScheme.outline),
+          Icon(
+            Icons.notifications_none_outlined,
+            size: 56,
+            color: Theme.of(context).colorScheme.outline,
+          ),
           const SizedBox(height: 16),
           Text(
-            filtered
-                ? 'No notifications match your filter'
-                : 'No notifications yet',
+            'No notifications yet',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           Text(
-            'System notifications will appear here.',
+            'Order updates and offers will appear here.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -332,8 +281,11 @@ class _ErrorView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline,
-              size: 48, color: Theme.of(context).colorScheme.error),
+          Icon(
+            Icons.error_outline,
+            size: 48,
+            color: Theme.of(context).colorScheme.error,
+          ),
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 16),

@@ -1,5 +1,5 @@
-// permission_guard.dart
-// ─────────────────────────────────────────────────────────────
+﻿// permission_guard.dart
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Wraps any widget and renders NOTHING if the current user
 // does not satisfy the given permission requirement.
 //
@@ -33,10 +33,10 @@
 //       permission: 'actor_types.view',  // from feature.config.json
 //       child: ...,
 //     )
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-import 'package:admin_panel/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:admin_panel/features/auth/presentation/bloc/auth_state.dart';
+import 'package:jado_lite/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:jado_lite/features/auth/presentation/bloc/auth_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -105,7 +105,7 @@ class PermissionGuard extends StatelessWidget {
   }
 }
 
-// ── Convenience: Dashboard guard ─────────────────────────────
+// â”€â”€ Convenience: Dashboard guard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Uses the 'dashboard.view' permission slug.
 
 class DashboardGuard extends StatelessWidget {
@@ -116,3 +116,4 @@ class DashboardGuard extends StatelessWidget {
   Widget build(BuildContext context) =>
       PermissionGuard(permission: 'dashboard.view', child: child);
 }
+

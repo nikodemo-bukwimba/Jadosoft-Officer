@@ -1,8 +1,9 @@
 ﻿// app_router.dart
 // -------------------------------------------------------------
-// Application routing � GoRouter configuration.
-// All 21 features wired. Seq 1 (Shell) + Seq 2 (Auth) are the
-// foundation; Seq 3�21 register inside the ShellRoute.
+// Application routing — GoRouter configuration.
+// Jado Lite — Customer App
+// Features: auth, profile, products, promotions, orders,
+//           payments, notifications, conversations
 // -------------------------------------------------------------
 
 import 'dart:async';
@@ -10,284 +11,102 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../config/di/injection_container.dart';
 import '../../core/enums/form_mode.dart';
-import '../../features/auth/presentation/bloc/auth_bloc.dart';
-import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/domain/entities/account_session.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_event.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/account_picker_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
-import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
-import '../../features/auth/presentation/bloc/auth_event.dart';
-// hide HomeTab � it is also defined in shell_page_home_tab.dart
 import '../shell/shell_page_home_tab.dart';
 import '../shell/shell_nav_items.dart';
 import '../../customnav/adaptive_nav_shell.dart';
 
-// -- GENERATOR FEATURE PAGE IMPORTS � append only ----------------------
-
-// Actor (HMSCP core � L1)
-import '../../features/actor/presentation/pages/actor_list_page.dart';
-import '../../features/actor/presentation/pages/actor_detail_page.dart';
-import '../../features/actor/presentation/pages/actor_form_page.dart';
-import '../../features/actor/presentation/bloc/actor_bloc.dart';
-import '../../features/actor/presentation/bloc/actor_event.dart';
-
-// Phase 3 � External Integrations (L5)
-import '../../features/sms_gateway/presentation/cubit/sms_gateway_cubit.dart';
-import '../../features/sms_gateway/presentation/pages/sms_gateway_page.dart';
-import '../../features/whatsapp/presentation/cubit/whatsapp_cubit.dart';
-import '../../features/whatsapp/presentation/pages/whatsapp_page.dart';
-import '../../features/mobile_money/presentation/cubit/mobile_money_cubit.dart';
-import '../../features/mobile_money/presentation/pages/mobile_money_page.dart';
-
-// Phase 4 � Officers (L2)
-import '../../features/officer/presentation/bloc/officer_bloc.dart';
-import '../../features/officer/presentation/bloc/officer_event.dart';
-import '../../features/officer/presentation/pages/officer_list_page.dart';
-import '../../features/officer/presentation/pages/officer_detail_page.dart';
-import '../../features/officer/presentation/pages/officer_form_page.dart';
-
-// Phase 4 � Customers (L1)
-import '../../features/customer/presentation/bloc/customer_bloc.dart';
-import '../../features/customer/presentation/bloc/customer_event.dart';
-import '../../features/customer/presentation/pages/customer_list_page.dart';
-import '../../features/customer/presentation/pages/customer_detail_page.dart';
-import '../../features/customer/presentation/pages/customer_form_page.dart';
-
-// Phase 5 � Categories (L1)
-import '../../features/category/presentation/bloc/category_bloc.dart';
-import '../../features/category/presentation/bloc/category_event.dart';
-import '../../features/category/presentation/pages/category_list_page.dart';
-import '../../features/category/presentation/pages/category_detail_page.dart';
-import '../../features/category/presentation/pages/category_form_page.dart';
-
-// Phase 5 � Products (L2)
+// Products
 import '../../features/product/presentation/bloc/product_bloc.dart';
 import '../../features/product/presentation/bloc/product_event.dart';
 import '../../features/product/presentation/pages/product_list_page.dart';
 import '../../features/product/presentation/pages/product_detail_page.dart';
-import '../../features/product/presentation/pages/product_form_page.dart';
 
-// Phase 6 � Promotions (L3)
+// Promotions
 import '../../features/promotion/presentation/bloc/promotion_bloc.dart';
 import '../../features/promotion/presentation/bloc/promotion_event.dart';
 import '../../features/promotion/presentation/pages/promotion_list_page.dart';
 import '../../features/promotion/presentation/pages/promotion_detail_page.dart';
-import '../../features/promotion/presentation/pages/promotion_form_page.dart';
 
-// Phase 7 � Field Operations
-import '../../features/visit/presentation/bloc/visit_bloc.dart';
-import '../../features/visit/presentation/bloc/visit_event.dart';
-import '../../features/visit/presentation/pages/visit_list_page.dart';
-import '../../features/visit/presentation/pages/visit_detail_page.dart';
-import '../../features/visit/presentation/pages/visit_form_page.dart';
-
-import '../../features/weekly_plan/presentation/bloc/weekly_plan_bloc.dart';
-import '../../features/weekly_plan/presentation/bloc/weekly_plan_event.dart';
-import '../../features/weekly_plan/presentation/pages/weekly_plan_list_page.dart';
-import '../../features/weekly_plan/presentation/pages/weekly_plan_detail_page.dart';
-import '../../features/weekly_plan/presentation/pages/weekly_plan_form_page.dart';
-
-import '../../features/daily_report/presentation/bloc/daily_report_bloc.dart';
-import '../../features/daily_report/presentation/bloc/daily_report_event.dart';
-import '../../features/daily_report/presentation/pages/daily_report_list_page.dart';
-import '../../features/daily_report/presentation/pages/daily_report_detail_page.dart';
-import '../../features/daily_report/presentation/pages/daily_report_form_page.dart';
-
-// Phase 8 � Communication & Commerce
+// Conversations
 import '../../features/conversation/presentation/bloc/conversation_bloc.dart';
 import '../../features/conversation/presentation/bloc/conversation_event.dart';
 import '../../features/conversation/presentation/pages/conversation_list_page.dart';
 import '../../features/conversation/presentation/pages/conversation_detail_page.dart';
-import '../../features/conversation/presentation/pages/conversation_form_page.dart';
+import '../../features/conversation/presentation/pages/conversation_form_page.dart'
+    show ConversationFormMode;
 
+// Orders
 import '../../features/order/presentation/bloc/order_bloc.dart';
 import '../../features/order/presentation/bloc/order_event.dart';
 import '../../features/order/presentation/pages/order_list_page.dart';
 import '../../features/order/presentation/pages/order_detail_page.dart';
 import '../../features/order/presentation/pages/order_form_page.dart';
+import '../../features/order/presentation/enums/order_form_node.dart';
 
+// Payments
 import '../../features/payment/presentation/bloc/payment_bloc.dart';
 import '../../features/payment/presentation/bloc/payment_event.dart';
 import '../../features/payment/presentation/pages/payment_list_page.dart';
 import '../../features/payment/presentation/pages/payment_detail_page.dart';
-import '../../features/payment/presentation/pages/payment_form_page.dart';
 
+// Notifications
 import '../../features/notification/presentation/bloc/notification_bloc.dart';
 import '../../features/notification/presentation/bloc/notification_event.dart';
 import '../../features/notification/presentation/pages/notification_list_page.dart';
 import '../../features/notification/presentation/pages/notification_detail_page.dart';
-import '../../features/notification/presentation/pages/notification_form_page.dart';
-
-// Phase 9 � Analytics & Reporting
-import '../../features/marketing_dashboard/presentation/cubit/marketing_dashboard_cubit.dart';
-import '../../features/marketing_dashboard/presentation/pages/marketing_dashboard_dashboard_page.dart';
-
-import '../../features/sales_dashboard/presentation/cubit/sales_dashboard_cubit.dart';
-import '../../features/sales_dashboard/presentation/pages/sales_dashboard_dashboard_page.dart';
-
-import '../../features/report_export/presentation/cubit/report_export_cubit.dart';
-import '../../features/report_export/presentation/pages/report_export_page.dart';
-
-import '../../features/activity_log/presentation/bloc/activity_log_bloc.dart';
-import '../../features/activity_log/presentation/bloc/activity_log_event.dart';
-import '../../features/activity_log/presentation/pages/activity_log_list_page.dart';
-import '../../features/activity_log/presentation/pages/activity_log_detail_page.dart';
-
-// -- FormNode enums -----------------------------------------
-import '../../features/officer/presentation/enums/officer_form_node.dart';
-import '../../features/customer/presentation/pages/customer_form_page.dart'
-    show CustomerFormMode;
-import '../../features/category/presentation/pages/category_form_page.dart'
-    show CategoryFormMode;
-import '../../features/product/presentation/enums/product_form_node.dart';
-import '../../features/promotion/presentation/enums/promotion_form_node.dart';
-import '../../features/visit/presentation/enums/visit_form_node.dart';
-import '../../features/weekly_plan/presentation/enums/weekly_plan_form_node.dart';
-import '../../features/daily_report/presentation/enums/daily_report_form_node.dart';
-import '../../features/order/presentation/enums/order_form_node.dart';
-import '../../features/conversation/presentation/pages/conversation_form_page.dart'
-    show ConversationFormMode;
-import '../../features/payment/presentation/pages/payment_form_page.dart'
-    show PaymentFormMode;
-import '../../features/notification/presentation/enums/notification_form_node.dart';
-
-import '../../config/di/injection_container.dart';
-// -- END GENERATOR FEATURE PAGE IMPORTS --------------------------------
 
 class AppRouter {
-  // -- Core routes ---------------------------------------------
-  static const String splash = '/';
-  static const String login = '/login';
-  static const String register = '/register';
+  // ── Core routes ────────────────────────────────────────────
+  static const String splash        = '/';
+  static const String login         = '/login';
+  static const String register      = '/register';
   static const String accountPicker = '/account-picker';
-  static const String home = '/home';
-  static const String dashboard = '/dashboard';
-  static const String profile = '/profile';
+  static const String home          = '/home';
+  static const String profile       = '/profile';
 
-  // -- GENERATOR ROUTE CONSTANTS � append only -----------------
-
-  // Actor (HMSCP core)
-  static const String actorList = '/actors';
-  static const String actorCreate = '/actors/create';
-  static const String actorDetail = '/actors/:id';
-  static const String actorEdit = '/actors/:id/edit';
-  static String actorDetailPath(String id) => '/actors/$id';
-  static String actorEditPath(String id) => '/actors/$id/edit';
-
-  // Phase 3
-  static const String smsGateway = '/integrations/sms';
-  static const String whatsapp = '/integrations/whatsapp';
-  static const String mobileMoney = '/integrations/mobile-money';
-
-  // Phase 4 � Officers
-  static const String officerList = '/officers';
-  static const String officerCreate = '/officers/create';
-  static const String officerDetail = '/officers/:id';
-  static const String officerEdit = '/officers/:id/edit';
-  static String officerDetailPath(String id) => '/officers/$id';
-  static String officerEditPath(String id) => '/officers/$id/edit';
-
-  // Phase 4 � Customers
-  static const String customerList = '/customers';
-  static const String customerCreate = '/customers/create';
-  static const String customerDetail = '/customers/:id';
-  static const String customerEdit = '/customers/:id/edit';
-  static String customerDetailPath(String id) => '/customers/$id';
-  static String customerEditPath(String id) => '/customers/$id/edit';
-
-  // Phase 5 � Categories
-  static const String categoryList = '/categories';
-  static const String categoryCreate = '/categories/create';
-  static const String categoryDetail = '/categories/:id';
-  static const String categoryEdit = '/categories/:id/edit';
-  static String categoryDetailPath(String id) => '/categories/$id';
-  static String categoryEditPath(String id) => '/categories/$id/edit';
-
-  // Phase 5 � Products
-  static const String productList = '/products';
-  static const String productCreate = '/products/create';
+  // ── Products ───────────────────────────────────────────────
+  static const String productList   = '/products';
   static const String productDetail = '/products/:id';
-  static const String productEdit = '/products/:id/edit';
   static String productDetailPath(String id) => '/products/$id';
-  static String productEditPath(String id) => '/products/$id/edit';
 
-  // Phase 6 � Promotions
-  static const String promotionList = '/promotions';
-  static const String promotionCreate = '/promotions/create';
+  // ── Promotions ─────────────────────────────────────────────
+  static const String promotionList   = '/promotions';
   static const String promotionDetail = '/promotions/:id';
-  static const String promotionEdit = '/promotions/:id/edit';
   static String promotionDetailPath(String id) => '/promotions/$id';
-  static String promotionEditPath(String id) => '/promotions/$id/edit';
 
-  // Phase 7 � Visits
-  static const String visitList = '/visits';
-  static const String visitCreate = '/visits/create';
-  static const String visitDetail = '/visits/:id';
-  static const String visitEdit = '/visits/:id/edit';
-  static String visitDetailPath(String id) => '/visits/$id';
-  static String visitEditPath(String id) => '/visits/$id/edit';
-
-  // Phase 7 � Weekly Plans
-  static const String weeklyPlanList = '/weekly-plans';
-  static const String weeklyPlanCreate = '/weekly-plans/create';
-  static const String weeklyPlanDetail = '/weekly-plans/:id';
-  static const String weeklyPlanEdit = '/weekly-plans/:id/edit';
-  static String weeklyPlanDetailPath(String id) => '/weekly-plans/$id';
-  static String weeklyPlanEditPath(String id) => '/weekly-plans/$id/edit';
-
-  // Phase 7 � Daily Reports
-  static const String dailyReportList = '/daily-reports';
-  static const String dailyReportCreate = '/daily-reports/create';
-  static const String dailyReportDetail = '/daily-reports/:id';
-  static const String dailyReportEdit = '/daily-reports/:id/edit';
-  static String dailyReportDetailPath(String id) => '/daily-reports/$id';
-  static String dailyReportEditPath(String id) => '/daily-reports/$id/edit';
-
-  // Phase 8 � Conversations
-  static const String conversationList = '/conversations';
-  static const String conversationCreate = '/conversations/create';
+  // ── Conversations ──────────────────────────────────────────
+  static const String conversationList   = '/conversations';
   static const String conversationDetail = '/conversations/:id';
-  static const String conversationEdit = '/conversations/:id/edit';
   static String conversationDetailPath(String id) => '/conversations/$id';
-  static String conversationEditPath(String id) => '/conversations/$id/edit';
 
-  // Phase 8 � Orders
-  static const String orderList = '/orders';
+  // ── Orders ─────────────────────────────────────────────────
+  static const String orderList   = '/orders';
   static const String orderCreate = '/orders/create';
   static const String orderDetail = '/orders/:id';
-  static const String orderEdit = '/orders/:id/edit';
   static String orderDetailPath(String id) => '/orders/$id';
-  static String orderEditPath(String id) => '/orders/$id/edit';
 
-  // Phase 8 � Payments
-  static const String paymentList = '/payments';
-  static const String paymentCreate = '/payments/create';
+  // ── Payments ───────────────────────────────────────────────
+  static const String paymentList   = '/payments';
   static const String paymentDetail = '/payments/:id';
-  static const String paymentEdit = '/payments/:id/edit';
   static String paymentDetailPath(String id) => '/payments/$id';
-  static String paymentEditPath(String id) => '/payments/$id/edit';
 
-  // Phase 8 � Notifications
-  static const String notificationList = '/notifications';
-  static const String notificationCreate = '/notifications/create';
+  // ── Notifications ──────────────────────────────────────────
+  static const String notificationList   = '/notifications';
   static const String notificationDetail = '/notifications/:id';
-  static const String notificationEdit = '/notifications/:id/edit';
   static String notificationDetailPath(String id) => '/notifications/$id';
-  static String notificationEditPath(String id) => '/notifications/$id/edit';
 
-  // Phase 9
-  static const String marketingDashboard = '/analytics/marketing';
-  static const String salesDashboard = '/analytics/sales';
-  static const String reportExport = '/analytics/export';
-  static const String activityLogList = '/activity-logs';
-  static const String activityLogDetail = '/activity-logs/:id';
-  static String activityLogDetailPath(String id) => '/activity-logs/$id';
-
-  // -- END GENERATOR ROUTE CONSTANTS --------------------------
-
+  // ── Router factory ─────────────────────────────────────────
   static GoRouter createRouter(AuthBloc authBloc) {
     final notifier = AuthRouterNotifier(authBloc);
 
@@ -297,8 +116,10 @@ class AppRouter {
       redirect: (context, state) =>
           _redirect(authBloc.state, state.matchedLocation),
       routes: [
+        // ── Splash ──────────────────────────────────────────
         GoRoute(path: splash, builder: (_, _) => const _SplashScreen()),
 
+        // ── Login ───────────────────────────────────────────
         GoRoute(
           path: login,
           builder: (_, routeState) {
@@ -312,6 +133,7 @@ class AppRouter {
           },
         ),
 
+        // ── Register ────────────────────────────────────────
         GoRoute(
           path: register,
           builder: (_, routeState) {
@@ -325,6 +147,7 @@ class AppRouter {
           },
         ),
 
+        // ── Account picker ──────────────────────────────────
         GoRoute(
           path: accountPicker,
           builder: (_, routeState) {
@@ -355,7 +178,7 @@ class AppRouter {
           },
         ),
 
-        // -- Authenticated shell -----------------------------
+        // ── Authenticated shell ─────────────────────────────
         ShellRoute(
           builder: (context, state, child) {
             final authState = context.read<AuthBloc>().state;
@@ -368,206 +191,19 @@ class AppRouter {
             );
           },
           routes: [
+            // Home
             GoRoute(path: home, builder: (_, _) => const HomeTab()),
-            GoRoute(path: dashboard, builder: (_, _) => const DashboardPage()),
+
+            // Profile
             GoRoute(path: profile, builder: (_, _) => const ProfilePage()),
 
-            // -- GENERATOR ROUTES � append only --------------
-
-            // --- Actor (HMSCP core, L1) ---------------------
-            GoRoute(
-              path: actorList,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<ActorBloc>()..add(ActorLoadAllRequested()),
-                child: const ActorListPage(),
-              ),
-            ),
-            GoRoute(
-              path: actorCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<ActorBloc>(),
-                child: const ActorFormPage(mode: ActorFormMode.create),
-              ),
-            ),
-            GoRoute(
-              path: actorDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<ActorBloc>()..add(ActorLoadOneRequested(id)),
-                  child: const ActorDetailPage(),
-                );
-              },
-            ),
-            GoRoute(
-              path: actorEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<ActorBloc>()..add(ActorLoadOneRequested(id)),
-                  child: ActorFormPage(mode: ActorFormMode.edit, id: id),
-                );
-              },
-            ),
-
-            // --- Phase 3 � Integrations (L5) ----------------
-            GoRoute(
-              path: smsGateway,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<SmsGatewayCubit>(),
-                child: const SmsGatewayPage(),
-              ),
-            ),
-            GoRoute(
-              path: whatsapp,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<WhatsappCubit>(),
-                child: const WhatsappPage(),
-              ),
-            ),
-            GoRoute(
-              path: mobileMoney,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<MobileMoneyCubit>(),
-                child: const MobileMoneyPage(),
-              ),
-            ),
-
-            // --- Phase 4 � Officers (L2) --------------------
-            // NOTE: Uses OfficerFormNode (generated enum). If your
-            // generator produced a different name, adjust here.
-            GoRoute(
-              path: officerList,
-              builder: (_, _) => BlocProvider(
-                create: (_) =>
-                    sl<OfficerBloc>()..add(OfficerLoadAllRequested()),
-                child: const OfficerListPage(),
-              ),
-            ),
-            GoRoute(
-              path: officerCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<OfficerBloc>(),
-                child: const OfficerFormPage(mode: OfficerFormNode.create),
-              ),
-            ),
-            GoRoute(
-              path: officerDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<OfficerBloc>()..add(OfficerLoadOneRequested(id)),
-                  child: const OfficerDetailPage(),
-                );
-              },
-            ),
-            GoRoute(
-              path: officerEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<OfficerBloc>()..add(OfficerLoadOneRequested(id)),
-                  child: OfficerFormPage(mode: OfficerFormNode.edit, id: id),
-                );
-              },
-            ),
-
-            // --- Phase 4 � Customers (L1) -------------------
-            GoRoute(
-              path: customerList,
-              builder: (_, _) => BlocProvider(
-                create: (_) =>
-                    sl<CustomerBloc>()..add(CustomerLoadAllRequested()),
-                child: const CustomerListPage(),
-              ),
-            ),
-            GoRoute(
-              path: customerCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<CustomerBloc>(),
-                child: const CustomerFormPage(mode: CustomerFormMode.create),
-              ),
-            ),
-            GoRoute(
-              path: customerDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<CustomerBloc>()..add(CustomerLoadOneRequested(id)),
-                  child: const CustomerDetailPage(),
-                );
-              },
-            ),
-            GoRoute(
-              path: customerEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<CustomerBloc>()..add(CustomerLoadOneRequested(id)),
-                  child: CustomerFormPage(mode: CustomerFormMode.edit, id: id),
-                );
-              },
-            ),
-
-            // --- Phase 5 � Categories (L1) ------------------
-            GoRoute(
-              path: categoryList,
-              builder: (_, _) => BlocProvider(
-                create: (_) =>
-                    sl<CategoryBloc>()..add(CategoryLoadAllRequested()),
-                child: const CategoryListPage(),
-              ),
-            ),
-            GoRoute(
-              path: categoryCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<CategoryBloc>(),
-                child: const CategoryFormPage(mode: CategoryFormMode.create),
-              ),
-            ),
-            GoRoute(
-              path: categoryDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<CategoryBloc>()..add(CategoryLoadOneRequested(id)),
-                  child: const CategoryDetailPage(),
-                );
-              },
-            ),
-            GoRoute(
-              path: categoryEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<CategoryBloc>()..add(CategoryLoadOneRequested(id)),
-                  child: CategoryFormPage(mode: CategoryFormMode.edit, id: id),
-                );
-              },
-            ),
-
-            // --- Phase 5 � Products (L2) --------------------
+            // ── Products ─────────────────────────────────────
             GoRoute(
               path: productList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
                     sl<ProductBloc>()..add(ProductLoadAllRequested()),
                 child: const ProductListPage(),
-              ),
-            ),
-            GoRoute(
-              path: productCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<ProductBloc>(),
-                child: const ProductFormPage(mode: ProductFormNode.create),
               ),
             ),
             GoRoute(
@@ -581,32 +217,14 @@ class AppRouter {
                 );
               },
             ),
-            GoRoute(
-              path: productEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<ProductBloc>()..add(ProductLoadOneRequested(id)),
-                  child: ProductFormPage(mode: ProductFormNode.edit, id: id),
-                );
-              },
-            ),
 
-            // --- Phase 6 � Promotions (L3) ------------------
+            // ── Promotions ───────────────────────────────────
             GoRoute(
               path: promotionList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
                     sl<PromotionBloc>()..add(PromotionLoadAllRequested()),
                 child: const PromotionListPage(),
-              ),
-            ),
-            GoRoute(
-              path: promotionCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<PromotionBloc>(),
-                child: const PromotionFormPage(mode: PromotionFormNode.create),
               ),
             ),
             GoRoute(
@@ -620,165 +238,15 @@ class AppRouter {
                 );
               },
             ),
-            GoRoute(
-              path: promotionEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<PromotionBloc>()..add(PromotionLoadOneRequested(id)),
-                  child: PromotionFormPage(
-                    mode: PromotionFormNode.edit,
-                    id: id,
-                  ),
-                );
-              },
-            ),
 
-            // --- Phase 7 � Visits (L2) ---------------------
-            GoRoute(
-              path: visitList,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<VisitBloc>()..add(VisitLoadAllRequested()),
-                child: const VisitListPage(),
-              ),
-            ),
-            GoRoute(
-              path: visitCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<VisitBloc>(),
-                child: const VisitFormPage(mode: VisitFormNode.create),
-              ),
-            ),
-            GoRoute(
-              path: visitDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<VisitBloc>()..add(VisitLoadOneRequested(id)),
-                  child: const VisitDetailPage(),
-                );
-              },
-            ),
-            GoRoute(
-              path: visitEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<VisitBloc>()..add(VisitLoadOneRequested(id)),
-                  child: VisitFormPage(mode: VisitFormNode.edit, id: id),
-                );
-              },
-            ),
-
-            // --- Phase 7 � Weekly Plans (L2) ----------------
-            GoRoute(
-              path: weeklyPlanList,
-              builder: (_, _) => BlocProvider(
-                create: (_) =>
-                    sl<WeeklyPlanBloc>()..add(WeeklyPlanLoadAllRequested()),
-                child: const WeeklyPlanListPage(),
-              ),
-            ),
-            GoRoute(
-              path: weeklyPlanCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<WeeklyPlanBloc>(),
-                child: const WeeklyPlanFormPage(
-                  mode: WeeklyPlanFormNode.create,
-                ),
-              ),
-            ),
-            GoRoute(
-              path: weeklyPlanDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<WeeklyPlanBloc>()..add(WeeklyPlanLoadOneRequested(id)),
-                  child: const WeeklyPlanDetailPage(),
-                );
-              },
-            ),
-            GoRoute(
-              path: weeklyPlanEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<WeeklyPlanBloc>()..add(WeeklyPlanLoadOneRequested(id)),
-                  child: WeeklyPlanFormPage(
-                    mode: WeeklyPlanFormNode.edit,
-                    id: id,
-                  ),
-                );
-              },
-            ),
-
-            // --- Phase 7 � Daily Reports (L3) --------------
-            GoRoute(
-              path: dailyReportList,
-              builder: (_, _) => BlocProvider(
-                create: (_) =>
-                    sl<DailyReportBloc>()..add(DailyReportLoadAllRequested()),
-                child: const DailyReportListPage(),
-              ),
-            ),
-            GoRoute(
-              path: dailyReportCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<DailyReportBloc>(),
-                child: const DailyReportFormPage(
-                  mode: DailyReportFormNode.create,
-                ),
-              ),
-            ),
-            GoRoute(
-              path: dailyReportDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<DailyReportBloc>()
-                        ..add(DailyReportLoadOneRequested(id)),
-                  child: const DailyReportDetailPage(),
-                );
-              },
-            ),
-            GoRoute(
-              path: dailyReportEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<DailyReportBloc>()
-                        ..add(DailyReportLoadOneRequested(id)),
-                  child: DailyReportFormPage(
-                    mode: DailyReportFormNode.edit,
-                    id: id,
-                  ),
-                );
-              },
-            ),
-
-            // --- Phase 8 � Conversations (L1) --------------
+            // ── Conversations ────────────────────────────────
             GoRoute(
               path: conversationList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
-                    sl<ConversationBloc>()..add(ConversationLoadAllRequested()),
+                    sl<ConversationBloc>()
+                      ..add(ConversationLoadAllRequested()),
                 child: const ConversationListPage(),
-              ),
-            ),
-            GoRoute(
-              path: conversationCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<ConversationBloc>(),
-                child: const ConversationFormPage(
-                  mode: ConversationFormMode.create,
-                ),
               ),
             ),
             GoRoute(
@@ -793,27 +261,13 @@ class AppRouter {
                 );
               },
             ),
-            GoRoute(
-              path: conversationEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<ConversationBloc>()
-                        ..add(ConversationLoadOneRequested(id)),
-                  child: ConversationFormPage(
-                    mode: ConversationFormMode.edit,
-                    id: id,
-                  ),
-                );
-              },
-            ),
 
-            // --- Phase 8 � Orders (L3) ---------------------
+            // ── Orders ───────────────────────────────────────
             GoRoute(
               path: orderList,
               builder: (_, _) => BlocProvider(
-                create: (_) => sl<OrderBloc>()..add(OrderLoadAllRequested()),
+                create: (_) =>
+                    sl<OrderBloc>()..add(OrderLoadAllRequested()),
                 child: const OrderListPage(),
               ),
             ),
@@ -835,32 +289,14 @@ class AppRouter {
                 );
               },
             ),
-            GoRoute(
-              path: orderEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<OrderBloc>()..add(OrderLoadOneRequested(id)),
-                  child: OrderFormPage(mode: OrderFormNode.edit, id: id),
-                );
-              },
-            ),
 
-            // --- Phase 8 � Payments (L1) --------------------
+            // ── Payments ─────────────────────────────────────
             GoRoute(
               path: paymentList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
                     sl<PaymentBloc>()..add(PaymentLoadAllRequested()),
                 child: const PaymentListPage(),
-              ),
-            ),
-            GoRoute(
-              path: paymentCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<PaymentBloc>(),
-                child: const PaymentFormPage(mode: PaymentFormMode.create),
               ),
             ),
             GoRoute(
@@ -874,34 +310,15 @@ class AppRouter {
                 );
               },
             ),
-            GoRoute(
-              path: paymentEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<PaymentBloc>()..add(PaymentLoadOneRequested(id)),
-                  child: PaymentFormPage(mode: PaymentFormMode.edit, id: id),
-                );
-              },
-            ),
 
-            // --- Phase 8 � Notifications (L2) --------------
+            // ── Notifications ────────────────────────────────
             GoRoute(
               path: notificationList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
-                    sl<NotificationBloc>()..add(NotificationLoadAllRequested()),
+                    sl<NotificationBloc>()
+                      ..add(NotificationLoadAllRequested()),
                 child: const NotificationListPage(),
-              ),
-            ),
-            GoRoute(
-              path: notificationCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<NotificationBloc>(),
-                child: const NotificationFormPage(
-                  mode: NotificationFormNode.create,
-                ),
               ),
             ),
             GoRoute(
@@ -916,108 +333,44 @@ class AppRouter {
                 );
               },
             ),
-            GoRoute(
-              path: notificationEdit,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<NotificationBloc>()
-                        ..add(NotificationLoadOneRequested(id)),
-                  child: NotificationFormPage(
-                    mode: NotificationFormNode.edit,
-                    id: id,
-                  ),
-                );
-              },
-            ),
-
-            // --- Phase 9 � Marketing Dashboard (L4) --------
-            GoRoute(
-              path: marketingDashboard,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<MarketingDashboardCubit>(),
-                child: const MarketingDashboardDashboardPage(),
-              ),
-            ),
-
-            // --- Phase 9 � Sales Dashboard (L4) ------------
-            GoRoute(
-              path: salesDashboard,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<SalesDashboardCubit>(),
-                child: const SalesDashboardDashboardPage(),
-              ),
-            ),
-
-            // --- Phase 9 � Report Export (L5) --------------
-            GoRoute(
-              path: reportExport,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<ReportExportCubit>(),
-                child: const ReportExportPage(),
-              ),
-            ),
-
-            // --- Phase 9 � Activity Logs (L1, read-only) ---
-            GoRoute(
-              path: activityLogList,
-              builder: (_, _) => BlocProvider(
-                create: (_) =>
-                    sl<ActivityLogBloc>()..add(ActivityLogLoadAllRequested()),
-                child: const ActivityLogListPage(),
-              ),
-            ),
-            GoRoute(
-              path: activityLogDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<ActivityLogBloc>()
-                        ..add(ActivityLogLoadOneRequested(id)),
-                  child: ActivityLogDetailPage(id: id),
-                );
-              },
-            ),
-
-            // -- END GENERATOR ROUTES ------------------------
           ],
         ),
       ],
 
-      errorBuilder: (context, state) =>
-          Scaffold(body: Center(child: Text('Route "${state.uri}" not found'))),
+      errorBuilder: (context, state) => Scaffold(
+        body: Center(child: Text('Route "${state.uri}" not found')),
+      ),
     );
   }
 
-  // -- Redirect logic ---------------------------------------
+  // ── Redirect logic ─────────────────────────────────────────
   static const _authRoutes = {login, register, accountPicker};
+
   static String? _redirect(AuthState authState, String location) {
     final isAuthRoute = _authRoutes.contains(location);
     final isShellRoute = !isAuthRoute && location != splash;
 
     return switch (authState) {
-      AuthInitial() => location == splash ? null : splash,
-      AuthLoading() => isShellRoute ? splash : null,
-      AuthAuthenticated() => location == splash ? home : null,
-      AuthAccountsUpdated() => location == splash ? home : null,
+      AuthInitial()            => location == splash ? null : splash,
+      AuthLoading()            => isShellRoute ? splash : null,
+      AuthAuthenticated()      => location == splash ? home : null,
+      AuthAccountsUpdated()    => location == splash ? home : null,
       AuthNeedsAccountPicker() => isAuthRoute ? null : accountPicker,
-      AuthUnauthenticated() =>
-        isShellRoute || location == splash ? login : null,
-      AuthSwitching() => null,
-      AuthFailureState() => isShellRoute ? login : null,
-      _ => isShellRoute ? login : null,
+      AuthUnauthenticated()    => isShellRoute || location == splash ? login : null,
+      AuthSwitching()          => null,
+      AuthFailureState()       => isShellRoute ? login : null,
+      _                        => isShellRoute ? login : null,
     };
   }
 }
 
-// -- AuthRouterNotifier --------------------------------------
+// ── AuthRouterNotifier ──────────────────────────────────────
 class AuthRouterNotifier extends ChangeNotifier {
   AuthRouterNotifier(AuthBloc authBloc) {
     _subscription = authBloc.stream.listen((_) => notifyListeners());
   }
   late final StreamSubscription<AuthState> _subscription;
+
   @override
   void dispose() {
     _subscription.cancel();
@@ -1025,9 +378,10 @@ class AuthRouterNotifier extends ChangeNotifier {
   }
 }
 
-// -- Splash screen -------------------------------------------
+// ── Splash screen ───────────────────────────────────────────
 class _SplashScreen extends StatelessWidget {
   const _SplashScreen();
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -1044,21 +398,22 @@ class _SplashScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(
-                Icons.lock_outline_rounded,
+                Icons.local_pharmacy_outlined,
                 size: 36,
                 color: scheme.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: 24),
             Text(
-              'HMSCPPD',
+              'Jado Lite',
               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: 2,
-              ),
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2,
+                  ),
             ),
             const SizedBox(height: 32),
-            CircularProgressIndicator(color: scheme.primary, strokeWidth: 2.5),
+            CircularProgressIndicator(
+                color: scheme.primary, strokeWidth: 2.5),
           ],
         ),
       ),
@@ -1066,6 +421,7 @@ class _SplashScreen extends StatelessWidget {
   }
 }
 
+// ── Logout footer ───────────────────────────────────────────
 class _LogoutFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {

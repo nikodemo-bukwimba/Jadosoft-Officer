@@ -1,5 +1,5 @@
-// profile_bloc.dart
-import 'package:admin_panel/core/usecase/usecase.dart';
+﻿// profile_bloc.dart
+import 'package:jado_lite/core/usecase/usecase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
  
 import '../../domain/usecases/get_profile_usecase.dart';
@@ -25,3 +25,4 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     );
   }
 }
+

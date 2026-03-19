@@ -1,4 +1,10 @@
-﻿import 'package:flutter/material.dart';
+﻿// product_list_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// Product catalogue — browse only. No create/edit/delete.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
@@ -7,10 +13,8 @@ import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
 import '../widgets/view_mode_toggle.dart';
-import '../widgets/product_card_tile.dart';
 import '../widgets/product_grid_tile.dart';
 import '../widgets/product_list_row.dart';
-import '../widgets/product_table_row.dart';
 
 class ProductListPage extends StatefulWidget {
   const ProductListPage({super.key});
@@ -20,7 +24,9 @@ class ProductListPage extends StatefulWidget {
 }
 
 class _ProductListPageState extends State<ProductListPage> {
-  ProductViewMode _viewMode = ProductViewMode.cards;
+  ProductViewMode _viewMode = ProductViewMode.grid;
+  String _search = '';
+  String? _filterStatus; // null = all, 'featured', 'new'
 
   @override
   void initState() {
@@ -30,32 +36,6 @@ class _ProductListPageState extends State<ProductListPage> {
 
   void _navigateToDetail(String id) =>
       context.push(AppRouter.productDetailPath(id));
-
-  void _deleteProduct(String id, String name) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Product?'),
-        content: Text('Remove "$name"? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true && mounted) {
-      context.read<ProductBloc>().add(ProductDeleteRequested(id));
-    }
-  }
 
   String _formatPrice(double price) {
     final formatted = price.toStringAsFixed(0);
@@ -67,13 +47,24 @@ class _ProductListPageState extends State<ProductListPage> {
     return 'TZS $buffer';
   }
 
-  /// Responsive grid column count based on screen width.
-  int _gridColumns(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    if (width >= 1200) return 5;
-    if (width >= 1024) return 4;
-    if (width >= 600) return 3;
-    return 2;
+  List<ProductEntity> _applyFilters(List<ProductEntity> items) {
+    var filtered = items.where((p) => p.isAvailable).toList();
+    if (_search.isNotEmpty) {
+      final q = _search.toLowerCase();
+      filtered = filtered
+          .where(
+            (p) =>
+                p.name.toLowerCase().contains(q) ||
+                (p.description?.toLowerCase().contains(q) ?? false),
+          )
+          .toList();
+    }
+    if (_filterStatus == 'featured') {
+      filtered = filtered.where((p) => p.isFeatured).toList();
+    } else if (_filterStatus == 'new') {
+      filtered = filtered.where((p) => p.isNew).toList();
+    }
+    return filtered;
   }
 
   @override
@@ -91,18 +82,9 @@ class _ProductListPageState extends State<ProductListPage> {
           const SizedBox(width: 8),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push(AppRouter.productCreate),
-        child: const Icon(Icons.add),
-      ),
+      // No FAB — customers don't create products
       body: BlocConsumer<ProductBloc, ProductState>(
         listener: (context, state) {
-          if (state is ProductOperationSuccess) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.message)));
-            context.read<ProductBloc>().add(ProductLoadAllRequested());
-          }
           if (state is ProductFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -123,10 +105,17 @@ class _ProductListPageState extends State<ProductListPage> {
             return _buildError(context, scheme, state.message);
           }
           if (state is ProductListLoaded) {
+            final filtered = _applyFilters(state.items);
             return RefreshIndicator(
               onRefresh: () async =>
                   context.read<ProductBloc>().add(ProductLoadAllRequested()),
-              child: _buildView(state.items),
+              child: Column(
+                children: [
+                  _buildSearchBar(scheme),
+                  _buildFilterChips(scheme),
+                  Expanded(child: _buildView(filtered)),
+                ],
+              ),
             );
           }
           return const SizedBox.shrink();
@@ -135,64 +124,81 @@ class _ProductListPageState extends State<ProductListPage> {
     );
   }
 
-  // ─── View Router ───────────────────────────────────────────
+  // ── Search bar ─────────────────────────────────────────────
 
-  Widget _buildView(List<ProductEntity> items) {
-    return switch (_viewMode) {
-      ProductViewMode.cards => _buildCardsView(items),
-      ProductViewMode.grid => _buildGridView(items),
-      ProductViewMode.list => _buildListView(items),
-      ProductViewMode.details => _buildDetailsView(items),
-    };
-  }
-
-  // ── 1. Cards ───────────────────────────────────────────────
-
-  Widget _buildCardsView(List<ProductEntity> items) {
-    final width = MediaQuery.of(context).size.width;
-
-    // On wide screens, show cards in a grid instead of single column
-    if (width >= 1024) {
-      final columns = width >= 1200 ? 3 : 2;
-      return GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          mainAxisExtent: 280,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
+  Widget _buildSearchBar(ColorScheme scheme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: TextField(
+        decoration: InputDecoration(
+          hintText: 'Search products…',
+          prefixIcon: const Icon(Icons.search),
+          isDense: true,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          filled: true,
+          fillColor: scheme.surfaceContainerLow,
         ),
-        itemCount: items.length,
-        itemBuilder: (_, i) => ProductCardTile(
-          item: items[i],
-          formatPrice: _formatPrice,
-          onTap: () => _navigateToDetail(items[i].id),
-          onDelete: () => _deleteProduct(items[i].id, items[i].name),
-        ),
-      );
-    }
-
-    // Mobile/tablet: single column list
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: items.length,
-      itemBuilder: (_, i) => ProductCardTile(
-        item: items[i],
-        formatPrice: _formatPrice,
-        onTap: () => _navigateToDetail(items[i].id),
-        onDelete: () => _deleteProduct(items[i].id, items[i].name),
+        onChanged: (v) => setState(() => _search = v),
       ),
     );
   }
 
-  // ── 2. Grid ────────────────────────────────────────────────
+  // ── Filter chips ───────────────────────────────────────────
+
+  Widget _buildFilterChips(ColorScheme scheme) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Row(
+        children: [
+          _chip('All', null, scheme),
+          const SizedBox(width: 8),
+          _chip('Featured', 'featured', scheme),
+          const SizedBox(width: 8),
+          _chip('New', 'new', scheme),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, String? value, ColorScheme scheme) {
+    final selected = _filterStatus == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => setState(() => _filterStatus = value),
+    );
+  }
+
+  // ── View router ────────────────────────────────────────────
+
+  Widget _buildView(List<ProductEntity> items) {
+    if (items.isEmpty) {
+      return Center(
+        child: Text(
+          'No products match your search.',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+    return switch (_viewMode) {
+      ProductViewMode.grid => _buildGridView(items),
+      ProductViewMode.cards => _buildGridView(items),
+      ProductViewMode.list => _buildListView(items),
+      ProductViewMode.details => _buildListView(items),
+    };
+  }
+
+  // ── Grid view ──────────────────────────────────────────────
 
   Widget _buildGridView(List<ProductEntity> items) {
     return GridView.builder(
       padding: const EdgeInsets.all(16),
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 420,
-        mainAxisExtent: 280,
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 220,
+        mainAxisExtent: 260,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
@@ -205,7 +211,7 @@ class _ProductListPageState extends State<ProductListPage> {
     );
   }
 
-  // ── 3. List ────────────────────────────────────────────────
+  // ── List view ──────────────────────────────────────────────
 
   Widget _buildListView(List<ProductEntity> items) {
     return ListView.builder(
@@ -215,65 +221,12 @@ class _ProductListPageState extends State<ProductListPage> {
         item: items[i],
         formatPrice: _formatPrice,
         onTap: () => _navigateToDetail(items[i].id),
-        onDelete: () => _deleteProduct(items[i].id, items[i].name),
+        onDelete: () {}, // no-op — customer cannot delete
       ),
     );
   }
 
-  // ── 4. Details ─────────────────────────────────────────────
-
-  Widget _buildDetailsView(List<ProductEntity> items) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          // Table header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(12),
-              ),
-            ),
-            child: Row(
-              children: [
-                const SizedBox(width: 44),
-                const SizedBox(width: 12),
-                Expanded(flex: 3, child: Text('Name', style: _headerStyle)),
-                Expanded(flex: 2, child: Text('Price', style: _headerStyle)),
-                Expanded(flex: 2, child: Text('Status', style: _headerStyle)),
-                const SizedBox(width: 48),
-              ],
-            ),
-          ),
-          // Table rows
-          ...items.asMap().entries.map((entry) {
-            final i = entry.key;
-            final item = entry.value;
-            return ProductTableRow(
-              item: item,
-              formatPrice: _formatPrice,
-              isLast: i == items.length - 1,
-              onTap: () => _navigateToDetail(item.id),
-              onDelete: () => _deleteProduct(item.id, item.name),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  TextStyle get _headerStyle => TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.5,
-    color: Theme.of(context).colorScheme.onSurfaceVariant,
-  );
-
-  // ─── Empty / Error ─────────────────────────────────────────
+  // ── Empty / Error ──────────────────────────────────────────
 
   Widget _buildEmpty(BuildContext context, ColorScheme scheme) {
     return Center(
@@ -281,20 +234,20 @@ class _ProductListPageState extends State<ProductListPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.inventory_2_outlined,
+            Icons.medication_outlined,
             size: 64,
             color: scheme.outlineVariant,
           ),
           const SizedBox(height: 16),
           Text(
-            'No products yet.',
+            'No products available.',
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
           Text(
-            'Tap + to add your first product.',
+            'Check back soon for new products.',
             style: Theme.of(
               context,
             ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),

@@ -1,19 +1,19 @@
-// profile_remote_datasource.dart
-// ─────────────────────────────────────────────────────────────
+﻿// profile_remote_datasource.dart
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Fetches own profile data from a single endpoint:
-//   GET /auth/me → { data: { user + roles + permissions } }
+//   GET /auth/me â†’ { data: { user + roles + permissions } }
 //
-// REMOVED: GET /me/roles — this endpoint never existed in the
+// REMOVED: GET /me/roles â€” this endpoint never existed in the
 // HMSCP API. The /auth/me response now includes roles and
 // permissions inline.
 //
-// Token is attached by AuthInterceptor — no manual headers needed.
+// Token is attached by AuthInterceptor â€” no manual headers needed.
 // Uses relative paths so Dio's baseUrl is the single source of truth.
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'package:dio/dio.dart';
-import 'package:admin_panel/core/error/exceptions.dart';
-import 'package:admin_panel/features/auth/data/models/user_model.dart';
+import 'package:jado_lite/core/error/exceptions.dart';
+import 'package:jado_lite/features/auth/data/models/user_model.dart';
 import '../models/profile_model.dart';
 
 abstract class ProfileRemoteDataSource {
@@ -82,3 +82,4 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     return null;
   }
 }
+

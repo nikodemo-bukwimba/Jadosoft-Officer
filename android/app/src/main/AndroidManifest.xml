@@ -1,6 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="Admin Panel"
+        android:label="Jado Lite"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -55,3 +55,4 @@
     </intent>
 </queries>
 </manifest>
+

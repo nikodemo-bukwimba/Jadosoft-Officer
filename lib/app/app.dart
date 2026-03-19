@@ -1,5 +1,5 @@
-// app.dart
-// ─────────────────────────────────────────────────────────────
+﻿// app.dart
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Root application widget.
 //
 // Responsibilities:
@@ -9,13 +9,13 @@
 //
 // Why StatefulWidget:
 //   The GoRouter and AuthBloc must outlive rebuilds and be disposed cleanly.
-//   Creating them in build() would recreate on every rebuild — a subtle bug.
+//   Creating them in build() would recreate on every rebuild â€” a subtle bug.
 //
 // MIGRATION NOTE:
 //   Previously main.dart contained HMSCPPD (StatelessWidget) with
 //   MaterialApp + onGenerateRoute. That approach is replaced here with
 //   MaterialApp.router so GoRouter drives all navigation.
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,21 +28,21 @@ import '../features/auth/presentation/bloc/auth_event.dart';
 import '../features/profile/presentation/bloc/profile_bloc.dart';
 import 'routes/app_router.dart';
 
-class HMSCPPD extends StatefulWidget {
-  const HMSCPPD({super.key});
+class JadoLite extends StatefulWidget {
+  const JadoLite({super.key});
 
   @override
-  State<HMSCPPD> createState() => _HMSCPPDState();
+  State<JadoLite> createState() => _JadoLiteState();
 }
 
-class _HMSCPPDState extends State<HMSCPPD> {
+class _JadoLiteState extends State<JadoLite> {
   late final AuthBloc _authBloc;
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
-    // ── Boot order matters ──────────────────────────────────
+    // â”€â”€ Boot order matters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // 1. Resolve AuthBloc from DI and immediately fire the session check.
     // 2. Pass the bloc to the router so its redirect can read auth state
     //    synchronously (no async gap on first frame).
@@ -65,11 +65,11 @@ class _HMSCPPDState extends State<HMSCPPD> {
         // AuthBloc is provided as .value because we own its lifecycle above.
         BlocProvider<AuthBloc>.value(value: _authBloc),
 
-        // ProfileBloc is stateless between sessions — safe to recreate.
+        // ProfileBloc is stateless between sessions â€” safe to recreate.
         BlocProvider<ProfileBloc>(create: (_) => sl<ProfileBloc>()),
       ],
       child: MaterialApp.router(
-        title: 'The Dashboard',
+        title: 'Jado Lite',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
@@ -79,3 +79,5 @@ class _HMSCPPDState extends State<HMSCPPD> {
     );
   }
 }
+
+

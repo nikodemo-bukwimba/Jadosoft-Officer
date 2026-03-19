@@ -1,12 +1,12 @@
-// profile_entity.dart
-// ─────────────────────────────────────────────────────────────
+﻿// profile_entity.dart
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Pure Dart. Represents the current logged-in user's full profile.
 // Built from GET /user + GET /me/roles responses combined.
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
  
 
-import 'package:admin_panel/features/auth/domain/entities/user_entity.dart';
+import 'package:jado_lite/features/auth/domain/entities/user_entity.dart';
 
 class ProfileStats {
   final int    totalSubscriptions;
@@ -51,3 +51,4 @@ class ProfileEntity {
   /// Quick role check.
   bool hasRole(String slug) => roles.any((r) => r.slug == slug);
 }
+

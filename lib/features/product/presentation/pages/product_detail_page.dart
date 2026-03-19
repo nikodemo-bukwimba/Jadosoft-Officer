@@ -1,9 +1,15 @@
-﻿import 'package:flutter/material.dart';
+﻿// product_detail_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// Product detail — read-only. Shows product info and allows
+// customer to navigate to create an order.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
 import '../bloc/product_bloc.dart';
-import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/value_objects/product_status.dart';
@@ -41,18 +47,6 @@ class ProductDetailPage extends StatelessWidget {
     return Scaffold(
       body: BlocConsumer<ProductBloc, ProductState>(
         listener: (context, state) {
-          if (state is ProductOperationSuccess) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.message)));
-            if (state.updatedItem != null) {
-              context.read<ProductBloc>().add(
-                ProductLoadOneRequested(state.updatedItem!.id),
-              );
-            } else {
-              context.pop();
-            }
-          }
           if (state is ProductFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -102,25 +96,17 @@ class ProductDetailPage extends StatelessWidget {
   Widget _buildDetail(BuildContext context, ProductEntity item) {
     final scheme = Theme.of(context).colorScheme;
     final statusEnum = ProductStatusX.fromString(item.status);
+    final isAvailable = item.isAvailable &&
+        (statusEnum == ProductStatus.active ||
+            statusEnum == ProductStatus.featured);
 
     return CustomScrollView(
       slivers: [
-        // ── Collapsing Image AppBar ──
+        // ── Collapsing Image AppBar ─────────────────────────
         SliverAppBar(
           expandedHeight: 280,
           pinned: true,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Edit',
-              onPressed: () => context.push(AppRouter.productEditPath(item.id)),
-            ),
-            IconButton(
-              icon: Icon(Icons.delete_outline, color: scheme.error),
-              tooltip: 'Delete',
-              onPressed: () => _confirmDelete(context, item.id, item.name),
-            ),
-          ],
+          // No edit/delete actions for customer
           flexibleSpace: FlexibleSpaceBar(
             background: Stack(
               fit: StackFit.expand,
@@ -130,7 +116,6 @@ class ProductDetailPage extends StatelessWidget {
                   borderRadius: 0,
                   fit: BoxFit.cover,
                 ),
-                // Gradient scrim for readability
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -140,7 +125,7 @@ class ProductDetailPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Tags on image
+                // Tags
                 Positioned(
                   bottom: 16,
                   left: 16,
@@ -166,7 +151,7 @@ class ProductDetailPage extends StatelessWidget {
           ),
         ),
 
-        // ── Body ──
+        // ── Body ───────────────────────────────────────────
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -177,16 +162,16 @@ class ProductDetailPage extends StatelessWidget {
                 Text(
                   item.name,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   _formatPrice(item.price),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
                 const SizedBox(height: 16),
 
@@ -196,18 +181,33 @@ class ProductDetailPage extends StatelessWidget {
                   Text(
                     item.description!,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.5,
-                    ),
+                          color: scheme.onSurfaceVariant,
+                          height: 1.5,
+                        ),
                   ),
                   const SizedBox(height: 20),
                 ],
 
-                // ── State Machine Actions ──
-                _buildActions(context, item, statusEnum),
+                // ── Order Now button ──
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: isAvailable
+                        ? () => context.push(AppRouter.orderCreate)
+                        : null,
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: Text(
+                      isAvailable ? 'Order Now' : 'Currently Unavailable',
+                    ),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
 
                 // ── Details Card ──
-                const SizedBox(height: 16),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -218,9 +218,9 @@ class ProductDetailPage extends StatelessWidget {
                           'Product Information',
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         const Divider(height: 24),
                         FutureBuilder<String>(
@@ -228,6 +228,7 @@ class ProductDetailPage extends StatelessWidget {
                           builder: (_, snap) =>
                               _field(context, 'Category', snap.data ?? '...'),
                         ),
+                        _field(context, 'Price', _formatPrice(item.price)),
                         _field(
                           context,
                           'Available',
@@ -243,118 +244,16 @@ class ProductDetailPage extends StatelessWidget {
                           'New Product',
                           item.isNew ? 'Yes' : 'No',
                         ),
-                        _field(context, 'Status', statusEnum.displayName),
-                        _field(
-                          context,
-                          'Created',
-                          item.createdAt.toIso8601String().split('T').first,
-                        ),
-                        _field(context, 'ID', item.id),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 80), // FAB clearance
+                const SizedBox(height: 32),
               ],
             ),
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildActions(
-    BuildContext context,
-    ProductEntity item,
-    ProductStatus statusEnum,
-  ) {
-    final actions = <Widget>[];
-
-    if (statusEnum == ProductStatus.draft) {
-      actions.add(
-        _actionButton(
-          context,
-          icon: Icons.publish,
-          label: 'Publish',
-          color: Colors.green,
-          onPressed: () =>
-              context.read<ProductBloc>().add(ProductPublishRequested(item.id)),
-        ),
-      );
-    }
-    if (statusEnum == ProductStatus.active) {
-      actions.add(
-        _actionButton(
-          context,
-          icon: Icons.star_outline,
-          label: 'Mark Featured',
-          color: Colors.amber.shade800,
-          onPressed: () =>
-              context.read<ProductBloc>().add(ProductFeatureRequested(item.id)),
-        ),
-      );
-    }
-    if (statusEnum == ProductStatus.featured) {
-      actions.add(
-        _actionButton(
-          context,
-          icon: Icons.star_border,
-          label: 'Remove Featured',
-          color: Colors.grey,
-          onPressed: () => context.read<ProductBloc>().add(
-            ProductUnfeatureRequested(item.id),
-          ),
-        ),
-      );
-    }
-    if (statusEnum == ProductStatus.active ||
-        statusEnum == ProductStatus.featured) {
-      actions.add(
-        _actionButton(
-          context,
-          icon: Icons.archive_outlined,
-          label: 'Archive',
-          color: Colors.blueGrey,
-          onPressed: () =>
-              context.read<ProductBloc>().add(ProductArchiveRequested(item.id)),
-        ),
-      );
-    }
-
-    if (actions.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Actions',
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: Theme.of(context).colorScheme.primary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(spacing: 10, runSpacing: 10, children: actions),
-        const SizedBox(height: 4),
-      ],
-    );
-  }
-
-  Widget _actionButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onPressed,
-  }) {
-    return FilledButton.tonalIcon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 18, color: color),
-      label: Text(label),
-      style: FilledButton.styleFrom(
-        minimumSize: Size.zero,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      ),
     );
   }
 
@@ -388,45 +287,19 @@ class ProductDetailPage extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+                    color:
+                        Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             ),
           ),
           Expanded(
-            child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _confirmDelete(
-    BuildContext context,
-    String id,
-    String name,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Product?'),
-        content: Text('Remove "$name"? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
           ),
         ],
       ),
     );
-    if (confirmed == true && context.mounted) {
-      context.read<ProductBloc>().add(ProductDeleteRequested(id));
-    }
   }
 }
