@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
 import '../../data/datasources/conversation_mock_datasource.dart';
@@ -114,7 +114,7 @@ class _ChatSidePanelState extends State<ChatSidePanel>
                 const SizedBox(height: 2),
                 if (_isGroup)
                   Text(
-                    '${conv.participants.length} members • ${conv.onlineCount} online',
+                    '${conv.participants.length} members â€¢ ${conv.onlineCount} online',
                     style: Theme.of(
                       context,
                     ).textTheme.labelSmall?.copyWith(color: cs.outline),
@@ -301,9 +301,9 @@ class _InfoTab extends StatelessWidget {
             onPressed: () {
               final id = other.id;
               if (other.role == 'officer') {
-                context.go(AppRouter.officerDetailPath(id));
+                context.go(AppRouter.profile);
               } else if (other.role == 'customer') {
-                context.go(AppRouter.customerDetailPath(id));
+                context.go(AppRouter.profile);
               }
             },
             icon: const Icon(Icons.person, size: 16),
@@ -469,7 +469,7 @@ class _MembersTab extends StatelessWidget {
               ],
             ),
             subtitle: Text(
-              '${p.role.toUpperCase()} • ${p.lastSeenLabel}',
+              '${p.role.toUpperCase()} â€¢ ${p.lastSeenLabel}',
               style: TextStyle(fontSize: 10, color: cs.outline),
             ),
             trailing: !isMe && isAdmin
@@ -624,7 +624,7 @@ class _PinnedTab extends StatelessWidget {
                     style: const TextStyle(fontSize: 13),
                   ),
                   subtitle: Text(
-                    '${m.senderName} • ${_fmtTime(m.sentAt)}',
+                    '${m.senderName} â€¢ ${_fmtTime(m.sentAt)}',
                     style: TextStyle(fontSize: 10, color: cs.outline),
                   ),
                   trailing: Icon(
@@ -745,7 +745,7 @@ class _SearchTab extends StatelessWidget {
                                 style: const TextStyle(fontSize: 13),
                               ),
                               subtitle: Text(
-                                '${m.senderName} • ${m.sentAt.hour.toString().padLeft(2, '0')}:${m.sentAt.minute.toString().padLeft(2, '0')}',
+                                '${m.senderName} â€¢ ${m.sentAt.hour.toString().padLeft(2, '0')}:${m.sentAt.minute.toString().padLeft(2, '0')}',
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: cs.outline,
@@ -767,3 +767,4 @@ class _SearchTab extends StatelessWidget {
     );
   }
 }
+

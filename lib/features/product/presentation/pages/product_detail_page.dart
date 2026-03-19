@@ -15,22 +15,11 @@ import '../../domain/entities/product_entity.dart';
 import '../../domain/value_objects/product_status.dart';
 import '../widgets/product_image.dart';
 import '../widgets/product_status_badge.dart';
-import '../../../category/data/datasources/category_mock_datasource.dart';
 
 class ProductDetailPage extends StatelessWidget {
   const ProductDetailPage({super.key});
 
-  Future<String> _getCategoryName(String categoryId) async {
-    try {
-      final ds = CategoryMockDataSource();
-      final cat = await ds.getById(categoryId);
-      return cat.name;
-    } catch (_) {
-      return categoryId;
-    }
-  }
-
-  String _formatPrice(double price) {
+    String _formatPrice(double price) {
     final formatted = price.toStringAsFixed(0);
     final buffer = StringBuffer();
     for (int i = 0; i < formatted.length; i++) {

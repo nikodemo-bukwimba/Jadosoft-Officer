@@ -17,18 +17,7 @@ class OrderDetailPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Order Detail'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Edit',
-            onPressed: () {
-              final state = context.read<OrderBloc>().state;
-              if (state is OrderDetailLoaded) {
-                context.push(AppRouter.orderEditPath(state.item.id));
-              }
-            },
-          ),
-        ],
+        actions: const [],
       ),
       body: BlocConsumer<OrderBloc, OrderState>(
         listener: (context, state) {
@@ -707,3 +696,5 @@ class _Field extends StatelessWidget {
     );
   }
 }
+
+
