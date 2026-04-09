@@ -17,18 +17,23 @@ class AuthLoginRequested extends AuthEvent {
 }
 
 /// User submitted the registration form.
+///
+/// [name]     — display name shown in the UI (collected from user)
+/// [username] — auto-generated from [name], sent to API
+///              e.g. "John Mwangi" → "john_mwangi_4j2k"
 class AuthRegisterRequested extends AuthEvent {
-  final String  name;
-  final String  email;
-  final String  password;
-  final String  passwordConfirmation;
-  final String? phone;
+  final String name;
+  final String username;
+  final String email;
+  final String password;
+  final String passwordConfirmation;
+
   AuthRegisterRequested({
     required this.name,
+    required this.username,
     required this.email,
     required this.password,
     required this.passwordConfirmation,
-    this.phone,
   });
 }
 

@@ -1,231 +1,218 @@
 {
   "feature": {
-    "name":       "daily_report",
-    "label":      "Daily Reports",
-    "purpose":    "Daily report management with auto-construction from visit logs, officer/customer details embedding, and admin feedback workflow",
-    "maturity":   3,
+    "name": "daily_report",
+    "label": "Daily Reports",
+    "purpose": "Auto-constructed daily reports from visit data \u2014 officer adds narrative, submits for head officer approval",
+    "maturity": 3,
     "permission": "daily_reports",
-    "icon":       "Icons.summarize_outlined",
+    "icon": "Icons.summarize_outlined",
     "activeIcon": "Icons.summarize"
   },
   "storage": {
     "remote": true,
-    "local":  false
+    "local": false
   },
   "entities": {
     "DailyReport": {
       "primary": true,
       "fields": {
         "id": {
-          "type":     "String",
-          "primary":  true,
-          "readonly": true
-        },
-        "officerId": {
-          "type":     "String",
-          "nullable": false,
-          "validation": {
-            "required": { "value": true, "message": "Officer is required" }
-          }
-        },
-        "officerName": {
-          "type":     "String",
-          "nullable": true
-        },
-        "officerEmail": {
-          "type":     "String",
-          "nullable": true
-        },
-        "officerPhone": {
-          "type":     "String",
-          "nullable": true
-        },
-        "officerRole": {
-          "type":     "String",
-          "nullable": true
-        },
-        "officerStatus": {
-          "type":     "String",
-          "nullable": true
-        },
-        "reportNumber": {
-          "type":     "String",
-          "nullable": true,
+          "type": "String",
+          "primary": true,
           "readonly": true
         },
         "reportDate": {
-          "type":     "DateTime",
+          "type": "DateTime",
           "nullable": false,
           "validation": {
-            "required": { "value": true, "message": "Report date is required" }
+            "required": {
+              "value": true,
+              "message": "Report date is required"
+            }
           }
         },
-        "submittedAt": {
-          "type":     "DateTime",
+        "plannedVisits": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "completedVisits": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "newCustomers": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "samplesDistributed": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "summary": {
+          "type": "String",
           "nullable": true
         },
-        "reviewedAt": {
-          "type":     "DateTime",
+        "challenges": {
+          "type": "String",
           "nullable": true
         },
-        "visitedCustomers": {
-          "type":     "List<Map<String, dynamic>>",
-          "nullable": true
-        },
-        "keyOutcomes": {
-          "type":     "String",
-          "nullable": true
-        },
-        "challengesFaced": {
-          "type":     "String",
+        "achievements": {
+          "type": "String",
           "nullable": true
         },
         "nextDayPlan": {
-          "type":     "String",
-          "nullable": true
-        },
-        "customBody": {
-          "type":     "String",
-          "nullable": true
-        },
-        "isCustomized": {
-          "type":     "bool",
-          "nullable": false
-        },
-        "reviewedByName": {
-          "type":     "String",
-          "nullable": true
-        },
-        "reviewedByRole": {
-          "type":     "String",
-          "nullable": true
-        },
-        "adminFeedback": {
-          "type":     "String",
-          "nullable": true
-        },
-        "reviewDecision": {
-          "type":     "String",
+          "type": "String",
           "nullable": true
         },
         "status": {
-          "type":     "String",
+          "type": "String",
           "nullable": false,
           "readonly": true
         },
+        "submittedAt": {
+          "type": "DateTime",
+          "nullable": true
+        },
+        "reviewedAt": {
+          "type": "DateTime",
+          "nullable": true
+        },
+        "reviewNotes": {
+          "type": "String",
+          "nullable": true
+        },
         "createdAt": {
-          "type":     "DateTime",
+          "type": "DateTime",
           "nullable": false,
           "readonly": true
         }
       },
-      "relationships": {
-        "officer": {
-          "type":       "belongsTo",
-          "entity":     "Officer",
-          "feature":    "officer",
-          "foreignKey": "officerId"
-        }
-      },
+      "relationships": {},
       "api": {
-        "endpoint":    "/daily-reports",
-        "paginatable": true,
-        "searchable":  true
+        "endpoint": "/pharma/reports/today",
+        "paginatable": false,
+        "searchable": false
       },
       "ui": {
         "card": {
-          "title":    "reportNumber",
-          "subtitle": "reportDate"
+          "title": "reportDate",
+          "subtitle": "status"
         },
         "detail": {
-          "header": ["reportNumber", "reportDate"],
-          "body":   ["officerId", "officerName", "officerEmail", "officerPhone", "officerRole", "visitedCustomers", "keyOutcomes", "challengesFaced", "nextDayPlan", "customBody", "isCustomized", "reviewedByName", "adminFeedback", "reviewDecision", "status", "submittedAt", "reviewedAt", "createdAt"]
+          "header": [
+            "reportDate",
+            "status"
+          ],
+          "body": [
+            "plannedVisits",
+            "completedVisits",
+            "newCustomers",
+            "samplesDistributed",
+            "summary",
+            "challenges",
+            "achievements",
+            "nextDayPlan",
+            "submittedAt",
+            "reviewedAt",
+            "reviewNotes",
+            "createdAt"
+          ]
         },
         "form": {
-          "create": ["officerId", "reportDate", "keyOutcomes", "challengesFaced", "nextDayPlan", "customBody"],
-          "edit":   ["keyOutcomes", "challengesFaced", "nextDayPlan", "customBody", "adminFeedback"]
+          "create": [],
+          "edit": [
+            "summary",
+            "challenges",
+            "achievements",
+            "nextDayPlan"
+          ]
         },
         "list": {
-          "emptyMessage": "No daily reports found.",
-          "searchBy":     "reportNumber",
-          "filterBy":     "status"
+          "emptyMessage": "No reports yet.",
+          "filterBy": "status"
         }
       }
     }
   },
   "stateMachine": {
-    "statusField":   "status",
+    "statusField": "status",
     "initialStatus": "draft",
     "statuses": [
-      { "name": "draft",     "label": "Draft",     "color": "grey" },
-      { "name": "submitted", "label": "Submitted", "color": "blue" },
-      { "name": "approved",  "label": "Approved",  "color": "green" },
-      { "name": "rejected",  "label": "Rejected",  "color": "red" }
+      {
+        "name": "draft",
+        "label": "Draft",
+        "color": "grey"
+      },
+      {
+        "name": "submitted",
+        "label": "Submitted",
+        "color": "blue"
+      },
+      {
+        "name": "approved",
+        "label": "Approved",
+        "color": "green"
+      },
+      {
+        "name": "rejected",
+        "label": "Rejected",
+        "color": "red"
+      }
     ],
     "transitions": [
       {
-        "name":       "submit",
-        "label":      "Submit Report",
-        "from":       ["draft"],
-        "to":         "submitted",
+        "name": "submit",
+        "label": "Submit Report",
+        "from": [
+          "draft"
+        ],
+        "to": "submitted",
         "permission": "daily_reports.submit"
       },
       {
-        "name":       "approve",
-        "label":      "Approve Report",
-        "from":       ["submitted"],
-        "to":         "approved",
-        "permission": "daily_reports.approve"
-      },
-      {
-        "name":       "reject",
-        "label":      "Reject Report",
-        "from":       ["submitted"],
-        "to":         "rejected",
-        "permission": "daily_reports.reject"
-      },
-      {
-        "name":       "resubmit",
-        "label":      "Resubmit Report",
-        "from":       ["rejected"],
-        "to":         "submitted",
-        "permission": "daily_reports.resubmit"
+        "name": "resubmit",
+        "label": "Resubmit",
+        "from": [
+          "rejected"
+        ],
+        "to": "submitted",
+        "permission": "daily_reports.submit"
       }
     ]
   },
   "workflow": {
     "steps": [
       {
-        "name":     "notifyAdminOnSubmit",
-        "label":    "Notify Admin on Submission",
-        "trigger":  "submit",
-        "executor": "NotifyAdminOnSubmitExecutor"
+        "name": "syncVisitCounts",
+        "label": "Sync Visit Counts",
+        "trigger": "submit",
+        "executor": "SyncVisitCountsExecutor"
       },
       {
-        "name":     "notifyOfficerApproved",
-        "label":    "Notify Officer on Approval",
-        "trigger":  "approve",
-        "executor": "NotifyOfficerApprovedExecutor"
-      },
-      {
-        "name":     "notifyOfficerRejected",
-        "label":    "Notify Officer on Rejection",
-        "trigger":  "reject",
-        "executor": "NotifyOfficerRejectedExecutor"
+        "name": "notifyAdmin",
+        "label": "Notify Admin",
+        "trigger": "submit",
+        "executor": "NotifyAdminExecutor"
       }
     ],
     "events": [
       {
-        "name":    "DailyReportSubmitted",
-        "payload": ["reportId", "officerId", "reportDate"]
+        "name": "DailyReportSubmitted",
+        "payload": [
+          "reportId",
+          "reportDate"
+        ]
       },
       {
-        "name":    "DailyReportApproved",
-        "payload": ["reportId", "adminId", "feedback"]
-      },
-      {
-        "name":    "DailyReportRejected",
-        "payload": ["reportId", "adminId", "feedback"]
+        "name": "DailyReportFeedbackReceived",
+        "payload": [
+          "reportId",
+          "feedback",
+          "decision"
+        ]
       }
     ]
   }

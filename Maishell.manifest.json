@@ -1,36 +1,54 @@
 {
-  "_comment": "Maishell feature manifest — lists every feature to generate.",
+  "_comment": "Maishell manifest \u2014 Barick Officer (Staff) App",
   "_usage": [
     "Run all:          .\\Generate-All.ps1",
     "Dry run:          .\\Generate-All.ps1 -DryRun",
-    "Force overwrite:  .\\Generate-All.ps1 -Force",
-    "Stop on failure:  .\\Generate-All.ps1 -StopOnError",
-    "Custom manifest:  .\\Generate-All.ps1 -ManifestPath .\\other.manifest.json"
+    "Force overwrite:  .\\Generate-All.ps1 -Force"
   ],
   "features": [
     {
-      "_comment": "Level 0 — static pages, no BLoC, no persistence",
-      "config": "Maishell\\level_0\\config.json"
+      "_comment": "L1 \u2014 Customer registration",
+      "config": "Maishell\\level_1\\customer.json"
     },
     {
-      "_comment": "Level 1 — basic CRUD with BLoC",
-      "config": "Maishell\\level_1\\config.json"
+      "_comment": "L1 \u2014 Product catalog (read-only)",
+      "config": "Maishell\\level_1\\product_catalog.json"
     },
     {
-      "_comment": "Level 2 — CRUD + state machine (no workflow executor)",
-      "config": "Maishell\\level_2\\config.json"
+      "_comment": "L1 \u2014 Promotion feed (read-only)",
+      "config": "Maishell\\level_1\\promotion_feed.json"
     },
     {
-      "_comment": "Level 3 — full workflow with state machine + WorkflowExecutor",
-      "config": "Maishell\\level_3\\config.json"
+      "_comment": "L1 \u2014 Conversations (chat)",
+      "config": "Maishell\\level_1\\conversation.json"
     },
     {
-      "_comment": "Level 4 — aggregator/dashboard (Cubit, multi-source projection)",
-      "config": "Maishell\\level_4\\config.json"
+      "_comment": "L1 \u2014 Notification inbox",
+      "config": "Maishell\\level_1\\notification_inbox.json"
     },
     {
-      "_comment": "Level 5 — external integration (Cubit, API client, webhooks)",
-      "config": "Maishell\\level_5\\config.json"
+      "_comment": "L2 \u2014 Visit check-in/out lifecycle",
+      "config": "Maishell\\level_2\\visit.json"
+    },
+    {
+      "_comment": "L2 \u2014 Weekly plan create/submit",
+      "config": "Maishell\\level_2\\weekly_plan.json"
+    },
+    {
+      "_comment": "L3 \u2014 Daily report with workflow",
+      "config": "Maishell\\level_3\\daily_report.json"
+    },
+    {
+      "_comment": "L4 \u2014 Officer performance dashboard",
+      "config": "Maishell\\level_4\\officer_dashboard.json"
+    },
+    {
+      "_comment": "L5 \u2014 Push notifications (FCM)",
+      "config": "Maishell\\level_5\\push_notification.json"
+    },
+    {
+      "_comment": "L5 \u2014 GPS location service",
+      "config": "Maishell\\level_5\\location_service.json"
     }
   ]
 }

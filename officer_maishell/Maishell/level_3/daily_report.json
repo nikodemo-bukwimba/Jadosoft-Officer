@@ -1,0 +1,219 @@
+{
+  "feature": {
+    "name": "daily_report",
+    "label": "Daily Reports",
+    "purpose": "Auto-constructed daily reports from visit data \u2014 officer adds narrative, submits for head officer approval",
+    "maturity": 3,
+    "permission": "daily_reports",
+    "icon": "Icons.summarize_outlined",
+    "activeIcon": "Icons.summarize"
+  },
+  "storage": {
+    "remote": true,
+    "local": false
+  },
+  "entities": {
+    "DailyReport": {
+      "primary": true,
+      "fields": {
+        "id": {
+          "type": "String",
+          "primary": true,
+          "readonly": true
+        },
+        "reportDate": {
+          "type": "DateTime",
+          "nullable": false,
+          "validation": {
+            "required": {
+              "value": true,
+              "message": "Report date is required"
+            }
+          }
+        },
+        "plannedVisits": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "completedVisits": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "newCustomers": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "samplesDistributed": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "summary": {
+          "type": "String",
+          "nullable": true
+        },
+        "challenges": {
+          "type": "String",
+          "nullable": true
+        },
+        "achievements": {
+          "type": "String",
+          "nullable": true
+        },
+        "nextDayPlan": {
+          "type": "String",
+          "nullable": true
+        },
+        "status": {
+          "type": "String",
+          "nullable": false,
+          "readonly": true
+        },
+        "submittedAt": {
+          "type": "DateTime",
+          "nullable": true
+        },
+        "reviewedAt": {
+          "type": "DateTime",
+          "nullable": true
+        },
+        "reviewNotes": {
+          "type": "String",
+          "nullable": true
+        },
+        "createdAt": {
+          "type": "DateTime",
+          "nullable": false,
+          "readonly": true
+        }
+      },
+      "relationships": {},
+      "api": {
+        "endpoint": "/pharma/reports/today",
+        "paginatable": false,
+        "searchable": false
+      },
+      "ui": {
+        "card": {
+          "title": "reportDate",
+          "subtitle": "status"
+        },
+        "detail": {
+          "header": [
+            "reportDate",
+            "status"
+          ],
+          "body": [
+            "plannedVisits",
+            "completedVisits",
+            "newCustomers",
+            "samplesDistributed",
+            "summary",
+            "challenges",
+            "achievements",
+            "nextDayPlan",
+            "submittedAt",
+            "reviewedAt",
+            "reviewNotes",
+            "createdAt"
+          ]
+        },
+        "form": {
+          "create": [],
+          "edit": [
+            "summary",
+            "challenges",
+            "achievements",
+            "nextDayPlan"
+          ]
+        },
+        "list": {
+          "emptyMessage": "No reports yet.",
+          "filterBy": "status"
+        }
+      }
+    }
+  },
+  "stateMachine": {
+    "statusField": "status",
+    "initialStatus": "draft",
+    "statuses": [
+      {
+        "name": "draft",
+        "label": "Draft",
+        "color": "grey"
+      },
+      {
+        "name": "submitted",
+        "label": "Submitted",
+        "color": "blue"
+      },
+      {
+        "name": "approved",
+        "label": "Approved",
+        "color": "green"
+      },
+      {
+        "name": "rejected",
+        "label": "Rejected",
+        "color": "red"
+      }
+    ],
+    "transitions": [
+      {
+        "name": "submit",
+        "label": "Submit Report",
+        "from": [
+          "draft"
+        ],
+        "to": "submitted",
+        "permission": "daily_reports.submit"
+      },
+      {
+        "name": "resubmit",
+        "label": "Resubmit",
+        "from": [
+          "rejected"
+        ],
+        "to": "submitted",
+        "permission": "daily_reports.submit"
+      }
+    ]
+  },
+  "workflow": {
+    "steps": [
+      {
+        "name": "syncVisitCounts",
+        "label": "Sync Visit Counts",
+        "trigger": "submit",
+        "executor": "SyncVisitCountsExecutor"
+      },
+      {
+        "name": "notifyAdmin",
+        "label": "Notify Admin",
+        "trigger": "submit",
+        "executor": "NotifyAdminExecutor"
+      }
+    ],
+    "events": [
+      {
+        "name": "DailyReportSubmitted",
+        "payload": [
+          "reportId",
+          "reportDate"
+        ]
+      },
+      {
+        "name": "DailyReportFeedbackReceived",
+        "payload": [
+          "reportId",
+          "feedback",
+          "decision"
+        ]
+      }
+    ]
+  }
+}

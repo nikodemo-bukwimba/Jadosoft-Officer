@@ -1,3 +1,4 @@
+// order_card_tile.dart — Jado Lite customer app
 import 'package:flutter/material.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../domain/value_objects/order_status.dart';
@@ -6,13 +7,11 @@ import 'order_status_badge.dart';
 class OrderCardTile extends StatelessWidget {
   final OrderEntity item;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
 
   const OrderCardTile({
     super.key,
     required this.item,
     required this.onTap,
-    required this.onDelete,
   });
 
   @override
@@ -50,7 +49,9 @@ class OrderCardTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Order #${item.id.split('-').last.toUpperCase()}',
+                          item.orderNumber.isNotEmpty
+                              ? item.orderNumber
+                              : '#${item.id.substring(0, 8).toUpperCase()}',
                           style: textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w700),
                         ),
@@ -84,45 +85,6 @@ class OrderCardTile extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: scheme.primary,
                     ),
-                  ),
-                ],
-              ),
-              if (item.paymentRef != null) ...[
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Icon(Icons.payment_outlined,
-                        size: 13, color: scheme.tertiary),
-                    const SizedBox(width: 4),
-                    Text(
-                      item.paymentRef!,
-                      style: textTheme.bodySmall
-                          ?.copyWith(color: scheme.tertiary),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 10),
-              // Footer
-              Row(
-                children: [
-                  Icon(Icons.person_outline,
-                      size: 13, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Customer: ${item.customerId}',
-                    style: textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: Icon(Icons.delete_outline,
-                        color: scheme.error, size: 18),
-                    tooltip: 'Delete',
-                    onPressed: onDelete,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
                   ),
                 ],
               ),

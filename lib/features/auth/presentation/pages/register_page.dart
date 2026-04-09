@@ -1,4 +1,18 @@
 // register_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// Registration form. Collects: Full Name, Email, Password.
+//
+// API contract (POST /api/v1/auth/register) requires:
+//   username, email, password, password_confirmation
+//
+// "Full Name" is collected from the user for friendliness.
+// A unique username is auto-generated from it before sending:
+//   "John Mwangi" → "john_mwangi_4j2k"
+// The user can update their username later in their profile.
+// ─────────────────────────────────────────────────────────────
+
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +34,6 @@ class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   bool _submitted = false;
@@ -29,25 +42,44 @@ class _RegisterPageState extends State<RegisterPage> {
   void dispose() {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
-    _phoneCtrl.dispose();
     _passCtrl.dispose();
     _confirmCtrl.dispose();
     super.dispose();
+  }
+
+  /// Converts "John Mwangi" → "john_mwangi_4j2k"
+  /// Keeps only alphanumeric + spaces, lowercases, joins with _,
+  /// appends a 4-char random suffix to ensure uniqueness.
+  String _generateUsername(String fullName) {
+    final base = fullName
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9\s]'), '')
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '_');
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final rand = Random();
+    final suffix = List.generate(
+      4,
+      (_) => chars[rand.nextInt(chars.length)],
+    ).join();
+    return '${base}_$suffix';
   }
 
   void _submit() {
     setState(() => _submitted = true);
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
+
+    final username = _generateUsername(_nameCtrl.text.trim());
+
     context.read<AuthBloc>().add(
       AuthRegisterRequested(
         name: _nameCtrl.text.trim(),
+        username: username,
         email: _emailCtrl.text.trim(),
         password: _passCtrl.text,
         passwordConfirmation: _confirmCtrl.text,
-        phone: _phoneCtrl.text.trim().isNotEmpty
-            ? _phoneCtrl.text.trim()
-            : null,
       ),
     );
   }
@@ -105,7 +137,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // ── Header ───────────────────────────
+                        // ── Header ───────────────────────────────────
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -141,7 +173,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                         const SizedBox(height: 40),
 
-                        // ── Form ─────────────────────────────
+                        // ── Form ──────────────────────────────────────
                         Form(
                           key: _formKey,
                           autovalidateMode: _submitted
@@ -155,10 +187,12 @@ class _RegisterPageState extends State<RegisterPage> {
                                 controller: _nameCtrl,
                                 enabled: !isLoading,
                                 validator: (v) {
-                                  if (v == null || v.trim().isEmpty)
-                                    return 'Name is required';
-                                  if (v.trim().length < 2)
+                                  if (v == null || v.trim().isEmpty) {
+                                    return 'Full name is required';
+                                  }
+                                  if (v.trim().length < 2) {
                                     return 'Name is too short';
+                                  }
                                   return null;
                                 },
                               ),
@@ -170,32 +204,11 @@ class _RegisterPageState extends State<RegisterPage> {
                                 keyboardType: TextInputType.emailAddress,
                                 enabled: !isLoading,
                                 validator: (v) {
-                                  if (v == null || v.trim().isEmpty)
+                                  if (v == null || v.trim().isEmpty) {
                                     return 'Email is required';
-                                  if (!v.contains('@'))
+                                  }
+                                  if (!v.contains('@')) {
                                     return 'Enter a valid email';
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 16),
-                              AuthFormField(
-                                label: 'Phone',
-                                prefixIcon: Icons.phone_outlined,
-                                controller: _phoneCtrl,
-                                keyboardType: TextInputType.phone,
-                                isOptional: true,
-                                enabled: !isLoading,
-                                validator: (v) {
-                                  if (v == null || v.trim().isEmpty)
-                                    return null;
-                                  final digits = v.replaceAll(
-                                    RegExp(r'[\s\-()]'),
-                                    '',
-                                  );
-                                  if (!RegExp(
-                                    r'^\+?\d{7,15}$',
-                                  ).hasMatch(digits)) {
-                                    return 'Enter a valid phone number';
                                   }
                                   return null;
                                 },
@@ -208,10 +221,12 @@ class _RegisterPageState extends State<RegisterPage> {
                                 isPassword: true,
                                 enabled: !isLoading,
                                 validator: (v) {
-                                  if (v == null || v.isEmpty)
+                                  if (v == null || v.isEmpty) {
                                     return 'Password is required';
-                                  if (v.length < 8)
+                                  }
+                                  if (v.length < 8) {
                                     return 'At least 8 characters';
+                                  }
                                   return null;
                                 },
                               ),
@@ -225,10 +240,12 @@ class _RegisterPageState extends State<RegisterPage> {
                                 textInputAction: TextInputAction.done,
                                 onEditingComplete: _submit,
                                 validator: (v) {
-                                  if (v == null || v.isEmpty)
+                                  if (v == null || v.isEmpty) {
                                     return 'Please confirm your password';
-                                  if (v != _passCtrl.text)
+                                  }
+                                  if (v != _passCtrl.text) {
                                     return 'Passwords do not match';
+                                  }
                                   return null;
                                 },
                               ),
@@ -263,7 +280,6 @@ class _RegisterPageState extends State<RegisterPage> {
                             TextButton(
                               onPressed: () {
                                 if (isAdding) {
-                                  // Pop back to LoginPage (was pushed before register).
                                   context.pop();
                                 } else {
                                   context.go(AppRouter.login);

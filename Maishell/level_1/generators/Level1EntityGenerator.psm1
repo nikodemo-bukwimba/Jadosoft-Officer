@@ -51,7 +51,7 @@ $copyBody
   }
 
   @override
-  List<Object?> get props => [$($meta.Fields | ForEach-Object { $_.Name } | Join-String -Separator ', ')];
+  List<Object?> get props => [$(($meta.Fields | ForEach-Object { $_.Name }) -join ', ')];
 }
 "@
 

@@ -1,3 +1,4 @@
+// order_table_row.dart — Jado Lite customer app
 import 'package:flutter/material.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../domain/value_objects/order_status.dart';
@@ -7,14 +8,12 @@ class OrderTableRow extends StatelessWidget {
   final OrderEntity item;
   final bool isLast;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
 
   const OrderTableRow({
     super.key,
     required this.item,
     required this.isLast,
     required this.onTap,
-    required this.onDelete,
   });
 
   @override
@@ -31,7 +30,8 @@ class OrderTableRow extends StatelessWidget {
           border: Border(
             bottom: isLast
                 ? BorderSide.none
-                : BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.3)),
+                : BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.3)),
           ),
         ),
         child: Row(
@@ -39,17 +39,11 @@ class OrderTableRow extends StatelessWidget {
             Expanded(
               flex: 2,
               child: Text(
-                '#${item.id.split('-').last.toUpperCase()}',
-                style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Text(
-                item.customerId,
-                style: textTheme.bodySmall,
+                item.orderNumber.isNotEmpty
+                    ? item.orderNumber
+                    : '#${item.id.substring(0, 8).toUpperCase()}',
+                style: textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -58,12 +52,13 @@ class OrderTableRow extends StatelessWidget {
               width: 48,
               child: Text(
                 '${item.items.length} item${item.items.length != 1 ? 's' : ''}',
-                style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                style: textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
                 maxLines: 1,
               ),
             ),
             SizedBox(
-              width: 80,
+              width: 90,
               child: Text(
                 'TZS ${_fmt(item.total)}',
                 style: textTheme.bodySmall?.copyWith(
@@ -77,14 +72,6 @@ class OrderTableRow extends StatelessWidget {
             SizedBox(
               width: 80,
               child: OrderStatusBadge(status: status, compact: true),
-            ),
-            SizedBox(
-              width: 36,
-              child: IconButton(
-                icon: Icon(Icons.delete_outline, color: scheme.error, size: 18),
-                onPressed: onDelete,
-                padding: EdgeInsets.zero,
-              ),
             ),
           ],
         ),

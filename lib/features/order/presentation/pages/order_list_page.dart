@@ -1,18 +1,21 @@
-﻿import 'package:flutter/material.dart';
+﻿// order_list_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// My Orders — customer sees their own orders only.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../domain/value_objects/order_status.dart';
 import '../bloc/order_bloc.dart';
 import '../bloc/order_event.dart';
 import '../bloc/order_state.dart';
-import '../widgets/order_card_tile.dart';
-import '../widgets/order_list_row.dart';
-import '../widgets/order_table_row.dart';
 import '../widgets/order_status_badge.dart';
-
-enum _ViewMode { cards, list, table }
 
 class OrderListPage extends StatefulWidget {
   const OrderListPage({super.key});
@@ -22,29 +25,33 @@ class OrderListPage extends StatefulWidget {
 }
 
 class _OrderListPageState extends State<OrderListPage> {
-  _ViewMode _viewMode = _ViewMode.list;
   OrderStatus? _filterStatus;
-  String _search = '';
+
+  String? _getActorId() {
+    final authState = context.read<AuthBloc>().state;
+    if (authState is AuthAuthenticated) {
+      return authState.activeSession.user.actorId;
+    }
+    return null;
+  }
+
+  void _loadOrders() {
+    context.read<OrderBloc>().add(
+      OrderLoadAllRequested(actorId: _getActorId()),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadOrders());
+  }
 
   List<OrderEntity> _apply(List<OrderEntity> all) {
-    var result = all;
-    if (_filterStatus != null) {
-      result = result
-          .where((o) => OrderStatusX.fromString(o.status) == _filterStatus)
-          .toList();
-    }
-    if (_search.isNotEmpty) {
-      final q = _search.toLowerCase();
-      result = result
-          .where(
-            (o) =>
-                o.id.toLowerCase().contains(q) ||
-                o.customerId.toLowerCase().contains(q) ||
-                (o.paymentRef?.toLowerCase().contains(q) ?? false),
-          )
-          .toList();
-    }
-    return result;
+    if (_filterStatus == null) return all;
+    return all
+        .where((o) => OrderStatusX.fromString(o.status) == _filterStatus)
+        .toList();
   }
 
   @override
@@ -53,123 +60,52 @@ class _OrderListPageState extends State<OrderListPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Orders'),
+        title: const Text('My Orders'),
+        centerTitle: false,
         actions: [
-          IconButton(
-            icon: Icon(
-              Icons.grid_view_outlined,
-              color: _viewMode == _ViewMode.cards ? scheme.primary : null,
-            ),
-            tooltip: 'Cards',
-            onPressed: () => setState(() => _viewMode = _ViewMode.cards),
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.view_list_outlined,
-              color: _viewMode == _ViewMode.list ? scheme.primary : null,
-            ),
-            tooltip: 'List',
-            onPressed: () => setState(() => _viewMode = _ViewMode.list),
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.table_rows_outlined,
-              color: _viewMode == _ViewMode.table ? scheme.primary : null,
-            ),
-            tooltip: 'Table',
-            onPressed: () => setState(() => _viewMode = _ViewMode.table),
-          ),
           IconButton(
             icon: const Icon(Icons.refresh_outlined),
             tooltip: 'Refresh',
-            onPressed: () =>
-                context.read<OrderBloc>().add(OrderLoadAllRequested()),
+            onPressed: _loadOrders,
           ),
         ],
       ),
-      // ── FAB: manual order creation ─────────────────────────────────────────
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(AppRouter.orderCreate),
-        icon: const Icon(Icons.add),
-        label: const Text('New Order'),
+        onPressed: () => context.go(AppRouter.productCatalogList),
+        icon: const Icon(Icons.add_shopping_cart_outlined),
+        label: const Text('Browse Products'),
       ),
       body: Column(
         children: [
-          // Search + filter
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Search orders…',
-                      prefixIcon: const Icon(Icons.search, size: 20),
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 12,
-                      ),
-                    ),
-                    onChanged: (v) => setState(() => _search = v),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                PopupMenuButton<OrderStatus?>(
-                  icon: Icon(
-                    Icons.filter_list_outlined,
-                    color: _filterStatus != null ? scheme.primary : null,
-                  ),
-                  tooltip: 'Filter by status',
-                  onSelected: (v) => setState(() => _filterStatus = v),
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: null,
-                      child: Text('All statuses'),
-                    ),
-                    ...OrderStatus.values.map(
-                      (s) => PopupMenuItem(
-                        value: s,
-                        child: Row(
-                          children: [
-                            OrderStatusBadge(status: s, compact: true),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Status filter chips
+          // ── Status filter chips ──────────────────────────────
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
             child: Row(
               children: [
-                _Chip(
+                _FilterChip(
                   label: 'All',
                   selected: _filterStatus == null,
+                  color: scheme.primary,
                   onTap: () => setState(() => _filterStatus = null),
                 ),
+                const SizedBox(width: 8),
                 ...OrderStatus.values.map(
-                  (s) => _Chip(
-                    label: s.displayName,
-                    selected: _filterStatus == s,
-                    color: s.color,
-                    onTap: () => setState(() => _filterStatus = s),
+                  (s) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _FilterChip(
+                      label: s.displayName,
+                      selected: _filterStatus == s,
+                      color: s.color,
+                      onTap: () => setState(() => _filterStatus = s),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
 
-          // List
+          // ── Order list ───────────────────────────────────────
           Expanded(
             child: BlocConsumer<OrderBloc, OrderState>(
               listener: (context, state) {
@@ -177,7 +113,7 @@ class _OrderListPageState extends State<OrderListPage> {
                   ScaffoldMessenger.of(
                     context,
                   ).showSnackBar(SnackBar(content: Text(state.message)));
-                  context.read<OrderBloc>().add(OrderLoadAllRequested());
+                  _loadOrders();
                 }
                 if (state is OrderFailure) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -193,23 +129,54 @@ class _OrderListPageState extends State<OrderListPage> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state is OrderFailure) {
-                  return Center(child: Text(state.message));
-                }
-                if (state is OrderEmpty) {
-                  return const Center(child: Text('No orders found.'));
-                }
-
-                List<OrderEntity> items = [];
-                if (state is OrderListLoaded) items = state.items;
-
-                final filtered = _apply(items);
-                if (filtered.isEmpty) {
-                  return const Center(
-                    child: Text('No orders match the filter.'),
+                  return _ErrorView(
+                    message: state.message,
+                    onRetry: _loadOrders,
                   );
                 }
-
-                return _buildView(filtered);
+                if (state is OrderEmpty) {
+                  return _EmptyView(
+                    onPlace: () => context.go(AppRouter.productCatalogList),
+                  );
+                }
+                if (state is OrderListLoaded) {
+                  final filtered = _apply(state.items);
+                  if (filtered.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 48,
+                            color: scheme.outlineVariant,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No ${_filterStatus?.displayName ?? ''} orders.',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  return RefreshIndicator(
+                    onRefresh: () async => _loadOrders(),
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) => _OrderCard(
+                        item: filtered[i],
+                        onTap: () => context.push(
+                          AppRouter.orderDetailPath(filtered[i].id),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                return const SizedBox.shrink();
               },
             ),
           ),
@@ -217,218 +184,277 @@ class _OrderListPageState extends State<OrderListPage> {
       ),
     );
   }
+}
 
-  Widget _buildView(List<OrderEntity> items) {
-    switch (_viewMode) {
-      case _ViewMode.cards:
-        return _buildCards(items);
-      case _ViewMode.list:
-        return _buildList(items);
-      case _ViewMode.table:
-        return _buildTable(items);
-    }
-  }
+// ── Order card ──────────────────────────────────────────────
 
-  Widget _buildCards(List<OrderEntity> items) {
-    final width = MediaQuery.of(context).size.width;
-    final cols = width < 600
-        ? 1
-        : width < 900
-        ? 2
-        : 3;
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: cols,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.55,
-      ),
-      itemCount: items.length,
-      itemBuilder: (_, i) => OrderCardTile(
-        item: items[i],
-        onTap: () => context.push(AppRouter.orderDetailPath(items[i].id)),
-        onDelete: () => _confirmDelete(items[i]),
-      ),
-    );
-  }
+class _OrderCard extends StatelessWidget {
+  final OrderEntity item;
+  final VoidCallback onTap;
+  const _OrderCard({required this.item, required this.onTap});
 
-  Widget _buildList(List<OrderEntity> items) {
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      itemCount: items.length,
-      itemBuilder: (_, i) => OrderListRow(
-        item: items[i],
-        onTap: () => context.push(AppRouter.orderDetailPath(items[i].id)),
-        onDelete: () => _confirmDelete(items[i]),
-      ),
-    );
-  }
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = OrderStatusX.fromString(item.status);
+    final displayId = item.orderNumber.isNotEmpty
+        ? item.orderNumber
+        : '#${item.id.substring(0, 8).toUpperCase()}';
+    final itemCount = item.items.length;
+    final date = _formatDate(item.createdAt);
 
-  Widget _buildTable(List<OrderEntity> items) {
-    final scheme = Theme.of(context).colorScheme;
-
-    // Fix: use LayoutBuilder to get bounded width, then use a DataTable-style
-    // Column with fixed widths — no IntrinsicWidth inside unbounded scroll.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth;
-
-        // Column width allocation (must sum ≤ availableWidth)
-        const idW = 120.0;
-        const customerW = 140.0;
-        const itemsW = 52.0;
-        const totalW = 90.0;
-        const statusW = 100.0;
-        const actionsW = 44.0;
-        const totalFixed =
-            idW + customerW + itemsW + totalW + statusW + actionsW;
-
-        // If screen is wider than fixed total, stretch customer column
-        final customerFlex = availableWidth > totalFixed
-            ? availableWidth - (totalFixed - customerW)
-            : customerW;
-
-        Widget headerCell(String text, double width) => SizedBox(
-          width: width,
-          child: Text(
-            text,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-            overflow: TextOverflow.ellipsis,
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: status.color.withValues(alpha: 0.25)),
           ),
-        );
-
-        Widget buildRow(OrderEntity item, bool isLast) => OrderTableRow(
-          item: item,
-          isLast: isLast,
-          onTap: () => context.push(AppRouter.orderDetailPath(item.id)),
-          onDelete: () => _confirmDelete(item),
-        );
-
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(12),
-          child: Card(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                // Minimum width so table doesn't compress below readable size
-                width: availableWidth < totalFixed
-                    ? totalFixed
-                    : availableWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Header
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerLow,
-                        border: Border(
-                          bottom: BorderSide(
-                            color: scheme.outlineVariant.withValues(alpha: 0.4),
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          headerCell('Order ID', idW),
-                          headerCell('Customer', customerFlex),
-                          headerCell('Items', itemsW),
-                          headerCell('Total', totalW),
-                          headerCell('Status', statusW),
-                          SizedBox(width: actionsW),
-                        ],
-                      ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    displayId,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    // Rows
-                    ...items.asMap().entries.map(
-                      (e) => buildRow(e.value, e.key == items.length - 1),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Spacer(),
+                  OrderStatusBadge(status: status),
+                ],
               ),
-            ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.medication_outlined,
+                    size: 15,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$itemCount item${itemCount != 1 ? 's' : ''}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    date,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text(
+                    'TZS ${_fmt(item.total)}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (status == OrderStatus.shipped)
+                    _HintChip(label: 'Confirm Delivery', color: Colors.green),
+                  if (status == OrderStatus.confirmed)
+                    _HintChip(label: 'Being Prepared', color: Colors.blue),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Future<void> _confirmDelete(OrderEntity item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete Order?'),
-        content: Text(
-          'Remove order #${item.id.split('-').last.toUpperCase()}? This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                Navigator.of(context, rootNavigator: true).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () =>
-                Navigator.of(context, rootNavigator: true).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true && mounted) {
-      context.read<OrderBloc>().add(OrderDeleteRequested(item.id));
-    }
+  String _formatDate(DateTime dt) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+  }
+
+  String _fmt(double v) {
+    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
+    return v.toStringAsFixed(0);
   }
 }
 
-class _Chip extends StatelessWidget {
+// ── Hint chip ───────────────────────────────────────────────
+
+class _HintChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _HintChip({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+// ── Filter chip ─────────────────────────────────────────────
+
+class _FilterChip extends StatelessWidget {
   final String label;
   final bool selected;
-  final Color? color;
+  final Color color;
   final VoidCallback onTap;
 
-  const _Chip({
+  const _FilterChip({
     required this.label,
     required this.selected,
+    required this.color,
     required this.onTap,
-    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final c = color ?? scheme.primary;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(
-            color: selected ? c.withValues(alpha: 0.15) : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: selected
-                  ? c
-                  : scheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? c : scheme.onSurfaceVariant,
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-            ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? color : scheme.outlineVariant,
+            width: selected ? 1.5 : 1,
           ),
         ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? color : scheme.onSurfaceVariant,
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Empty view ──────────────────────────────────────────────
+
+class _EmptyView extends StatelessWidget {
+  final VoidCallback onPlace;
+  const _EmptyView({required this.onPlace});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.shopping_bag_outlined,
+              size: 64,
+              color: scheme.outlineVariant,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No orders yet',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Place your first order from the Shop.',
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onPlace,
+              icon: const Icon(Icons.add_shopping_cart_outlined),
+              label: const Text('Browse Products'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Error view ──────────────────────────────────────────────
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error_outline, size: 48, color: scheme.error),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
+        ],
       ),
     );
   }

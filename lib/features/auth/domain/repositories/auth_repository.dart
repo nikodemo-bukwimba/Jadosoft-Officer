@@ -19,12 +19,15 @@ abstract class AuthRepository {
   });
 
   /// Register a new user. On success, logs in automatically.
+  ///
+  /// [name]     — display name, stored locally for UX only
+  /// [username] — sent to API (auto-generated from name)
   Future<Either<Failure, AccountSession>> register({
     required String name,
+    required String username,
     required String email,
     required String password,
     required String passwordConfirmation,
-    String? phone,
   });
 
   /// Revoke the active account's Sanctum token on the server,

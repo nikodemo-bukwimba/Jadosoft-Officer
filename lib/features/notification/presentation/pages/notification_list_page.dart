@@ -21,7 +21,6 @@ class NotificationListPage extends StatefulWidget {
 }
 
 class _NotificationListPageState extends State<NotificationListPage> {
-  // Filter: null = all, true = unread, false = read
   bool? _showUnreadOnly;
 
   List<NotificationEntity> _apply(List<NotificationEntity> items) {
@@ -52,7 +51,6 @@ class _NotificationListPageState extends State<NotificationListPage> {
           title: const Text('Notifications'),
           centerTitle: false,
           actions: [
-            // Simple unread toggle only
             FilterChip(
               label: const Text('Unread'),
               selected: _showUnreadOnly == true,
@@ -70,9 +68,9 @@ class _NotificationListPageState extends State<NotificationListPage> {
             if (state is NotificationFailure) {
               return _ErrorView(
                 message: state.message,
-                onRetry: () => context
-                    .read<NotificationBloc>()
-                    .add(NotificationLoadAllRequested()),
+                onRetry: () => context.read<NotificationBloc>().add(
+                  NotificationLoadAllRequested(),
+                ),
               );
             }
             if (state is NotificationEmpty) {
@@ -91,13 +89,13 @@ class _NotificationListPageState extends State<NotificationListPage> {
                 );
               }
               return RefreshIndicator(
-                onRefresh: () async => context
-                    .read<NotificationBloc>()
-                    .add(NotificationLoadAllRequested()),
+                onRefresh: () async => context.read<NotificationBloc>().add(
+                  NotificationLoadAllRequested(),
+                ),
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   itemCount: items.length,
-                  separatorBuilder: (_, __) =>
+                  separatorBuilder: (_, _x) =>
                       Divider(height: 1, color: scheme.outlineVariant),
                   itemBuilder: (_, i) => _NotificationTile(
                     item: items[i],
@@ -129,7 +127,6 @@ class _NotificationTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final isUnread = item.status != 'delivered';
 
-    // Icon + colour per notification type
     final (icon, color) = switch (item.channel) {
       'order_update' => (Icons.shopping_bag_outlined, Colors.teal),
       'sms' => (Icons.sms_outlined, Colors.blue),
@@ -149,7 +146,6 @@ class _NotificationTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Icon
             Container(
               width: 40,
               height: 40,
@@ -160,8 +156,6 @@ class _NotificationTile extends StatelessWidget {
               child: Icon(icon, color: color, size: 20),
             ),
             const SizedBox(width: 12),
-
-            // Content
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,7 +164,7 @@ class _NotificationTile extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          _typeLabel(item.type),
+                          _typeLabel(item.channel),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: color,
                             fontWeight: FontWeight.w600,
@@ -219,14 +213,14 @@ class _NotificationTile extends StatelessWidget {
     );
   }
 
-  String _typeLabel(String type) => switch (type) {
-        'order_update' => 'Order Update',
-        'sms' => 'SMS',
-        'payment' => 'Payment',
-        'promotion' => 'Special Offer',
-        'delivery' => 'Delivery',
-        _ => 'Notification',
-      };
+  String _typeLabel(String channel) => switch (channel) {
+    'order_update' => 'Order Update',
+    'sms' => 'SMS',
+    'payment' => 'Payment',
+    'promotion' => 'Special Offer',
+    'delivery' => 'Delivery',
+    _ => 'Notification',
+  };
 
   String _timeAgo(DateTime dt) {
     final diff = DateTime.now().difference(dt);
@@ -263,8 +257,8 @@ class _EmptyView extends StatelessWidget {
           Text(
             'Order updates and offers will appear here.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -291,10 +285,7 @@ class _ErrorView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 16),
-          FilledButton.tonal(
-            onPressed: onRetry,
-            child: const Text('Retry'),
-          ),
+          FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
     );

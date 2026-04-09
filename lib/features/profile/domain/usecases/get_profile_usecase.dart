@@ -1,7 +1,7 @@
 ﻿// get_profile_usecase.dart
 import 'package:dartz/dartz.dart';
-import 'package:jado_lite/core/error/failures.dart';
-import 'package:jado_lite/core/usecase/usecase.dart';
+import 'package:jadosoft_officer/core/error/failures.dart';
+import 'package:jadosoft_officer/core/usecase/usecase.dart';
  
 import '../entities/profile_entity.dart';
 import '../repositories/profile_repository.dart';

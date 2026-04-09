@@ -1,15 +1,15 @@
-// auth_repository_impl.dart
-// ─────────────────────────────────────────────────────────────
+﻿// auth_repository_impl.dart
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // FLOW (login & register):
-//   1. POST /auth/login (or /register) → get token
+//   1. POST /auth/login (or /register) â†’ get token
 //   2. Parse user from login response (if present)
 //   3. Save preliminary session (token only) so interceptor works
-//   4. GET /auth/me → full user + roles + permissions
+//   4. GET /auth/me â†’ full user + roles + permissions
 //   5. Save final session with everything
 //
 // Single endpoint for user data: GET /auth/me returns user, roles,
 // and permissions in one response. No separate /me/roles call.
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
@@ -31,21 +31,21 @@ class AuthRepositoryImpl implements AuthRepository {
   }) : _remote = remote,
        _local = local;
 
-  // ── login ─────────────────────────────────────────────────
+  // â”€â”€ login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<Either<Failure, AccountSession>> login({
     required String email,
     required String password,
   }) async {
     try {
-      // ── Step 1: Authenticate ─────────────────────────────
+      // â”€â”€ Step 1: Authenticate â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final loginData = await _remote.login(email, password);
       final token = AuthRemoteDataSourceImpl.extractToken(loginData);
       if (token == null) {
         return const Left(ServerFailure('No token received from server'));
       }
 
-      // ── Step 2: Save preliminary session so interceptor has token ──
+      // â”€â”€ Step 2: Save preliminary session so interceptor has token â”€â”€
       final prelimSession = AccountSessionModel(
         token: token,
         user: _placeholderUser(email),
@@ -55,10 +55,10 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.saveSession(prelimSession);
       await _local.setActiveAccount(email);
 
-      // ── Step 3: Fetch full profile (user + roles + permissions) ──
+      // â”€â”€ Step 3: Fetch full profile (user + roles + permissions) â”€â”€
       final meResponse = await _remote.getAuthMe();
 
-      // ── Step 4: Save final session ────────────────────────
+      // â”€â”€ Step 4: Save final session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final finalSession = AccountSessionModel(
         token: token,
         user: meResponse.user,
@@ -82,24 +82,12 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // ── register ──────────────────────────────────────────────
+  // â”€â”€ register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
-  Future<Either<Failure, AccountSession>> register({
-    required String name,
-    required String email,
-    required String password,
-    required String passwordConfirmation,
-    String? phone,
-  }) async {
+  Future<Either<Failure, AccountSession>> register({required String name, required String username, required String email, required String password, required String passwordConfirmation,}) async {
     try {
-      // ── Step 1: Register ──────────────────────────────────
-      final registerData = await _remote.register(
-        name: name,
-        email: email,
-        password: password,
-        passwordConfirmation: passwordConfirmation,
-        phone: phone,
-      );
+      // â”€â”€ Step 1: Register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      final registerData = await _remote.register(username: username, email: email, password: password, passwordConfirmation: passwordConfirmation,);
 
       final token = AuthRemoteDataSourceImpl.extractToken(registerData);
       if (token == null) {
@@ -108,7 +96,7 @@ class AuthRepositoryImpl implements AuthRepository {
         );
       }
 
-      // ── Step 2: Save preliminary session ──────────────────
+      // â”€â”€ Step 2: Save preliminary session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final prelimSession = AccountSessionModel(
         token: token,
         user: _placeholderUser(email),
@@ -118,10 +106,10 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.saveSession(prelimSession);
       await _local.setActiveAccount(email);
 
-      // ── Step 3: Fetch full profile ────────────────────────
+      // â”€â”€ Step 3: Fetch full profile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final meResponse = await _remote.getAuthMe();
 
-      // ── Step 4: Save final session ────────────────────────
+      // â”€â”€ Step 4: Save final session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final finalSession = AccountSessionModel(
         token: token,
         user: meResponse.user,
@@ -145,7 +133,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // ── logout (active account) ───────────────────────────────
+  // â”€â”€ logout (active account) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<Either<Failure, void>> logout() async {
     try {
@@ -164,7 +152,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // ── logout specific account ───────────────────────────────
+  // â”€â”€ logout specific account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<Either<Failure, void>> logoutAccount(String email) async {
     try {
@@ -183,7 +171,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // ── getSavedAccounts ──────────────────────────────────────
+  // â”€â”€ getSavedAccounts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<Either<Failure, List<AccountSession>>> getSavedAccounts() async {
     try {
@@ -196,7 +184,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // ── getActiveSession ──────────────────────────────────────
+  // â”€â”€ getActiveSession â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<Either<Failure, AccountSession?>> getActiveSession() async {
     try {
@@ -209,7 +197,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // ── switchAccount ─────────────────────────────────────────
+  // â”€â”€ switchAccount â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<Either<Failure, AccountSession>> switchAccount(String email) async {
     try {
@@ -227,7 +215,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // ── refreshSession ────────────────────────────────────────
+  // â”€â”€ refreshSession â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Re-fetches user + roles + permissions from GET /auth/me.
   @override
   Future<Either<Failure, AccountSession>> refreshSession() async {
@@ -260,7 +248,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // ── Placeholder user ──────────────────────────────────────
+  // â”€â”€ Placeholder user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   UserModel _placeholderUser(String email) => UserModel(
     id: '',
     name: '',
@@ -270,3 +258,5 @@ class AuthRepositoryImpl implements AuthRepository {
     subscriptionStatus: 'none',
   );
 }
+
+

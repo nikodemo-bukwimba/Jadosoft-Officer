@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # Level3EntityGenerator.psm1 -- Entity with status field
 # ============================================================
 
@@ -13,7 +13,7 @@ function Invoke-GenerateEntity {
     $eName = $meta.Name
     $eSnake = $meta.Snake
 
-    $statusField = $sm.field   # e.g. "status"
+    $statusField = $sm.statusField   # e.g. "status"
     $statusType = "${fclass}Status"
 
     # Build field list: config fields + inject status if not already declared
@@ -94,3 +94,4 @@ $copyBody
 }
 
 Export-ModuleMember -Function 'Invoke-GenerateEntity'
+

@@ -1,0 +1,144 @@
+{
+  "feature": {
+    "name": "customer",
+    "label": "My Customers",
+    "purpose": "Register and manage assigned customer businesses with GPS, contacts, and visit history",
+    "maturity": 1,
+    "permission": "customers",
+    "icon": "Icons.store_outlined",
+    "activeIcon": "Icons.store"
+  },
+  "storage": {
+    "remote": true,
+    "local": false
+  },
+  "entities": {
+    "Customer": {
+      "primary": true,
+      "fields": {
+        "id": {
+          "type": "String",
+          "primary": true,
+          "readonly": true
+        },
+        "businessName": {
+          "type": "String",
+          "nullable": false,
+          "validation": {
+            "required": {
+              "value": true,
+              "message": "Business name is required"
+            },
+            "minLength": {
+              "value": 2,
+              "message": "Min 2 characters"
+            }
+          }
+        },
+        "fullOfficeName": {
+          "type": "String",
+          "nullable": true
+        },
+        "ownerName": {
+          "type": "String",
+          "nullable": false,
+          "validation": {
+            "required": {
+              "value": true,
+              "message": "Owner name is required"
+            }
+          }
+        },
+        "officialPhone": {
+          "type": "String",
+          "nullable": false,
+          "validation": {
+            "required": {
+              "value": true,
+              "message": "Phone is required"
+            }
+          }
+        },
+        "contactPerson": {
+          "type": "String",
+          "nullable": true
+        },
+        "contactPersonPhone": {
+          "type": "String",
+          "nullable": true
+        },
+        "officeAddress": {
+          "type": "String",
+          "nullable": true
+        },
+        "gpsLat": {
+          "type": "double",
+          "nullable": true
+        },
+        "gpsLng": {
+          "type": "double",
+          "nullable": true
+        },
+        "registrationDate": {
+          "type": "DateTime",
+          "nullable": false,
+          "readonly": true
+        }
+      },
+      "relationships": {},
+      "api": {
+        "endpoint": "/pharma/orgs/{orgId}/customers",
+        "paginatable": true,
+        "searchable": true
+      },
+      "ui": {
+        "card": {
+          "title": "businessName",
+          "subtitle": "ownerName"
+        },
+        "detail": {
+          "header": [
+            "businessName",
+            "ownerName"
+          ],
+          "body": [
+            "fullOfficeName",
+            "officialPhone",
+            "contactPerson",
+            "contactPersonPhone",
+            "officeAddress",
+            "gpsLat",
+            "gpsLng",
+            "registrationDate"
+          ]
+        },
+        "form": {
+          "create": [
+            "businessName",
+            "fullOfficeName",
+            "ownerName",
+            "officialPhone",
+            "contactPerson",
+            "contactPersonPhone",
+            "officeAddress",
+            "gpsLat",
+            "gpsLng"
+          ],
+          "edit": [
+            "businessName",
+            "fullOfficeName",
+            "ownerName",
+            "officialPhone",
+            "contactPerson",
+            "contactPersonPhone",
+            "officeAddress"
+          ]
+        },
+        "list": {
+          "emptyMessage": "No customers yet. Register your first customer.",
+          "searchBy": "businessName"
+        }
+      }
+    }
+  }
+}

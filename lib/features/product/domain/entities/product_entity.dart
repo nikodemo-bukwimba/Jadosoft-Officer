@@ -1,4 +1,5 @@
-﻿import 'package:equatable/equatable.dart';
+﻿// product_entity.dart
+import 'package:equatable/equatable.dart';
 
 class ProductEntity extends Equatable {
   final String id;
@@ -12,6 +13,8 @@ class ProductEntity extends Equatable {
   final String status;
   final String? imageUrl;
   final DateTime createdAt;
+  /// The default variant ULID — required for basket/checkout API calls.
+  final String? defaultVariantId;
 
   const ProductEntity({
     required this.id,
@@ -25,6 +28,7 @@ class ProductEntity extends Equatable {
     required this.status,
     this.imageUrl,
     required this.createdAt,
+    this.defaultVariantId,
   });
 
   ProductEntity copyWith({
@@ -39,6 +43,7 @@ class ProductEntity extends Equatable {
     String? status,
     String? imageUrl,
     DateTime? createdAt,
+    String? defaultVariantId,
   }) {
     return ProductEntity(
       id: id ?? this.id,
@@ -52,21 +57,14 @@ class ProductEntity extends Equatable {
       status: status ?? this.status,
       imageUrl: imageUrl ?? this.imageUrl,
       createdAt: createdAt ?? this.createdAt,
+      defaultVariantId: defaultVariantId ?? this.defaultVariantId,
     );
   }
 
   @override
   List<Object?> get props => [
-    id,
-    name,
-    description,
-    price,
-    categoryId,
-    isAvailable,
-    isFeatured,
-    isNew,
-    status,
-    imageUrl,
-    createdAt,
+    id, name, description, price, categoryId,
+    isAvailable, isFeatured, isNew, status,
+    imageUrl, createdAt, defaultVariantId,
   ];
 }

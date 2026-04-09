@@ -1,0 +1,139 @@
+{
+  "feature": {
+    "name": "push_notification",
+    "label": "Push Notifications",
+    "purpose": "Firebase Cloud Messaging integration for real-time push notifications \u2014 plan approvals, report feedback, alerts",
+    "maturity": 5,
+    "icon": "Icons.notifications_active_outlined",
+    "activeIcon": "Icons.notifications_active"
+  },
+  "integration": {
+    "baseUrl": "https://fcm.googleapis.com/v1",
+    "authType": "bearer",
+    "timeout": 15000,
+    "retryPolicy": {
+      "maxAttempts": 2,
+      "backoffMs": 500,
+      "retryOn": [
+        429,
+        500,
+        502,
+        503
+      ]
+    },
+    "operations": [
+      {
+        "name": "registerToken",
+        "method": "POST",
+        "path": "/devices",
+        "label": "Register Device",
+        "icon": "Icons.phone_android",
+        "requestFields": [
+          {
+            "name": "fcmToken",
+            "type": "String"
+          },
+          {
+            "name": "platform",
+            "type": "String"
+          }
+        ],
+        "responseFields": [
+          {
+            "name": "deviceId",
+            "type": "String"
+          },
+          {
+            "name": "registered",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "name": "getPreferences",
+        "method": "GET",
+        "path": "/preferences",
+        "label": "Notification Preferences",
+        "icon": "Icons.settings",
+        "responseFields": [
+          {
+            "name": "planApprovals",
+            "type": "bool"
+          },
+          {
+            "name": "reportFeedback",
+            "type": "bool"
+          },
+          {
+            "name": "productUpdates",
+            "type": "bool"
+          },
+          {
+            "name": "systemAlerts",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "name": "updatePreferences",
+        "method": "PATCH",
+        "path": "/preferences",
+        "label": "Update Preferences",
+        "icon": "Icons.tune",
+        "requestFields": [
+          {
+            "name": "planApprovals",
+            "type": "bool",
+            "nullable": true
+          },
+          {
+            "name": "reportFeedback",
+            "type": "bool",
+            "nullable": true
+          },
+          {
+            "name": "productUpdates",
+            "type": "bool",
+            "nullable": true
+          },
+          {
+            "name": "systemAlerts",
+            "type": "bool",
+            "nullable": true
+          }
+        ],
+        "responseFields": [
+          {
+            "name": "updated",
+            "type": "bool"
+          }
+        ]
+      }
+    ],
+    "webhooks": [
+      {
+        "name": "notificationReceived",
+        "event": "notification.received",
+        "label": "Notification Received",
+        "fields": [
+          {
+            "name": "notificationId",
+            "type": "String"
+          },
+          {
+            "name": "title",
+            "type": "String"
+          },
+          {
+            "name": "body",
+            "type": "String"
+          },
+          {
+            "name": "type",
+            "type": "String"
+          }
+        ]
+      }
+    ]
+  }
+}

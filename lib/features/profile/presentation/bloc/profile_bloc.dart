@@ -1,5 +1,5 @@
 ﻿// profile_bloc.dart
-import 'package:jado_lite/core/usecase/usecase.dart';
+import 'package:jadosoft_officer/core/usecase/usecase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
  
 import '../../domain/usecases/get_profile_usecase.dart';

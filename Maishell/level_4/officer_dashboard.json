@@ -1,0 +1,99 @@
+{
+  "feature": {
+    "name": "officer_dashboard",
+    "label": "My Dashboard",
+    "purpose": "Personal performance dashboard \u2014 visits today, plan compliance, report status, customer coverage",
+    "maturity": 4,
+    "icon": "Icons.dashboard_outlined",
+    "activeIcon": "Icons.dashboard"
+  },
+  "sources": {
+    "visit": {
+      "feature": "visit",
+      "entity": "Visit",
+      "repository": "VisitRepository"
+    },
+    "weekly_plan": {
+      "feature": "weekly_plan",
+      "entity": "WeeklyPlan",
+      "repository": "WeeklyPlanRepository"
+    },
+    "daily_report": {
+      "feature": "daily_report",
+      "entity": "DailyReport",
+      "repository": "DailyReportRepository"
+    },
+    "customer": {
+      "feature": "customer",
+      "entity": "Customer",
+      "repository": "CustomerRepository"
+    }
+  },
+  "projection": {
+    "metrics": [
+      {
+        "name": "visitsToday",
+        "type": "int",
+        "source": "visit",
+        "operation": "count",
+        "filter": {
+          "field": "checkInAt",
+          "value": "today"
+        },
+        "label": "Visits Today",
+        "icon": "Icons.place"
+      },
+      {
+        "name": "visitsThisWeek",
+        "type": "int",
+        "source": "visit",
+        "operation": "count",
+        "filter": {
+          "field": "checkInAt",
+          "value": "currentWeek"
+        },
+        "label": "This Week",
+        "icon": "Icons.date_range"
+      },
+      {
+        "name": "totalCustomers",
+        "type": "int",
+        "source": "customer",
+        "operation": "count",
+        "label": "My Customers",
+        "icon": "Icons.store"
+      },
+      {
+        "name": "pendingPlan",
+        "type": "int",
+        "source": "weekly_plan",
+        "operation": "count",
+        "filter": {
+          "field": "status",
+          "value": "submitted"
+        },
+        "label": "Plans Pending",
+        "icon": "Icons.calendar_month"
+      },
+      {
+        "name": "reportStatus",
+        "type": "String",
+        "source": "daily_report",
+        "operation": "latest",
+        "sortBy": "reportDate",
+        "label": "Today's Report",
+        "icon": "Icons.summarize"
+      },
+      {
+        "name": "recentVisits",
+        "type": "List<VisitEntity>",
+        "source": "visit",
+        "operation": "latest",
+        "limit": 5,
+        "sortBy": "createdAt",
+        "label": "Recent Visits",
+        "displayField": "customerId"
+      }
+    ]
+  }
+}

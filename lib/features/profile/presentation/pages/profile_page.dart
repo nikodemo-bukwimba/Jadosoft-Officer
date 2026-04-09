@@ -1,4 +1,9 @@
 // profile_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// Profile — customer views their account info and signs out.
+// ─────────────────────────────────────────────────────────────
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -10,7 +15,6 @@ import '../../../auth/presentation/bloc/auth_state.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
-import '../../domain/entities/profile_entity.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -29,13 +33,9 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
 
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
-        // Use context.go so GoRouter owns the navigation stack.
-        // Navigator.pushReplacementNamed bypasses GoRouter entirely
-        // and breaks the redirect / deep-link system.
         if (state is AuthUnauthenticated) {
           context.go(AppRouter.login);
         } else if (state is AuthNeedsAccountPicker) {
@@ -45,6 +45,7 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Profile'),
+          centerTitle: false,
           actions: [
             IconButton(
               icon: const Icon(Icons.refresh_outlined),
@@ -59,21 +60,16 @@ class _ProfilePageState extends State<ProfilePage> {
             if (state is ProfileLoading || state is ProfileInitial) {
               return const Center(child: CircularProgressIndicator());
             }
-
             if (state is ProfileError) {
               return _ErrorView(
                 message: state.message,
                 onRetry: () =>
                     context.read<ProfileBloc>().add(ProfileLoadRequested()),
-                scheme: scheme,
-                textTheme: textTheme,
               );
             }
-
             if (state is ProfileLoaded) {
               return _ProfileContent(profile: state.profile);
             }
-
             return const SizedBox.shrink();
           },
         ),
@@ -82,18 +78,17 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-// ── Main content ──────────────────────────────────────────────
+// ── Main content ─────────────────────────────────────────────
 
 class _ProfileContent extends StatelessWidget {
-  final ProfileEntity profile;
+  final dynamic profile; // ProfileEntity
   const _ProfileContent({required this.profile});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final user = profile.user;
-    final permGroups = _groupPermissions(profile.permissions);
+    final user = profile.user as UserEntity;
 
     return RefreshIndicator(
       onRefresh: () async =>
@@ -103,120 +98,106 @@ class _ProfileContent extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: 560),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // ── Avatar + name hero ──
                 _HeroCard(user: user, scheme: scheme, textTheme: textTheme),
                 const SizedBox(height: 16),
 
+                // ── Account details ──
                 _SectionCard(
                   title: 'Account Details',
                   icon: Icons.person_outline,
                   children: [
                     _DetailRow(
+                      icon: Icons.badge_outlined,
+                      label: 'Name',
+                      value: user.displayName,
+                    ),
+                    _DetailRow(
                       icon: Icons.email_outlined,
                       label: 'Email',
                       value: user.email,
-                      scheme: scheme,
                     ),
-                    if (user.phone != null)
+                    if (user.phone != null && user.phone!.isNotEmpty)
                       _DetailRow(
                         icon: Icons.phone_outlined,
                         label: 'Phone',
                         value: user.phone!,
-                        scheme: scheme,
                       ),
                     _DetailRow(
                       icon: user.isActive
                           ? Icons.verified_outlined
                           : Icons.warning_amber_outlined,
-                      label: 'Email verified',
-                      value: user.isActive ? 'Verified' : 'Not verified',
-                      valueColor: user.isActive ? scheme.primary : scheme.error,
-                      scheme: scheme,
+                      label: 'Account',
+                      value: user.isActive ? 'Active' : 'Inactive',
+                      valueColor: user.isActive
+                          ? Colors.green
+                          : scheme.error,
                     ),
                     if (user.createdAt != null)
                       _DetailRow(
                         icon: Icons.calendar_today_outlined,
                         label: 'Member since',
                         value: _formatDate(user.createdAt!),
-                        scheme: scheme,
                       ),
-                    _DetailRow(
-                      icon: Icons.card_membership_outlined,
-                      label: 'Subscription',
-                      value: _capitalize(user.subscriptionStatus),
-                      valueColor: user.hasActiveSubscription
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                      scheme: scheme,
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // ── Quick links ──
+                _SectionCard(
+                  title: 'Quick Links',
+                  icon: Icons.grid_view_outlined,
+                  children: [
+                    _NavTile(
+                      icon: Icons.shopping_bag_outlined,
+                      label: 'My Orders',
+                      color: scheme.primary,
+                      onTap: () => context.go(AppRouter.orderList),
+                    ),
+                    _NavTile(
+                      icon: Icons.payments_outlined,
+                      label: 'Payment History',
+                      color: Colors.green,
+                      onTap: () => context.go(AppRouter.paymentList),
+                    ),
+                    _NavTile(
+                      icon: Icons.forum_outlined,
+                      label: 'Messages',
+                      color: Colors.blue,
+                      onTap: () => context.go(AppRouter.conversationList),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
 
-                if (profile.roles.isNotEmpty) ...[
-                  _SectionCard(
-                    title: 'Roles',
-                    icon: Icons.shield_outlined,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: profile.roles
-                            .map((r) => _RoleChip(role: r, scheme: scheme))
-                            .toList(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                if (permGroups.isNotEmpty) ...[
-                  _PermissionsSection(
-                    groups: permGroups,
-                    scheme: scheme,
-                    textTheme: textTheme,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // ── Account management ────────────────────────
+                // ── Account management ──
                 _SectionCard(
                   title: 'Account',
                   icon: Icons.manage_accounts_outlined,
                   children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        Icons.switch_account_outlined,
-                        color: scheme.primary,
-                      ),
-                      title: const Text('Add or switch account'),
-                      trailing: const Icon(Icons.chevron_right),
-                      // context.push so the user can navigate back to profile.
+                    _NavTile(
+                      icon: Icons.switch_account_outlined,
+                      label: 'Add or switch account',
                       onTap: () => context.push(
                         AppRouter.accountPicker,
                         extra: {'mode': 'add'},
                       ),
                     ),
-
-                    const Divider(height: 24),
-
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.logout, color: scheme.error),
-                      title: Text(
-                        'Sign out',
-                        style: TextStyle(color: scheme.error),
-                      ),
+                    const Divider(height: 20),
+                    _NavTile(
+                      icon: Icons.logout,
+                      label: 'Sign out',
+                      color: scheme.error,
                       onTap: () => _confirmLogout(context, scheme),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 32),
+                const SizedBox(height: 40),
               ],
             ),
           ),
@@ -225,8 +206,8 @@ class _ProfileContent extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmLogout(BuildContext context, ColorScheme scheme) async {
-    // Navigator.pop is correct here — it closes the dialog, not the page.
+  Future<void> _confirmLogout(
+      BuildContext context, ColorScheme scheme) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -252,40 +233,16 @@ class _ProfileContent extends StatelessWidget {
     }
   }
 
-  Map<String, List<PermissionEntity>> _groupPermissions(
-    List<PermissionEntity> permissions,
-  ) {
-    final groups = <String, List<PermissionEntity>>{};
-    for (final perm in permissions) {
-      final group = perm.slug.split('.').first;
-      groups.putIfAbsent(group, () => []).add(perm);
-    }
-    return groups;
+  String _formatDate(DateTime dt) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
   }
-
-  String _formatDate(DateTime dt) =>
-      '${dt.day} ${_months[dt.month - 1]} ${dt.year}';
-
-  String _capitalize(String s) =>
-      s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
-
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
 }
 
-// ── Reusable sub-widgets ──────────────────────────────────────
+// ── Hero card ────────────────────────────────────────────────
 
 class _HeroCard extends StatelessWidget {
   final UserEntity user;
@@ -303,21 +260,21 @@ class _HeroCard extends StatelessWidget {
     return Card(
       color: scheme.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 24),
         child: Column(
           children: [
             CircleAvatar(
-              radius: 40,
-              backgroundColor: scheme.primary.withOpacity(0.2),
+              radius: 38,
+              backgroundColor: scheme.primary.withValues(alpha: 0.2),
               child: Text(
                 _initials(user.displayName),
-                style: textTheme.headlineMedium?.copyWith(
+                style: textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: scheme.onPrimaryContainer,
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Text(
               user.displayName,
               style: textTheme.titleLarge?.copyWith(
@@ -329,26 +286,15 @@ class _HeroCard extends StatelessWidget {
             Text(
               user.email,
               style: textTheme.bodyMedium?.copyWith(
-                color: scheme.onPrimaryContainer.withOpacity(0.75),
+                color: scheme.onPrimaryContainer.withValues(alpha: 0.7),
               ),
             ),
-            if (user.primaryRole != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.primary.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  user.primaryRole!.name,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w600,
-                  ),
+            if (user.phone != null && user.phone!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                user.phone!,
+                style: textTheme.bodySmall?.copyWith(
+                  color: scheme.onPrimaryContainer.withValues(alpha: 0.6),
                 ),
               ),
             ],
@@ -366,6 +312,8 @@ class _HeroCard extends StatelessWidget {
     return name.isNotEmpty ? name[0].toUpperCase() : '?';
   }
 }
+
+// ── Section card ─────────────────────────────────────────────
 
 class _SectionCard extends StatelessWidget {
   final String title;
@@ -391,18 +339,17 @@ class _SectionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: 18, color: scheme.primary),
+                Icon(icon, size: 17, color: scheme.primary),
                 const SizedBox(width: 8),
                 Text(
                   title,
                   style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: scheme.onSurface,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             const Divider(height: 1),
             const SizedBox(height: 8),
             ...children,
@@ -413,38 +360,50 @@ class _SectionCard extends StatelessWidget {
   }
 }
 
+// ── Detail row ───────────────────────────────────────────────
+
 class _DetailRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
   final Color? valueColor;
-  final ColorScheme scheme;
 
   const _DetailRow({
     required this.icon,
     required this.label,
     required this.value,
-    required this.scheme,
     this.valueColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
           Icon(icon, size: 16, color: scheme.onSurfaceVariant),
           const SizedBox(width: 10),
-          Expanded(
+          SizedBox(
+            width: 90,
             child: Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.w500),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(color: valueColor ?? scheme.onSurfaceVariant),
+          Expanded(
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: valueColor,
+                    fontWeight: valueColor != null
+                        ? FontWeight.w600
+                        : null,
+                  ),
+              textAlign: TextAlign.end,
+            ),
           ),
         ],
       ),
@@ -452,172 +411,56 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _RoleChip extends StatelessWidget {
-  final RoleEntity role;
-  final ColorScheme scheme;
+// ── Nav tile ─────────────────────────────────────────────────
 
-  const _RoleChip({required this.role, required this.scheme});
+class _NavTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color? color;
+  final VoidCallback onTap;
 
-  @override
-  Widget build(BuildContext context) {
-    return Chip(
-      avatar: CircleAvatar(
-        backgroundColor: scheme.primaryContainer,
-        child: Text(
-          role.name[0].toUpperCase(),
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: scheme.onPrimaryContainer,
-          ),
-        ),
-      ),
-      label: Text(role.name),
-      backgroundColor: scheme.surfaceContainerHighest,
-    );
-  }
-}
-
-class _PermissionsSection extends StatelessWidget {
-  final Map<String, List<PermissionEntity>> groups;
-  final ColorScheme scheme;
-  final TextTheme textTheme;
-
-  const _PermissionsSection({
-    required this.groups,
-    required this.scheme,
-    required this.textTheme,
+  const _NavTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.key_outlined, size: 18, color: scheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  'Permissions',
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 24),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    groups.values
-                        .fold<int>(0, (sum, list) => sum + list.length)
-                        .toString(),
-                    style: textTheme.labelSmall?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-            ...groups.entries.map(
-              (entry) => _PermissionGroup(
-                group: entry.key,
-                permissions: entry.value,
-                scheme: scheme,
-                textTheme: textTheme,
-              ),
-            ),
-          ],
+    final scheme = Theme.of(context).colorScheme;
+    final c = color ?? scheme.onSurface;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, color: c, size: 20),
+      title: Text(
+        label,
+        style: TextStyle(
+          color: c,
+          fontWeight: FontWeight.w500,
         ),
       ),
-    );
-  }
-}
-
-class _PermissionGroup extends StatelessWidget {
-  final String group;
-  final List<PermissionEntity> permissions;
-  final ColorScheme scheme;
-  final TextTheme textTheme;
-
-  const _PermissionGroup({
-    required this.group,
-    required this.permissions,
-    required this.scheme,
-    required this.textTheme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            group.toUpperCase(),
-            style: textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.0,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: permissions
-                .map(
-                  (p) => Tooltip(
-                    message: p.name,
-                    child: Chip(
-                      label: Text(p.slug.split('.').last),
-                      backgroundColor: scheme.secondaryContainer,
-                      labelStyle: textTheme.labelSmall?.copyWith(
-                        color: scheme.onSecondaryContainer,
-                      ),
-                      side: BorderSide.none,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ],
+      trailing: Icon(
+        Icons.chevron_right,
+        size: 18,
+        color: scheme.onSurfaceVariant,
       ),
+      onTap: onTap,
+      visualDensity: VisualDensity.compact,
     );
   }
 }
+
+// ── Error view ───────────────────────────────────────────────
 
 class _ErrorView extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
-  final ColorScheme scheme;
-  final TextTheme textTheme;
-
-  const _ErrorView({
-    required this.message,
-    required this.onRetry,
-    required this.scheme,
-    required this.textTheme,
-  });
+  const _ErrorView({required this.message, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -628,9 +471,9 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'Failed to load profile',
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
             ),
             const SizedBox(height: 8),
             Text(

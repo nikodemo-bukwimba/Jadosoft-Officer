@@ -1,9 +1,6 @@
 ﻿// app_router.dart
 // -------------------------------------------------------------
-// Application routing — GoRouter configuration.
-// Jado Lite — Customer App
-// Features: auth, profile, products, promotions, orders,
-//           payments, notifications, conversations
+// Jadosoft — Officer App Router
 // -------------------------------------------------------------
 
 import 'dart:async';
@@ -13,7 +10,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/di/injection_container.dart';
-import '../../core/enums/form_mode.dart';
 import '../../features/auth/domain/entities/account_session.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_event.dart';
@@ -21,38 +17,54 @@ import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/account_picker_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/cart/cart_cubit.dart';
+import '../../features/cart/cart_page.dart';
+import '../../features/cart/checkout_page.dart';
+import '../../features/order/presentation/bloc/order_bloc.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../shell/shell_page_home_tab.dart';
 import '../shell/shell_nav_items.dart';
 import '../../customnav/adaptive_nav_shell.dart';
 
-// Products
-import '../../features/product/presentation/bloc/product_bloc.dart';
-import '../../features/product/presentation/bloc/product_event.dart';
-import '../../features/product/presentation/pages/product_list_page.dart';
-import '../../features/product/presentation/pages/product_detail_page.dart';
+// Product Catalog
+import '../../features/product_catalog/presentation/bloc/product_catalog_bloc.dart';
+import '../../features/product_catalog/presentation/bloc/product_catalog_event.dart';
+import '../../features/product_catalog/presentation/pages/product_catalog_list_page.dart';
+import '../../features/product_catalog/presentation/pages/product_catalog_detail_page.dart';
 
-// Promotions
-import '../../features/promotion/presentation/bloc/promotion_bloc.dart';
-import '../../features/promotion/presentation/bloc/promotion_event.dart';
-import '../../features/promotion/presentation/pages/promotion_list_page.dart';
-import '../../features/promotion/presentation/pages/promotion_detail_page.dart';
+// Promotion Feed
+import '../../features/promotion_feed/presentation/bloc/promotion_feed_bloc.dart';
+import '../../features/promotion_feed/presentation/bloc/promotion_feed_event.dart';
+import '../../features/promotion_feed/presentation/pages/promotion_feed_list_page.dart';
+import '../../features/promotion_feed/presentation/pages/promotion_feed_detail_page.dart';
 
 // Conversations
 import '../../features/conversation/presentation/bloc/conversation_bloc.dart';
 import '../../features/conversation/presentation/bloc/conversation_event.dart';
 import '../../features/conversation/presentation/pages/conversation_list_page.dart';
 import '../../features/conversation/presentation/pages/conversation_detail_page.dart';
-import '../../features/conversation/presentation/pages/conversation_form_page.dart'
-    show ConversationFormMode;
+
+// Customers
+import '../../features/customer/presentation/bloc/customer_bloc.dart';
+import '../../features/customer/presentation/bloc/customer_event.dart';
+import '../../features/customer/presentation/pages/customer_list_page.dart';
+import '../../features/customer/presentation/pages/customer_detail_page.dart';
+import '../../features/customer/presentation/pages/customer_form_page.dart';
+
+// Notification Inbox
+import '../../features/notification_inbox/presentation/bloc/notification_inbox_bloc.dart';
+import '../../features/notification_inbox/presentation/bloc/notification_inbox_event.dart';
+import '../../features/notification_inbox/presentation/pages/notification_inbox_list_page.dart';
+import '../../features/notification_inbox/presentation/pages/notification_inbox_detail_page.dart';
+
+// Officer Dashboard
+import '../../features/officer_dashboard/presentation/cubit/officer_dashboard_cubit.dart';
+import '../../features/officer_dashboard/presentation/pages/officer_dashboard_dashboard_page.dart';
 
 // Orders
-import '../../features/order/presentation/bloc/order_bloc.dart';
 import '../../features/order/presentation/bloc/order_event.dart';
 import '../../features/order/presentation/pages/order_list_page.dart';
 import '../../features/order/presentation/pages/order_detail_page.dart';
-import '../../features/order/presentation/pages/order_form_page.dart';
-import '../../features/order/presentation/enums/order_form_node.dart';
 
 // Payments
 import '../../features/payment/presentation/bloc/payment_bloc.dart';
@@ -60,53 +72,103 @@ import '../../features/payment/presentation/bloc/payment_event.dart';
 import '../../features/payment/presentation/pages/payment_list_page.dart';
 import '../../features/payment/presentation/pages/payment_detail_page.dart';
 
-// Notifications
-import '../../features/notification/presentation/bloc/notification_bloc.dart';
-import '../../features/notification/presentation/bloc/notification_event.dart';
-import '../../features/notification/presentation/pages/notification_list_page.dart';
-import '../../features/notification/presentation/pages/notification_detail_page.dart';
+// Weekly Plan
+import '../../features/weekly_plan/presentation/bloc/weekly_plan_bloc.dart';
+import '../../features/weekly_plan/presentation/bloc/weekly_plan_event.dart';
+import '../../features/weekly_plan/presentation/pages/weekly_plan_list_page.dart';
+import '../../features/weekly_plan/presentation/pages/weekly_plan_detail_page.dart';
+import '../../features/weekly_plan/presentation/pages/weekly_plan_form_page.dart';
+import '../../features/weekly_plan/presentation/enums/weekly_plan_form_node.dart';
+
+// Daily Report
+import '../../features/daily_report/presentation/bloc/daily_report_bloc.dart';
+import '../../features/daily_report/presentation/bloc/daily_report_event.dart';
+import '../../features/daily_report/presentation/pages/daily_report_list_page.dart';
+import '../../features/daily_report/presentation/pages/daily_report_detail_page.dart';
+import '../../features/daily_report/presentation/pages/daily_report_form_page.dart';
+import '../../features/daily_report/presentation/enums/daily_report_form_node.dart';
+
+// ── Visit ── ADDED IMPORTS ─────────────────────────────────────────────────
+import '../../features/visit/presentation/bloc/visit_bloc.dart';
+import '../../features/visit/presentation/bloc/visit_event.dart';
+import '../../features/visit/presentation/pages/visit_list_page.dart';
+import '../../features/visit/presentation/pages/visit_detail_page.dart';
+import '../../features/visit/presentation/pages/visit_form_page.dart';
+import '../../features/visit/presentation/enums/visit_form_node.dart';
 
 class AppRouter {
-  // ── Core routes ────────────────────────────────────────────
-  static const String splash        = '/';
-  static const String login         = '/login';
-  static const String register      = '/register';
+  static const String splash = '/';
+  static const String login = '/login';
+  static const String register = '/register';
   static const String accountPicker = '/account-picker';
-  static const String home          = '/home';
-  static const String profile       = '/profile';
-
-  // ── Products ───────────────────────────────────────────────
-  static const String productList   = '/products';
-  static const String productDetail = '/products/:id';
+  static const String home = '/home';
+  static const String profile = '/profile';
   static String productDetailPath(String id) => '/products/$id';
-
-  // ── Promotions ─────────────────────────────────────────────
-  static const String promotionList   = '/promotions';
-  static const String promotionDetail = '/promotions/:id';
   static String promotionDetailPath(String id) => '/promotions/$id';
+  static String notificationDetailPath(String id) => '/notifications/$id';
 
-  // ── Conversations ──────────────────────────────────────────
-  static const String conversationList   = '/conversations';
+  // Product Catalog
+  static const String productCatalogList = '/products';
+  static const String productCatalogDetail = '/products/:id';
+  static String productCatalogDetailPath(String id) => '/products/$id';
+
+  // Promotion Feed
+  static const String promotionFeedList = '/promotions';
+  static const String promotionFeedDetail = '/promotions/:id';
+  static String promotionFeedDetailPath(String id) => '/promotions/$id';
+
+  // Cart & Checkout
+  static const String cart = '/cart';
+  static const String checkout = '/checkout';
+
+  // Conversations
+  static const String conversationList = '/conversations';
   static const String conversationDetail = '/conversations/:id';
   static String conversationDetailPath(String id) => '/conversations/$id';
 
-  // ── Orders ─────────────────────────────────────────────────
-  static const String orderList   = '/orders';
-  static const String orderCreate = '/orders/create';
+  // Customers
+  static const String customerList = '/customers';
+  static const String customerDetail = '/customers/:id';
+  static const String customerCreate = '/customers/new';
+  static String customerDetailPath(String id) => '/customers/$id';
+
+  // Notification Inbox
+  static const String notificationInboxList = '/notifications';
+  static const String notificationInboxDetail = '/notifications/:id';
+  static String notificationInboxDetailPath(String id) => '/notifications/$id';
+
+  // Officer Dashboard
+  static const String officerDashboard = '/dashboard';
+
+  // Orders
+  static const String orderList = '/orders';
   static const String orderDetail = '/orders/:id';
   static String orderDetailPath(String id) => '/orders/$id';
 
-  // ── Payments ───────────────────────────────────────────────
-  static const String paymentList   = '/payments';
+  // Payments
+  static const String paymentList = '/payments';
   static const String paymentDetail = '/payments/:id';
   static String paymentDetailPath(String id) => '/payments/$id';
 
-  // ── Notifications ──────────────────────────────────────────
-  static const String notificationList   = '/notifications';
-  static const String notificationDetail = '/notifications/:id';
-  static String notificationDetailPath(String id) => '/notifications/$id';
+  // Weekly Plan
+  static const String weeklyPlanList = '/weekly-plans';
+  static const String weeklyPlanCreate = '/weekly-plans/new';
+  static const String weeklyPlanDetail = '/weekly-plans/:id';
+  static String weeklyPlanDetailPath(String id) => '/weekly-plans/$id';
+  static String weeklyPlanEditPath(String id) => '/weekly-plans/$id/edit';
 
-  // ── Router factory ─────────────────────────────────────────
+  // ── Visit ── ADDED CONSTANTS & HELPERS ────────────────────────────────────
+  static const String visitList = '/visits';
+  static const String visitCreate = '/visits/new'; // check-in form
+  static const String visitDetail = '/visits/:id';
+  static String visitDetailPath(String id) => '/visits/$id';
+
+  // Daily Report
+  static const String dailyReportList = '/daily-reports';
+  static const String dailyReportDetail = '/daily-reports/:id';
+  static String dailyReportDetailPath(String id) => '/daily-reports/$id';
+  static const String dailyReportCreate = '/daily-reports/new';
+
   static GoRouter createRouter(AuthBloc authBloc) {
     final notifier = AuthRouterNotifier(authBloc);
 
@@ -116,10 +178,8 @@ class AppRouter {
       redirect: (context, state) =>
           _redirect(authBloc.state, state.matchedLocation),
       routes: [
-        // ── Splash ──────────────────────────────────────────
         GoRoute(path: splash, builder: (_, _) => const _SplashScreen()),
 
-        // ── Login ───────────────────────────────────────────
         GoRoute(
           path: login,
           builder: (_, routeState) {
@@ -133,7 +193,6 @@ class AppRouter {
           },
         ),
 
-        // ── Register ────────────────────────────────────────
         GoRoute(
           path: register,
           builder: (_, routeState) {
@@ -147,7 +206,6 @@ class AppRouter {
           },
         ),
 
-        // ── Account picker ──────────────────────────────────
         GoRoute(
           path: accountPicker,
           builder: (_, routeState) {
@@ -183,69 +241,84 @@ class AppRouter {
           builder: (context, state, child) {
             final authState = context.read<AuthBloc>().state;
             if (authState is! AuthAuthenticated) return child;
-            return AdaptiveNavShell(
-              router: GoRouter.of(context),
-              items: ShellNavItems.buildNavItems(auth: authState),
-              railFooter: _LogoutFooter(),
-              child: child,
+            return BlocProvider.value(
+              value: sl<CartCubit>(),
+              child: AdaptiveNavShell(
+                router: GoRouter.of(context),
+                items: ShellNavItems.buildNavItems(auth: authState),
+                railFooter: _LogoutFooter(),
+                child: child,
+              ),
             );
           },
           routes: [
-            // Home
             GoRoute(path: home, builder: (_, _) => const HomeTab()),
-
-            // Profile
             GoRoute(path: profile, builder: (_, _) => const ProfilePage()),
 
-            // ── Products ─────────────────────────────────────
+            // ── Product Catalog ────────────────────────────
             GoRoute(
-              path: productList,
+              path: productCatalogList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
-                    sl<ProductBloc>()..add(ProductLoadAllRequested()),
-                child: const ProductListPage(),
+                    sl<ProductCatalogBloc>()
+                      ..add(ProductCatalogLoadAllRequested()),
+                child: const ProductCatalogListPage(),
               ),
             ),
             GoRoute(
-              path: productDetail,
+              path: productCatalogDetail,
               builder: (_, s) {
                 final id = s.pathParameters['id'] ?? '';
                 return BlocProvider(
                   create: (_) =>
-                      sl<ProductBloc>()..add(ProductLoadOneRequested(id)),
-                  child: const ProductDetailPage(),
+                      sl<ProductCatalogBloc>()
+                        ..add(ProductCatalogLoadOneRequested(id)),
+                  child: const ProductCatalogDetailPage(),
                 );
               },
             ),
 
-            // ── Promotions ───────────────────────────────────
+            // ── Promotion Feed ─────────────────────────────
             GoRoute(
-              path: promotionList,
+              path: promotionFeedList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
-                    sl<PromotionBloc>()..add(PromotionLoadAllRequested()),
-                child: const PromotionListPage(),
+                    sl<PromotionFeedBloc>()
+                      ..add(PromotionFeedLoadAllRequested()),
+                child: const PromotionFeedListPage(),
               ),
             ),
             GoRoute(
-              path: promotionDetail,
+              path: promotionFeedDetail,
               builder: (_, s) {
                 final id = s.pathParameters['id'] ?? '';
                 return BlocProvider(
                   create: (_) =>
-                      sl<PromotionBloc>()..add(PromotionLoadOneRequested(id)),
-                  child: const PromotionDetailPage(),
+                      sl<PromotionFeedBloc>()
+                        ..add(PromotionFeedLoadOneRequested(id)),
+                  child: const PromotionFeedDetailPage(),
                 );
               },
             ),
 
-            // ── Conversations ────────────────────────────────
+            // ── Cart ───────────────────────────────────────
+            GoRoute(path: cart, builder: (_, _) => const CartPage()),
+
+            // ── Checkout ───────────────────────────────────
+            GoRoute(
+              path: checkout,
+              builder: (_, _) => BlocProvider(
+                create: (_) => sl<OrderBloc>(),
+                child: const CheckoutPage(),
+              ),
+            ),
+
+            // ── Conversations ──────────────────────────────
             GoRoute(
               path: conversationList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
-                    sl<ConversationBloc>()
-                      ..add(ConversationLoadAllRequested()),
+                    sl<ConversationBloc>()..add(ConversationLoadAllRequested()),
                 child: const ConversationListPage(),
               ),
             ),
@@ -262,20 +335,72 @@ class AppRouter {
               },
             ),
 
-            // ── Orders ───────────────────────────────────────
+            // ── Customers ──────────────────────────────────
             GoRoute(
-              path: orderList,
+              path: customerList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
-                    sl<OrderBloc>()..add(OrderLoadAllRequested()),
-                child: const OrderListPage(),
+                    sl<CustomerBloc>()..add(CustomerLoadAllRequested()),
+                child: const CustomerListPage(),
               ),
             ),
             GoRoute(
-              path: orderCreate,
+              path: customerCreate,
               builder: (_, _) => BlocProvider(
-                create: (_) => sl<OrderBloc>(),
-                child: const OrderFormPage(mode: OrderFormNode.create),
+                create: (_) => sl<CustomerBloc>(),
+                child: const CustomerFormPage(),
+              ),
+            ),
+            GoRoute(
+              path: customerDetail,
+              builder: (_, s) {
+                final id = s.pathParameters['id'] ?? '';
+                return BlocProvider(
+                  create: (_) =>
+                      sl<CustomerBloc>()..add(CustomerLoadOneRequested(id)),
+                  child: const CustomerDetailPage(),
+                );
+              },
+            ),
+
+            // ── Notification Inbox ─────────────────────────
+            GoRoute(
+              path: notificationInboxList,
+              builder: (_, _) => BlocProvider(
+                create: (_) =>
+                    sl<NotificationInboxBloc>()
+                      ..add(NotificationInboxLoadAllRequested()),
+                child: const NotificationInboxListPage(),
+              ),
+            ),
+            GoRoute(
+              path: notificationInboxDetail,
+              builder: (_, s) {
+                final id = s.pathParameters['id'] ?? '';
+                return BlocProvider(
+                  create: (_) =>
+                      sl<NotificationInboxBloc>()
+                        ..add(NotificationInboxLoadOneRequested(id)),
+                  child: const NotificationInboxDetailPage(),
+                );
+              },
+            ),
+
+            // ── Officer Dashboard ──────────────────────────
+            GoRoute(
+              path: officerDashboard,
+              builder: (_, _) => BlocProvider(
+                create: (_) => sl<OfficerDashboardCubit>(),
+                child: const OfficerDashboardDashboardPage(),
+              ),
+            ),
+
+            // ── Orders ─────────────────────────────────────
+            GoRoute(
+              path: orderList,
+              builder: (_, _) => BlocProvider(
+                create: (_) => sl<OrderBloc>()..add(OrderLoadAllRequested()),
+                child: const OrderListPage(),
               ),
             ),
             GoRoute(
@@ -290,7 +415,7 @@ class AppRouter {
               },
             ),
 
-            // ── Payments ─────────────────────────────────────
+            // ── Payments ───────────────────────────────────
             GoRoute(
               path: paymentList,
               builder: (_, _) => BlocProvider(
@@ -311,25 +436,110 @@ class AppRouter {
               },
             ),
 
-            // ── Notifications ────────────────────────────────
+            // ── Weekly Plan ────────────────────────────────
             GoRoute(
-              path: notificationList,
+              path: weeklyPlanList,
               builder: (_, _) => BlocProvider(
                 create: (_) =>
-                    sl<NotificationBloc>()
-                      ..add(NotificationLoadAllRequested()),
-                child: const NotificationListPage(),
+                    sl<WeeklyPlanBloc>()..add(WeeklyPlanLoadAllRequested()),
+                child: const WeeklyPlanListPage(),
               ),
             ),
             GoRoute(
-              path: notificationDetail,
+              path: weeklyPlanCreate,
+              builder: (_, _) => BlocProvider(
+                create: (_) => sl<WeeklyPlanBloc>(),
+                child: const WeeklyPlanFormPage(
+                  mode: WeeklyPlanFormNode.create,
+                ),
+              ),
+            ),
+            GoRoute(
+              path: weeklyPlanDetail,
               builder: (_, s) {
                 final id = s.pathParameters['id'] ?? '';
                 return BlocProvider(
                   create: (_) =>
-                      sl<NotificationBloc>()
-                        ..add(NotificationLoadOneRequested(id)),
-                  child: const NotificationDetailPage(),
+                      sl<WeeklyPlanBloc>()..add(WeeklyPlanLoadOneRequested(id)),
+                  child: const WeeklyPlanDetailPage(),
+                );
+              },
+              routes: [
+                GoRoute(
+                  path: 'edit', // resolves to '/weekly-plans/:id/edit'
+                  builder: (_, s) {
+                    final id = s.pathParameters['id'] ?? '';
+                    return BlocProvider(
+                      create: (_) =>
+                          sl<WeeklyPlanBloc>()
+                            ..add(WeeklyPlanLoadOneRequested(id)),
+                      child: WeeklyPlanFormPage(
+                        mode: WeeklyPlanFormNode.edit,
+                        id: id,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+
+            // ── Daily Report ───────────────────────────────
+            GoRoute(
+              path: dailyReportList,
+              builder: (_, _) => BlocProvider(
+                create: (_) =>
+                    sl<DailyReportBloc>()..add(DailyReportLoadAllRequested()),
+                child: const DailyReportListPage(),
+              ),
+            ),
+            GoRoute(
+              path: dailyReportCreate,
+              builder: (_, _) => BlocProvider(
+                create: (_) => sl<DailyReportBloc>(),
+                child: const DailyReportFormPage(
+                  mode: DailyReportFormNode.create,
+                ),
+              ),
+            ),
+            GoRoute(
+              path: dailyReportDetail,
+              builder: (_, s) {
+                final id = s.pathParameters['id'] ?? '';
+                return BlocProvider(
+                  create: (_) =>
+                      sl<DailyReportBloc>()
+                        ..add(DailyReportLoadOneRequested(id)),
+                  child: const DailyReportDetailPage(),
+                );
+              },
+            ),
+
+            // ── Visit ── ADDED ROUTES ─────────────────────
+            // IMPORTANT: visitCreate ('/visits/new') MUST come before
+            // visitDetail ('/visits/:id') so go_router matches 'new'
+            // as a literal path, not as an :id parameter.
+            GoRoute(
+              path: visitList,
+              builder: (_, _) => BlocProvider(
+                create: (_) => sl<VisitBloc>()..add(VisitLoadAllRequested()),
+                child: const VisitListPage(),
+              ),
+            ),
+            GoRoute(
+              path: visitCreate, // '/visits/new' — check-in form
+              builder: (_, _) => BlocProvider(
+                create: (_) => sl<VisitBloc>(),
+                child: const VisitFormPage(mode: VisitFormNode.create),
+              ),
+            ),
+            GoRoute(
+              path: visitDetail, // '/visits/:id' — detail + check-out
+              builder: (_, s) {
+                final id = s.pathParameters['id'] ?? '';
+                return BlocProvider(
+                  create: (_) =>
+                      sl<VisitBloc>()..add(VisitLoadOneRequested(id)),
+                  child: VisitDetailPage(visitId: id),
                 );
               },
             ),
@@ -337,13 +547,11 @@ class AppRouter {
         ),
       ],
 
-      errorBuilder: (context, state) => Scaffold(
-        body: Center(child: Text('Route "${state.uri}" not found')),
-      ),
+      errorBuilder: (context, state) =>
+          Scaffold(body: Center(child: Text('Route "${state.uri}" not found'))),
     );
   }
 
-  // ── Redirect logic ─────────────────────────────────────────
   static const _authRoutes = {login, register, accountPicker};
 
   static String? _redirect(AuthState authState, String location) {
@@ -351,20 +559,20 @@ class AppRouter {
     final isShellRoute = !isAuthRoute && location != splash;
 
     return switch (authState) {
-      AuthInitial()            => location == splash ? null : splash,
-      AuthLoading()            => isShellRoute ? splash : null,
-      AuthAuthenticated()      => location == splash ? home : null,
-      AuthAccountsUpdated()    => location == splash ? home : null,
+      AuthInitial() => location == splash ? null : splash,
+      AuthLoading() => isShellRoute ? splash : null,
+      AuthAuthenticated() => location == splash ? productCatalogList : null,
+      AuthAccountsUpdated() => location == splash ? productCatalogList : null,
       AuthNeedsAccountPicker() => isAuthRoute ? null : accountPicker,
-      AuthUnauthenticated()    => isShellRoute || location == splash ? login : null,
-      AuthSwitching()          => null,
-      AuthFailureState()       => isShellRoute ? login : null,
-      _                        => isShellRoute ? login : null,
+      AuthUnauthenticated() =>
+        isShellRoute || location == splash ? login : null,
+      AuthSwitching() => null,
+      AuthFailureState() => isShellRoute ? login : null,
+      _ => isShellRoute ? login : null,
     };
   }
 }
 
-// ── AuthRouterNotifier ──────────────────────────────────────
 class AuthRouterNotifier extends ChangeNotifier {
   AuthRouterNotifier(AuthBloc authBloc) {
     _subscription = authBloc.stream.listen((_) => notifyListeners());
@@ -378,7 +586,6 @@ class AuthRouterNotifier extends ChangeNotifier {
   }
 }
 
-// ── Splash screen ───────────────────────────────────────────
 class _SplashScreen extends StatelessWidget {
   const _SplashScreen();
 
@@ -405,15 +612,14 @@ class _SplashScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'Jado Lite',
+              'Jadosoft Officer',
               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2,
-                  ),
+                fontWeight: FontWeight.w800,
+                letterSpacing: 2,
+              ),
             ),
             const SizedBox(height: 32),
-            CircularProgressIndicator(
-                color: scheme.primary, strokeWidth: 2.5),
+            CircularProgressIndicator(color: scheme.primary, strokeWidth: 2.5),
           ],
         ),
       ),
@@ -421,7 +627,6 @@ class _SplashScreen extends StatelessWidget {
   }
 }
 
-// ── Logout footer ───────────────────────────────────────────
 class _LogoutFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -453,8 +658,7 @@ class _LogoutFooter extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   )
                 : null,
-            onTap: () =>
-                context.read<AuthBloc>().add(AuthLogoutRequested()),
+            onTap: () => context.read<AuthBloc>().add(AuthLogoutRequested()),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),

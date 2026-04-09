@@ -2,6 +2,12 @@
 // ─────────────────────────────────────────────────────────────
 // Security gate for registration. Validates before any network call.
 // Mirrors the validation the Laravel backend also enforces (R8).
+//
+// API contract (POST /api/v1/auth/register):
+//   username             — required, 3–50 chars
+//   email                — required, valid email
+//   password             — required, min 8 chars
+//   password_confirmation — required, must match password
 // ─────────────────────────────────────────────────────────────
 
 import 'package:dartz/dartz.dart';
@@ -11,18 +17,18 @@ import '../entities/account_session.dart';
 import '../repositories/auth_repository.dart';
 
 class RegisterParams {
-  final String  name;
-  final String  email;
-  final String  password;
-  final String  passwordConfirmation;
-  final String? phone;
+  final String name;      // display name — stored locally for UX
+  final String username;  // sent to API — auto-generated from name
+  final String email;
+  final String password;
+  final String passwordConfirmation;
 
   const RegisterParams({
     required this.name,
+    required this.username,
     required this.email,
     required this.password,
     required this.passwordConfirmation,
-    this.phone,
   });
 }
 
@@ -33,18 +39,18 @@ class RegisterUseCase implements UseCase<AccountSession, RegisterParams> {
 
   @override
   Future<Either<Failure, AccountSession>> call(RegisterParams p) async {
-    // ── Security gate (R5) ────────────────────────────────
-    final nameTrimmed  = p.name.trim();
+    // ── Security gate (R5) ──────────────────────────────────
+    final usernameTrimmed = p.username.trim();
     final emailTrimmed = p.email.trim().toLowerCase();
 
-    if (nameTrimmed.isEmpty) {
-      return const Left(ValidationFailure('Name is required'));
+    if (p.name.trim().isEmpty) {
+      return const Left(ValidationFailure('Full name is required'));
     }
-    if (nameTrimmed.length < 2) {
-      return const Left(ValidationFailure('Name must be at least 2 characters'));
+    if (usernameTrimmed.isEmpty || usernameTrimmed.length < 3) {
+      return const Left(ValidationFailure('Username is too short'));
     }
-    if (nameTrimmed.length > 100) {
-      return const Left(ValidationFailure('Name is too long'));
+    if (usernameTrimmed.length > 50) {
+      return const Left(ValidationFailure('Username is too long'));
     }
     if (emailTrimmed.isEmpty) {
       return const Left(ValidationFailure('Email is required'));
@@ -56,29 +62,23 @@ class RegisterUseCase implements UseCase<AccountSession, RegisterParams> {
       return const Left(ValidationFailure('Password is required'));
     }
     if (p.password.length < 8) {
-      return const Left(ValidationFailure('Password must be at least 8 characters'));
+      return const Left(
+        ValidationFailure('Password must be at least 8 characters'),
+      );
     }
     if (p.password != p.passwordConfirmation) {
       return const Left(ValidationFailure('Passwords do not match'));
     }
-    if (p.phone != null && p.phone!.isNotEmpty) {
-      if (!_isValidPhone(p.phone!)) {
-        return const Left(ValidationFailure('Enter a valid phone number'));
-      }
-    }
 
     return _repository.register(
-      name:                 nameTrimmed,
-      email:                emailTrimmed,
-      password:             p.password,
+      name: p.name.trim(),
+      username: usernameTrimmed,
+      email: emailTrimmed,
+      password: p.password,
       passwordConfirmation: p.passwordConfirmation,
-      phone:                p.phone,
     );
   }
 
   bool _isValidEmail(String email) =>
       RegExp(r'^[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}$').hasMatch(email);
-
-  bool _isValidPhone(String phone) =>
-      RegExp(r'^\+?\d{7,15}$').hasMatch(phone.replaceAll(RegExp(r'[\s\-()]'), ''));
 }

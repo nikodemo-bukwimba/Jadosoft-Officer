@@ -204,7 +204,7 @@ class _DetailView extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed: () => context.push(AppRouter.orderCreate),
+                    onPressed: () => context.push(AppRouter.orderList),
                     icon: const Icon(Icons.shopping_bag_outlined),
                     label: const Text('Order Now'),
                     style: FilledButton.styleFrom(
@@ -351,3 +351,4 @@ class _InfoBlock extends StatelessWidget {
     );
   }
 }
+

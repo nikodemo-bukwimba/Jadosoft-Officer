@@ -1,0 +1,94 @@
+{
+  "feature": {
+    "name": "location_service",
+    "label": "GPS Tracking",
+    "purpose": "Background GPS location service for visit check-in verification and route tracking",
+    "maturity": 5,
+    "icon": "Icons.my_location_outlined",
+    "activeIcon": "Icons.my_location"
+  },
+  "integration": {
+    "baseUrl": "device://gps",
+    "authType": "none",
+    "timeout": 10000,
+    "retryPolicy": {
+      "maxAttempts": 3,
+      "backoffMs": 2000,
+      "retryOn": []
+    },
+    "operations": [
+      {
+        "name": "getCurrentLocation",
+        "method": "GET",
+        "path": "/location",
+        "label": "Get Current Location",
+        "icon": "Icons.gps_fixed",
+        "responseFields": [
+          {
+            "name": "latitude",
+            "type": "double"
+          },
+          {
+            "name": "longitude",
+            "type": "double"
+          },
+          {
+            "name": "accuracy",
+            "type": "double"
+          },
+          {
+            "name": "timestamp",
+            "type": "DateTime"
+          }
+        ]
+      },
+      {
+        "name": "startTracking",
+        "method": "POST",
+        "path": "/tracking/start",
+        "label": "Start Tracking",
+        "icon": "Icons.play_arrow",
+        "requestFields": [
+          {
+            "name": "intervalSeconds",
+            "type": "int"
+          }
+        ],
+        "responseFields": [
+          {
+            "name": "trackingId",
+            "type": "String"
+          },
+          {
+            "name": "started",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "name": "stopTracking",
+        "method": "POST",
+        "path": "/tracking/stop",
+        "label": "Stop Tracking",
+        "icon": "Icons.stop",
+        "requestFields": [
+          {
+            "name": "trackingId",
+            "type": "String"
+          }
+        ],
+        "responseFields": [
+          {
+            "name": "stopped",
+            "type": "bool"
+          },
+          {
+            "name": "pointsRecorded",
+            "type": "int"
+          }
+        ]
+      }
+    ],
+    "webhooks": []
+  }
+}

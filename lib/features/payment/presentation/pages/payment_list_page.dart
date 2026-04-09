@@ -1,4 +1,10 @@
-﻿import 'package:flutter/material.dart';
+﻿// payment_list_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// Payment history — read only. Shows customer's payments.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
@@ -6,8 +12,6 @@ import '../../domain/entities/payment_entity.dart';
 import '../bloc/payment_bloc.dart';
 import '../bloc/payment_event.dart';
 import '../bloc/payment_state.dart';
-
-enum _ViewMode { list, table }
 
 class PaymentListPage extends StatefulWidget {
   const PaymentListPage({super.key});
@@ -17,28 +21,13 @@ class PaymentListPage extends StatefulWidget {
 }
 
 class _PaymentListPageState extends State<PaymentListPage> {
-  _ViewMode _viewMode = _ViewMode.list;
   String? _filterStatus;
-  String _search = '';
 
   static const _statuses = ['confirmed', 'pending', 'failed'];
 
   List<PaymentEntity> _apply(List<PaymentEntity> all) {
-    var result = all;
-    if (_filterStatus != null) {
-      result = result.where((p) => p.status == _filterStatus).toList();
-    }
-    if (_search.isNotEmpty) {
-      final q = _search.toLowerCase();
-      result = result
-          .where((p) =>
-              p.id.toLowerCase().contains(q) ||
-              p.orderId.toLowerCase().contains(q) ||
-              p.provider.toLowerCase().contains(q) ||
-              (p.transactionRef?.toLowerCase().contains(q) ?? false))
-          .toList();
-    }
-    return result;
+    if (_filterStatus == null) return all;
+    return all.where((p) => p.status == _filterStatus).toList();
   }
 
   @override
@@ -47,20 +36,9 @@ class _PaymentListPageState extends State<PaymentListPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Payments'),
+        title: const Text('Payment History'),
+        centerTitle: false,
         actions: [
-          IconButton(
-            icon: Icon(Icons.view_list_outlined,
-                color: _viewMode == _ViewMode.list ? scheme.primary : null),
-            tooltip: 'List',
-            onPressed: () => setState(() => _viewMode = _ViewMode.list),
-          ),
-          IconButton(
-            icon: Icon(Icons.table_rows_outlined,
-                color: _viewMode == _ViewMode.table ? scheme.primary : null),
-            tooltip: 'Table',
-            onPressed: () => setState(() => _viewMode = _ViewMode.table),
-          ),
           IconButton(
             icon: const Icon(Icons.refresh_outlined),
             tooltip: 'Refresh',
@@ -71,61 +49,44 @@ class _PaymentListPageState extends State<PaymentListPage> {
       ),
       body: Column(
         children: [
-          // Search
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search payments…',
-                prefixIcon: const Icon(Icons.search, size: 20),
-                isDense: true,
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-              ),
-              onChanged: (v) => setState(() => _search = v),
-            ),
-          ),
-
-          // Status filter chips
+          // ── Status filter chips ──────────────────────────────
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
             child: Row(
               children: [
-                _Chip(
+                _FilterChip(
                   label: 'All',
                   selected: _filterStatus == null,
                   color: scheme.primary,
                   onTap: () => setState(() => _filterStatus = null),
                 ),
-                ..._statuses.map((s) => _Chip(
+                const SizedBox(width: 8),
+                ..._statuses.map(
+                  (s) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _FilterChip(
                       label: _label(s),
                       selected: _filterStatus == s,
                       color: _statusColor(s),
                       onTap: () => setState(() => _filterStatus = s),
-                    )),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
 
+          // ── List ─────────────────────────────────────────────
           Expanded(
             child: BlocConsumer<PaymentBloc, PaymentState>(
               listener: (context, state) {
-                if (state is PaymentOperationSuccess) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(state.message)),
-                  );
-                  context
-                      .read<PaymentBloc>()
-                      .add(PaymentLoadAllRequested());
-                }
                 if (state is PaymentFailure) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                        content: Text(state.message),
-                        backgroundColor: scheme.error),
+                      content: Text(state.message),
+                      backgroundColor: scheme.error,
+                    ),
                   );
                 }
               },
@@ -137,110 +98,42 @@ class _PaymentListPageState extends State<PaymentListPage> {
                   return Center(child: Text(state.message));
                 }
                 if (state is PaymentEmpty) {
-                  return const Center(child: Text('No payments found.'));
+                  return _EmptyView();
                 }
-
-                List<PaymentEntity> items = [];
-                if (state is PaymentListLoaded) items = state.items;
-
-                final filtered = _apply(items);
-                if (filtered.isEmpty) {
-                  return const Center(
-                      child: Text('No payments match the filter.'));
+                if (state is PaymentListLoaded) {
+                  final filtered = _apply(state.items);
+                  if (filtered.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No ${_label(_filterStatus ?? '')} payments.',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    );
+                  }
+                  return RefreshIndicator(
+                    onRefresh: () async => context
+                        .read<PaymentBloc>()
+                        .add(PaymentLoadAllRequested()),
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _x) =>
+                          const SizedBox(height: 8),
+                      itemBuilder: (_, i) => _PaymentCard(
+                        item: filtered[i],
+                        onTap: () => context.push(
+                          AppRouter.paymentDetailPath(filtered[i].id),
+                        ),
+                      ),
+                    ),
+                  );
                 }
-
-                return _viewMode == _ViewMode.list
-                    ? _buildList(filtered)
-                    : _buildTable(filtered);
+                return const SizedBox.shrink();
               },
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildList(List<PaymentEntity> items) {
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      itemCount: items.length,
-      itemBuilder: (_, i) => _PaymentListRow(
-        item: items[i],
-        onTap: () =>
-            context.push(AppRouter.paymentDetailPath(items[i].id)),
-      ),
-    );
-  }
-
-  Widget _buildTable(List<PaymentEntity> items) {
-    final scheme = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
-      child: Card(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-                minWidth: MediaQuery.of(context).size.width - 24),
-            child: IntrinsicWidth(
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerLow,
-                      border: Border(
-                          bottom: BorderSide(
-                              color: scheme.outlineVariant
-                                  .withValues(alpha: 0.4))),
-                    ),
-                    child: const Row(
-                      children: [
-                        Expanded(
-                            flex: 2,
-                            child: Text('Ref',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12))),
-                        Expanded(
-                            flex: 2,
-                            child: Text('Order',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12))),
-                        SizedBox(
-                            width: 70,
-                            child: Text('Provider',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12))),
-                        SizedBox(
-                            width: 80,
-                            child: Text('Amount',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12))),
-                        SizedBox(
-                            width: 80,
-                            child: Text('Status',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12))),
-                      ],
-                    ),
-                  ),
-                  ...items.asMap().entries.map((e) => _PaymentTableRow(
-                        item: e.value,
-                        isLast: e.key == items.length - 1,
-                        onTap: () => context
-                            .push(AppRouter.paymentDetailPath(e.value.id)),
-                      )),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -260,84 +153,92 @@ class _PaymentListPageState extends State<PaymentListPage> {
       };
 }
 
-// ─────────────────────────────────────────────
-// List row
-// ─────────────────────────────────────────────
+// ── Payment card ─────────────────────────────────────────────
 
-class _PaymentListRow extends StatelessWidget {
+class _PaymentCard extends StatelessWidget {
   final PaymentEntity item;
   final VoidCallback onTap;
-
-  const _PaymentListRow({required this.item, required this.onTap});
+  const _PaymentCard({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final color = _statusColor(item.status);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding:
-                const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(_providerIcon(item.provider),
-                      color: color, size: 18),
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: color.withValues(alpha: 0.2),
+            ),
+          ),
+          child: Row(
+            children: [
+              // ── Provider icon ──
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.transactionRef ??
-                            'No ref · ${item.provider}',
-                        style: textTheme.bodyMedium
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        'Order #${item.orderId.split('-').last.toUpperCase()} · ${item.initiatedAt.toIso8601String().split('T').first}',
-                        style: textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+                child: Icon(
+                  _providerIcon(item.provider),
+                  color: color,
+                  size: 20,
                 ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+              ),
+              const SizedBox(width: 12),
+
+              // ── Info ──
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'TZS ${_fmt(item.amount)}',
-                      style: textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
+                      item.transactionRef ?? item.provider,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Order #${item.orderId.split('-').last.toUpperCase()} · ${_formatDate(item.initiatedAt)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    _StatusBadge(status: item.status, compact: true),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+
+              // ── Amount + status ──
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'TZS ${_fmt(item.amount)}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _StatusBadge(status: item.status),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -365,103 +266,21 @@ class _PaymentListRow extends StatelessWidget {
     if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
     return v.toStringAsFixed(0);
   }
-}
 
-// ─────────────────────────────────────────────
-// Table row
-// ─────────────────────────────────────────────
-
-class _PaymentTableRow extends StatelessWidget {
-  final PaymentEntity item;
-  final bool isLast;
-  final VoidCallback onTap;
-
-  const _PaymentTableRow(
-      {required this.item, required this.isLast, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: isLast
-                ? BorderSide.none
-                : BorderSide(
-                    color: scheme.outlineVariant
-                        .withValues(alpha: 0.3)),
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: Text(
-                item.transactionRef ?? '—',
-                style: textTheme.bodySmall
-                    ?.copyWith(fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Text(
-                '#${item.orderId.split('-').last.toUpperCase()}',
-                style: textTheme.bodySmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            SizedBox(
-              width: 70,
-              child: Text(item.provider,
-                  style: textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
-            ),
-            SizedBox(
-              width: 80,
-              child: Text(
-                'TZS ${_fmt(item.amount)}',
-                style: textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            SizedBox(
-              width: 80,
-              child: _StatusBadge(status: item.status, compact: true),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _fmt(double v) {
-    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
-    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
-    return v.toStringAsFixed(0);
+  String _formatDate(DateTime dt) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${dt.day} ${months[dt.month - 1]}';
   }
 }
 
-// ─────────────────────────────────────────────
-// Shared helpers
-// ─────────────────────────────────────────────
+// ── Status badge ─────────────────────────────────────────────
 
 class _StatusBadge extends StatelessWidget {
   final String status;
-  final bool compact;
-  const _StatusBadge({required this.status, this.compact = false});
+  const _StatusBadge({required this.status});
 
   @override
   Widget build(BuildContext context) {
@@ -478,31 +297,33 @@ class _StatusBadge extends StatelessWidget {
       _ => status,
     };
     return Container(
-      padding: EdgeInsets.symmetric(
-          horizontal: compact ? 6 : 10, vertical: compact ? 2 : 4),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
-            color: color,
-            fontSize: compact ? 10 : 12,
-            fontWeight: FontWeight.w600),
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
 }
 
-class _Chip extends StatelessWidget {
+// ── Filter chip ──────────────────────────────────────────────
+
+class _FilterChip extends StatelessWidget {
   final String label;
   final bool selected;
   final Color color;
   final VoidCallback onTap;
 
-  const _Chip({
+  const _FilterChip({
     required this.label,
     required this.selected,
     required this.color,
@@ -512,34 +333,64 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(
-            color: selected
-                ? color.withValues(alpha: 0.15)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: selected
-                  ? color
-                  : scheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? color : scheme.onSurfaceVariant,
-              fontSize: 12,
-              fontWeight:
-                  selected ? FontWeight.w600 : FontWeight.normal,
-            ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? color.withValues(alpha: 0.12)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? color : scheme.outlineVariant,
+            width: selected ? 1.5 : 1,
           ),
         ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? color : scheme.onSurfaceVariant,
+            fontSize: 13,
+            fontWeight:
+                selected ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Empty view ───────────────────────────────────────────────
+
+class _EmptyView extends StatelessWidget {
+  const _EmptyView();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.receipt_long_outlined,
+              size: 56, color: scheme.outlineVariant),
+          const SizedBox(height: 16),
+          Text(
+            'No payments yet',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your payment history will appear here.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+        ],
       ),
     );
   }

@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿// order_card.dart — Jado Lite customer app
+import 'package:flutter/material.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../domain/value_objects/order_status.dart';
 import 'order_status_badge.dart';
@@ -6,70 +7,45 @@ import 'order_status_badge.dart';
 class OrderCard extends StatelessWidget {
   final OrderEntity item;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
 
   const OrderCard({
     super.key,
     required this.item,
     required this.onTap,
-    required this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final status = OrderStatusX.fromString(item.status);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         onTap: onTap,
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: status.color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(Icons.receipt_long_outlined,
+              color: status.color, size: 20),
+        ),
         title: Text(
-          item.customerId,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+          item.orderNumber.isNotEmpty ? item.orderNumber : '#${item.id.substring(0, 8).toUpperCase()}',
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
-        subtitle: Text(item.total.toString()),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            OrderStatusBadge(
-              status: OrderStatusX.fromString(item.status),
-              compact: true,
-            ),
-            const SizedBox(width: 8),
-            IconButton(
-              icon: Icon(Icons.delete_outline, color: scheme.error),
-              tooltip: 'Delete',
-              onPressed: () => _confirmDelete(context),
-            ),
-          ],
+        subtitle: Text(
+          '${item.items.length} item${item.items.length != 1 ? 's' : ''} · TZS ${item.total.toStringAsFixed(0)}',
+        ),
+        trailing: OrderStatusBadge(
+          status: status,
+          compact: true,
         ),
       ),
     );
-  }
-
-  Future<void> _confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete?'),
-        content: Text('Remove "${item.customerId}"? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) onDelete();
   }
 }

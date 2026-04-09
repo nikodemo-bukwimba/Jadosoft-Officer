@@ -1,0 +1,218 @@
+{
+  "feature": {
+    "name": "visit",
+    "label": "Visits",
+    "purpose": "Field visit tracking \u2014 check-in with GPS, capture photos/docs, record promoted products, check-out with outcome",
+    "maturity": 2,
+    "permission": "visits",
+    "icon": "Icons.place_outlined",
+    "activeIcon": "Icons.place"
+  },
+  "storage": {
+    "remote": true,
+    "local": false
+  },
+  "entities": {
+    "Visit": {
+      "primary": true,
+      "fields": {
+        "id": {
+          "type": "String",
+          "primary": true,
+          "readonly": true
+        },
+        "customerId": {
+          "type": "String",
+          "nullable": false,
+          "validation": {
+            "required": {
+              "value": true,
+              "message": "Customer is required"
+            }
+          }
+        },
+        "visitType": {
+          "type": "String",
+          "nullable": true
+        },
+        "objective": {
+          "type": "String",
+          "nullable": true
+        },
+        "checkInLatitude": {
+          "type": "double",
+          "nullable": true
+        },
+        "checkInLongitude": {
+          "type": "double",
+          "nullable": true
+        },
+        "gpsAccuracy": {
+          "type": "int",
+          "nullable": true
+        },
+        "checkInAt": {
+          "type": "DateTime",
+          "nullable": true,
+          "readonly": true
+        },
+        "checkOutAt": {
+          "type": "DateTime",
+          "nullable": true,
+          "readonly": true
+        },
+        "durationMinutes": {
+          "type": "int",
+          "nullable": true,
+          "readonly": true
+        },
+        "discussionSummary": {
+          "type": "String",
+          "nullable": true
+        },
+        "outcome": {
+          "type": "String",
+          "nullable": true
+        },
+        "outcomeStatus": {
+          "type": "String",
+          "nullable": true
+        },
+        "imageUrls": {
+          "type": "List<String>",
+          "nullable": true
+        },
+        "documentUrls": {
+          "type": "List<String>",
+          "nullable": true
+        },
+        "promotedProductIds": {
+          "type": "List<String>",
+          "nullable": true
+        },
+        "contactPersonName": {
+          "type": "String",
+          "nullable": true
+        },
+        "weeklyPlanItemId": {
+          "type": "String",
+          "nullable": true
+        },
+        "status": {
+          "type": "String",
+          "nullable": false,
+          "readonly": true
+        },
+        "createdAt": {
+          "type": "DateTime",
+          "nullable": false,
+          "readonly": true
+        }
+      },
+      "relationships": {
+        "customer": {
+          "type": "belongsTo",
+          "entity": "Customer",
+          "feature": "customer",
+          "foreignKey": "customerId"
+        }
+      },
+      "api": {
+        "endpoint": "/pharma/orgs/{orgId}/visits",
+        "paginatable": true,
+        "searchable": true
+      },
+      "ui": {
+        "card": {
+          "title": "customerId",
+          "subtitle": "checkInAt"
+        },
+        "detail": {
+          "header": [
+            "customerId",
+            "visitType"
+          ],
+          "body": [
+            "objective",
+            "checkInLatitude",
+            "checkInLongitude",
+            "checkInAt",
+            "checkOutAt",
+            "durationMinutes",
+            "discussionSummary",
+            "outcome",
+            "outcomeStatus",
+            "imageUrls",
+            "documentUrls",
+            "promotedProductIds",
+            "status",
+            "createdAt"
+          ]
+        },
+        "form": {
+          "create": [
+            "customerId",
+            "visitType",
+            "objective",
+            "checkInLatitude",
+            "checkInLongitude",
+            "gpsAccuracy",
+            "contactPersonName",
+            "weeklyPlanItemId"
+          ],
+          "edit": [
+            "discussionSummary",
+            "outcome",
+            "outcomeStatus",
+            "promotedProductIds"
+          ]
+        },
+        "list": {
+          "emptyMessage": "No visits yet. Start your first visit.",
+          "filterBy": "status"
+        }
+      }
+    }
+  },
+  "stateMachine": {
+    "statusField": "status",
+    "initialStatus": "in_progress",
+    "statuses": [
+      {
+        "name": "in_progress",
+        "label": "In Progress",
+        "color": "orange"
+      },
+      {
+        "name": "completed",
+        "label": "Completed",
+        "color": "green"
+      },
+      {
+        "name": "cancelled",
+        "label": "Cancelled",
+        "color": "grey"
+      }
+    ],
+    "transitions": [
+      {
+        "name": "checkOut",
+        "label": "Check Out",
+        "from": [
+          "in_progress"
+        ],
+        "to": "completed",
+        "permission": "visits.checkout"
+      },
+      {
+        "name": "cancel",
+        "label": "Cancel Visit",
+        "from": [
+          "in_progress"
+        ],
+        "to": "cancelled",
+        "permission": "visits.cancel"
+      }
+    ]
+  }
+}

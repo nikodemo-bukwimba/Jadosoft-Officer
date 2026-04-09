@@ -1,142 +1,163 @@
 {
   "feature": {
-    "name":       "weekly_plan",
-    "label":      "Weekly Plans",
-    "purpose":    "Weekly marketing plan monitoring with approval lifecycle — draft, submitted, approved, rejected",
-    "maturity":   2,
+    "name": "weekly_plan",
+    "label": "Weekly Plans",
+    "purpose": "Create weekly marketing plans with scheduled visits and activities, submit for head officer approval",
+    "maturity": 2,
     "permission": "weekly_plans",
-    "icon":       "Icons.calendar_month_outlined",
+    "icon": "Icons.calendar_month_outlined",
     "activeIcon": "Icons.calendar_month"
   },
   "storage": {
     "remote": true,
-    "local":  false
+    "local": false
   },
   "entities": {
     "WeeklyPlan": {
       "primary": true,
       "fields": {
         "id": {
-          "type":     "String",
-          "primary":  true,
+          "type": "String",
+          "primary": true,
           "readonly": true
         },
-        "officerId": {
-          "type":     "String",
-          "nullable": false,
-          "validation": {
-            "required": { "value": true, "message": "Officer is required" }
-          }
-        },
         "weekStart": {
-          "type":     "DateTime",
+          "type": "DateTime",
           "nullable": false,
           "validation": {
-            "required": { "value": true, "message": "Week start date is required" }
+            "required": {
+              "value": true,
+              "message": "Week start is required"
+            }
           }
         },
         "weekEnd": {
-          "type":     "DateTime",
+          "type": "DateTime",
           "nullable": false,
           "validation": {
-            "required": { "value": true, "message": "Week end date is required" }
+            "required": {
+              "value": true,
+              "message": "Week end is required"
+            }
           }
         },
-        "plannedCustomerIds": {
-          "type":     "List<String>",
-          "nullable": true
-        },
-        "plannedActivities": {
-          "type":     "String",
-          "nullable": true
-        },
         "notes": {
-          "type":     "String",
+          "type": "String",
+          "nullable": true
+        },
+        "items": {
+          "type": "List<Map<String, dynamic>>",
           "nullable": true
         },
         "status": {
-          "type":     "String",
+          "type": "String",
           "nullable": false,
           "readonly": true
         },
         "submittedAt": {
-          "type":     "DateTime",
+          "type": "DateTime",
           "nullable": true
         },
         "reviewedAt": {
-          "type":     "DateTime",
+          "type": "DateTime",
+          "nullable": true
+        },
+        "reviewNotes": {
+          "type": "String",
           "nullable": true
         },
         "createdAt": {
-          "type":     "DateTime",
+          "type": "DateTime",
           "nullable": false,
           "readonly": true
         }
       },
-      "relationships": {
-        "officer": {
-          "type":       "belongsTo",
-          "entity":     "Officer",
-          "feature":    "officer",
-          "foreignKey": "officerId"
-        }
-      },
+      "relationships": {},
       "api": {
-        "endpoint":    "/weekly-plans",
+        "endpoint": "/pharma/orgs/{orgId}/plans",
         "paginatable": true,
-        "searchable":  true
+        "searchable": true
       },
       "ui": {
         "card": {
-          "title":    "officerId",
-          "subtitle": "weekStart"
+          "title": "weekStart",
+          "subtitle": "status"
         },
         "detail": {
-          "header": ["officerId", "weekStart"],
-          "body":   ["weekEnd", "plannedCustomerIds", "plannedActivities", "notes", "status", "submittedAt", "reviewedAt", "createdAt"]
+          "header": [
+            "weekStart",
+            "weekEnd"
+          ],
+          "body": [
+            "items",
+            "notes",
+            "status",
+            "submittedAt",
+            "reviewedAt",
+            "reviewNotes",
+            "createdAt"
+          ]
         },
         "form": {
-          "create": ["officerId", "weekStart", "weekEnd", "plannedCustomerIds", "plannedActivities", "notes"],
-          "edit":   ["plannedCustomerIds", "plannedActivities", "notes"]
+          "create": [
+            "weekStart",
+            "weekEnd",
+            "notes"
+          ],
+          "edit": [
+            "notes"
+          ]
         },
         "list": {
-          "emptyMessage": "No weekly plans found.",
-          "searchBy":     "officerId",
-          "filterBy":     "status"
+          "emptyMessage": "No weekly plans. Create your first plan.",
+          "filterBy": "status"
         }
       }
     }
   },
   "stateMachine": {
-    "statusField":   "status",
+    "statusField": "status",
     "initialStatus": "draft",
     "statuses": [
-      { "name": "draft",     "label": "Draft",     "color": "grey" },
-      { "name": "submitted", "label": "Submitted", "color": "blue" },
-      { "name": "approved",  "label": "Approved",  "color": "green" },
-      { "name": "rejected",  "label": "Rejected",  "color": "red" }
+      {
+        "name": "draft",
+        "label": "Draft",
+        "color": "grey"
+      },
+      {
+        "name": "submitted",
+        "label": "Submitted",
+        "color": "blue"
+      },
+      {
+        "name": "approved",
+        "label": "Approved",
+        "color": "green"
+      },
+      {
+        "name": "rejected",
+        "label": "Rejected",
+        "color": "red"
+      }
     ],
     "transitions": [
       {
-        "name":       "approve",
-        "label":      "Approve Plan",
-        "from":       ["submitted"],
-        "to":         "approved",
-        "permission": "weekly_plans.approve"
+        "name": "submit",
+        "label": "Submit Plan",
+        "from": [
+          "draft"
+        ],
+        "to": "submitted",
+        "permission": "weekly_plans.submit"
       },
       {
-        "name":       "reject",
-        "label":      "Reject Plan",
-        "from":       ["submitted"],
-        "to":         "rejected",
-        "permission": "weekly_plans.reject"
-      },
-      {
-        "name":       "resubmit",
-        "label":      "Resubmit Plan",
-        "from":       ["rejected"],
-        "to":         "submitted",
-        "permission": "weekly_plans.resubmit"
+        "name": "resubmit",
+        "label": "Resubmit",
+        "from": [
+          "rejected"
+        ],
+        "to": "submitted",
+        "permission": "weekly_plans.submit"
       }
     ]
   }

@@ -1,7 +1,6 @@
 // shell_page.dart
 // ─────────────────────────────────────────────────────────────
-// Jado Lite — Customer App home tab.
-// Customer landing page showing quick access to all features.
+// Jado Lite — Officer App shell page.
 // ─────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -27,25 +26,16 @@ class HomeTab extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────
-// Main scrollable content
-// ─────────────────────────────────────────────────────────────
-
 class _HomeContent extends StatelessWidget {
   final AuthAuthenticated auth;
   const _HomeContent({required this.auth});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // ── Header ─────────────────────────────────────────
           SliverToBoxAdapter(child: _GreetingHeader(auth: auth)),
-
-          // ── Feature sections ────────────────────────────────
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             sliver: SliverList(
@@ -59,13 +49,13 @@ class _HomeContent extends StatelessWidget {
                     _FeatureItem(
                       icon: Icons.medication_outlined,
                       label: 'Products',
-                      path: AppRouter.productList,
+                      path: AppRouter.productCatalogList,
                       accent: const Color(0xFF3F51B5),
                     ),
                     _FeatureItem(
                       icon: Icons.local_offer_outlined,
                       label: 'Promotions',
-                      path: AppRouter.promotionList,
+                      path: AppRouter.promotionFeedList,
                       accent: const Color(0xFFE91E63),
                     ),
                   ],
@@ -74,21 +64,43 @@ class _HomeContent extends StatelessWidget {
                 const SizedBox(height: 28),
 
                 _FeatureSection(
-                  title: 'My Orders',
-                  subtitle: 'Place and track your orders',
+                  title: 'Field Work',
+                  subtitle: 'Visits, weekly plans and daily reports',
                   accentColor: const Color(0xFF009688),
                   items: [
                     _FeatureItem(
-                      icon: Icons.shopping_bag_outlined,
-                      label: 'My Orders',
-                      path: AppRouter.orderList,
+                      icon: Icons.map_outlined,
+                      label: 'Visits',
+                      path: AppRouter.home,
                       accent: const Color(0xFF009688),
                     ),
                     _FeatureItem(
-                      icon: Icons.receipt_outlined,
-                      label: 'Payments',
-                      path: AppRouter.paymentList,
+                      icon: Icons.calendar_month_outlined,
+                      label: 'Weekly Plans',
+                      path: AppRouter.home,
+                      accent: const Color(0xFF00796B),
+                    ),
+                    _FeatureItem(
+                      icon: Icons.bar_chart_outlined,
+                      label: 'Daily Reports',
+                      path: AppRouter.home,
                       accent: const Color(0xFF4CAF50),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 28),
+
+                _FeatureSection(
+                  title: 'My Customers',
+                  subtitle: 'Register and manage customers',
+                  accentColor: const Color(0xFFFF9800),
+                  items: [
+                    _FeatureItem(
+                      icon: Icons.people_outline_rounded,
+                      label: 'Customers',
+                      path: AppRouter.customerList,
+                      accent: const Color(0xFFFF9800),
                     ),
                   ],
                 ),
@@ -109,7 +121,7 @@ class _HomeContent extends StatelessWidget {
                     _FeatureItem(
                       icon: Icons.notifications_outlined,
                       label: 'Notifications',
-                      path: AppRouter.notificationList,
+                      path: AppRouter.notificationInboxList,
                       accent: const Color(0xFFFF5722),
                     ),
                   ],
@@ -119,14 +131,20 @@ class _HomeContent extends StatelessWidget {
 
                 _FeatureSection(
                   title: 'My Account',
-                  subtitle: 'Manage your business profile',
+                  subtitle: 'Dashboard and profile',
                   accentColor: const Color(0xFF607D8B),
                   items: [
                     _FeatureItem(
-                      icon: Icons.store_outlined,
+                      icon: Icons.dashboard_outlined,
+                      label: 'Dashboard',
+                      path: AppRouter.officerDashboard,
+                      accent: const Color(0xFF607D8B),
+                    ),
+                    _FeatureItem(
+                      icon: Icons.person_outline_rounded,
                       label: 'My Profile',
                       path: AppRouter.profile,
-                      accent: const Color(0xFF607D8B),
+                      accent: const Color(0xFF78909C),
                     ),
                   ],
                 ),
@@ -139,10 +157,6 @@ class _HomeContent extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────
-// Greeting header
-// ─────────────────────────────────────────────────────────────
 
 class _GreetingHeader extends StatelessWidget {
   final AuthAuthenticated auth;
@@ -177,7 +191,6 @@ class _GreetingHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // ── Avatar ─────────────────────────────────────────
           Container(
             width: 56,
             height: 56,
@@ -196,8 +209,6 @@ class _GreetingHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 20),
-
-          // ── Text block ─────────────────────────────────────
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,9 +231,7 @@ class _GreetingHeader extends StatelessWidget {
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
+                        horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                       color: scheme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
@@ -239,8 +248,6 @@ class _GreetingHeader extends StatelessWidget {
               ],
             ),
           ),
-
-          // ── Brand mark ─────────────────────────────────────
           Container(
             width: 40,
             height: 40,
@@ -248,21 +255,14 @@ class _GreetingHeader extends StatelessWidget {
               color: scheme.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              Icons.local_pharmacy_outlined,
-              color: scheme.primary,
-              size: 22,
-            ),
+            child: Icon(Icons.local_pharmacy_outlined,
+                color: scheme.primary, size: 22),
           ),
         ],
       ),
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────
-// Feature section — title + grid of cards
-// ─────────────────────────────────────────────────────────────
 
 class _FeatureSection extends StatelessWidget {
   final String title;
@@ -285,7 +285,6 @@ class _FeatureSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Section header ──────────────────────────────────
         Row(
           children: [
             Container(
@@ -319,16 +318,12 @@ class _FeatureSection extends StatelessWidget {
             ),
           ],
         ),
-
         const SizedBox(height: 14),
-
-        // ── Card grid ───────────────────────────────────────
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             final crossAxisCount = width < 400 ? 2 : width < 700 ? 3 : 4;
             final childAspectRatio = width < 400 ? 1.15 : 1.2;
-
             return GridView.count(
               crossAxisCount: crossAxisCount,
               childAspectRatio: childAspectRatio,
@@ -344,10 +339,6 @@ class _FeatureSection extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────
-// Individual feature card
-// ─────────────────────────────────────────────────────────────
 
 class _FeatureCard extends StatelessWidget {
   final _FeatureItem item;
@@ -405,10 +396,6 @@ class _FeatureCard extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────
-// Data model for a feature card
-// ─────────────────────────────────────────────────────────────
 
 class _FeatureItem {
   final IconData icon;

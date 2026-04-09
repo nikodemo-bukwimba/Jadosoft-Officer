@@ -1,0 +1,80 @@
+{
+  "feature": {
+    "name": "conversation",
+    "label": "Messages",
+    "purpose": "In-app messaging between officer and administrators for coordination and accountability",
+    "maturity": 1,
+    "permission": "conversations",
+    "icon": "Icons.chat_outlined",
+    "activeIcon": "Icons.chat"
+  },
+  "storage": {
+    "remote": true,
+    "local": false
+  },
+  "entities": {
+    "Conversation": {
+      "primary": true,
+      "fields": {
+        "id": {
+          "type": "String",
+          "primary": true,
+          "readonly": true
+        },
+        "participantIds": {
+          "type": "List<String>",
+          "nullable": false
+        },
+        "lastMessage": {
+          "type": "String",
+          "nullable": true
+        },
+        "lastMessageAt": {
+          "type": "DateTime",
+          "nullable": true
+        },
+        "unreadCount": {
+          "type": "int",
+          "nullable": false
+        },
+        "createdAt": {
+          "type": "DateTime",
+          "nullable": false,
+          "readonly": true
+        }
+      },
+      "relationships": {},
+      "api": {
+        "endpoint": "/communications/conversations",
+        "paginatable": true,
+        "searchable": true
+      },
+      "ui": {
+        "card": {
+          "title": "lastMessage",
+          "subtitle": "lastMessageAt"
+        },
+        "detail": {
+          "header": [
+            "participantIds"
+          ],
+          "body": [
+            "lastMessage",
+            "lastMessageAt",
+            "unreadCount",
+            "createdAt"
+          ]
+        },
+        "form": {
+          "create": [
+            "participantIds"
+          ],
+          "edit": []
+        },
+        "list": {
+          "emptyMessage": "No conversations yet."
+        }
+      }
+    }
+  }
+}

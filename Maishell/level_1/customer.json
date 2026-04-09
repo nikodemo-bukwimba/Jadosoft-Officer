@@ -1,115 +1,142 @@
 {
   "feature": {
-    "name":       "customer",
-    "label":      "Customers",
-    "purpose":    "Customer database management — business profiles, contact persons, GPS, assigned officers",
-    "maturity":   1,
+    "name": "customer",
+    "label": "My Customers",
+    "purpose": "Register and manage assigned customer businesses with GPS, contacts, and visit history",
+    "maturity": 1,
     "permission": "customers",
-    "icon":       "Icons.store_outlined",
+    "icon": "Icons.store_outlined",
     "activeIcon": "Icons.store"
   },
   "storage": {
     "remote": true,
-    "local":  false
+    "local": false
   },
   "entities": {
     "Customer": {
       "primary": true,
       "fields": {
         "id": {
-          "type":     "String",
-          "primary":  true,
+          "type": "String",
+          "primary": true,
           "readonly": true
         },
         "businessName": {
-          "type":     "String",
+          "type": "String",
           "nullable": false,
           "validation": {
-            "required":  { "value": true, "message": "Business name is required" },
-            "minLength": { "value": 2, "message": "Business name must be at least 2 characters" }
+            "required": {
+              "value": true,
+              "message": "Business name is required"
+            },
+            "minLength": {
+              "value": 2,
+              "message": "Min 2 characters"
+            }
           }
         },
         "fullOfficeName": {
-          "type":     "String",
+          "type": "String",
           "nullable": true
         },
         "ownerName": {
-          "type":     "String",
+          "type": "String",
           "nullable": false,
           "validation": {
-            "required": { "value": true, "message": "Owner name is required" }
+            "required": {
+              "value": true,
+              "message": "Owner name is required"
+            }
           }
         },
         "officialPhone": {
-          "type":     "String",
+          "type": "String",
           "nullable": false,
           "validation": {
-            "required": { "value": true, "message": "Official phone is required" }
+            "required": {
+              "value": true,
+              "message": "Phone is required"
+            }
           }
         },
         "contactPerson": {
-          "type":     "String",
+          "type": "String",
           "nullable": true
         },
         "contactPersonPhone": {
-          "type":     "String",
+          "type": "String",
           "nullable": true
         },
         "officeAddress": {
-          "type":     "String",
+          "type": "String",
           "nullable": true
         },
         "gpsLat": {
-          "type":     "double",
+          "type": "double",
           "nullable": true
         },
         "gpsLng": {
-          "type":     "double",
+          "type": "double",
           "nullable": true
         },
-        "assignedOfficerId": {
-          "type":     "String",
-          "nullable": false,
-          "validation": {
-            "required": { "value": true, "message": "Assigned officer is required" }
-          }
-        },
         "registrationDate": {
-          "type":     "DateTime",
+          "type": "DateTime",
           "nullable": false,
           "readonly": true
         }
       },
-      "relationships": {
-        "officer": {
-          "type":       "belongsTo",
-          "entity":     "Officer",
-          "feature":    "officer",
-          "foreignKey": "assignedOfficerId"
-        }
-      },
+      "relationships": {},
       "api": {
-        "endpoint":    "/customers",
+        "endpoint": "/pharma/orgs/{orgId}/customers",
         "paginatable": true,
-        "searchable":  true
+        "searchable": true
       },
       "ui": {
         "card": {
-          "title":    "businessName",
+          "title": "businessName",
           "subtitle": "ownerName"
         },
         "detail": {
-          "header": ["businessName", "ownerName"],
-          "body":   ["fullOfficeName", "officialPhone", "contactPerson", "contactPersonPhone", "officeAddress", "gpsLat", "gpsLng", "assignedOfficerId", "registrationDate"]
+          "header": [
+            "businessName",
+            "ownerName"
+          ],
+          "body": [
+            "fullOfficeName",
+            "officialPhone",
+            "contactPerson",
+            "contactPersonPhone",
+            "officeAddress",
+            "gpsLat",
+            "gpsLng",
+            "registrationDate"
+          ]
         },
         "form": {
-          "create": ["businessName", "fullOfficeName", "ownerName", "officialPhone", "contactPerson", "contactPersonPhone", "officeAddress", "gpsLat", "gpsLng", "assignedOfficerId"],
-          "edit":   ["businessName", "fullOfficeName", "ownerName", "officialPhone", "contactPerson", "contactPersonPhone", "officeAddress", "gpsLat", "gpsLng", "assignedOfficerId"]
+          "create": [
+            "businessName",
+            "fullOfficeName",
+            "ownerName",
+            "officialPhone",
+            "contactPerson",
+            "contactPersonPhone",
+            "officeAddress",
+            "gpsLat",
+            "gpsLng"
+          ],
+          "edit": [
+            "businessName",
+            "fullOfficeName",
+            "ownerName",
+            "officialPhone",
+            "contactPerson",
+            "contactPersonPhone",
+            "officeAddress"
+          ]
         },
         "list": {
-          "emptyMessage": "No customers found. Create your first customer.",
-          "searchBy":     "businessName",
-          "filterBy":     "assignedOfficerId"
+          "emptyMessage": "No customers yet. Register your first customer.",
+          "searchBy": "businessName"
         }
       }
     }

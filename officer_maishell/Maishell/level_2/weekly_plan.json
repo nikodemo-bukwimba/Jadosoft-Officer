@@ -1,0 +1,164 @@
+{
+  "feature": {
+    "name": "weekly_plan",
+    "label": "Weekly Plans",
+    "purpose": "Create weekly marketing plans with scheduled visits and activities, submit for head officer approval",
+    "maturity": 2,
+    "permission": "weekly_plans",
+    "icon": "Icons.calendar_month_outlined",
+    "activeIcon": "Icons.calendar_month"
+  },
+  "storage": {
+    "remote": true,
+    "local": false
+  },
+  "entities": {
+    "WeeklyPlan": {
+      "primary": true,
+      "fields": {
+        "id": {
+          "type": "String",
+          "primary": true,
+          "readonly": true
+        },
+        "weekStart": {
+          "type": "DateTime",
+          "nullable": false,
+          "validation": {
+            "required": {
+              "value": true,
+              "message": "Week start is required"
+            }
+          }
+        },
+        "weekEnd": {
+          "type": "DateTime",
+          "nullable": false,
+          "validation": {
+            "required": {
+              "value": true,
+              "message": "Week end is required"
+            }
+          }
+        },
+        "notes": {
+          "type": "String",
+          "nullable": true
+        },
+        "items": {
+          "type": "List<Map<String, dynamic>>",
+          "nullable": true
+        },
+        "status": {
+          "type": "String",
+          "nullable": false,
+          "readonly": true
+        },
+        "submittedAt": {
+          "type": "DateTime",
+          "nullable": true
+        },
+        "reviewedAt": {
+          "type": "DateTime",
+          "nullable": true
+        },
+        "reviewNotes": {
+          "type": "String",
+          "nullable": true
+        },
+        "createdAt": {
+          "type": "DateTime",
+          "nullable": false,
+          "readonly": true
+        }
+      },
+      "relationships": {},
+      "api": {
+        "endpoint": "/pharma/orgs/{orgId}/plans",
+        "paginatable": true,
+        "searchable": true
+      },
+      "ui": {
+        "card": {
+          "title": "weekStart",
+          "subtitle": "status"
+        },
+        "detail": {
+          "header": [
+            "weekStart",
+            "weekEnd"
+          ],
+          "body": [
+            "items",
+            "notes",
+            "status",
+            "submittedAt",
+            "reviewedAt",
+            "reviewNotes",
+            "createdAt"
+          ]
+        },
+        "form": {
+          "create": [
+            "weekStart",
+            "weekEnd",
+            "notes"
+          ],
+          "edit": [
+            "notes"
+          ]
+        },
+        "list": {
+          "emptyMessage": "No weekly plans. Create your first plan.",
+          "filterBy": "status"
+        }
+      }
+    }
+  },
+  "stateMachine": {
+    "statusField": "status",
+    "initialStatus": "draft",
+    "statuses": [
+      {
+        "name": "draft",
+        "label": "Draft",
+        "color": "grey"
+      },
+      {
+        "name": "submitted",
+        "label": "Submitted",
+        "color": "blue"
+      },
+      {
+        "name": "approved",
+        "label": "Approved",
+        "color": "green"
+      },
+      {
+        "name": "rejected",
+        "label": "Rejected",
+        "color": "red"
+      }
+    ],
+    "transitions": [
+      {
+        "name": "submit",
+        "label": "Submit Plan",
+        "from": [
+          "draft"
+        ],
+        "to": "submitted",
+        "permission": "weekly_plans.submit"
+      },
+      {
+        "name": "resubmit",
+        "label": "Resubmit",
+        "from": [
+          "rejected"
+        ],
+        "to": "submitted",
+        "permission": "weekly_plans.submit"
+      }
+    ]
+  }
+}

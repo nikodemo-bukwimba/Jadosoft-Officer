@@ -1,12 +1,9 @@
 // user_model.dart
 // ─────────────────────────────────────────────────────────────
-// CHANGE: UserModel.id is now String (Laravel uses ULIDs).
-// RoleModel / PermissionModel keep int ids (standard auto-increment)
-// but use safe parsing so they never hard-cast.
-//
-// FIX: RoleModel.slug falls back to name when the API doesn't
-// return a 'slug' field (platform_roles table has no slug column).
-// Same for PermissionModel — slug falls back to name.
+// FIX: RoleModel.id and PermissionModel.id changed from int to
+//      String to match Nexora API ULID format.
+//      Removed int.parse() calls that were throwing FormatException
+//      on ULID strings like '01KM3GS6KJ334J2YM356HGC1S9'.
 // ─────────────────────────────────────────────────────────────
 
 import '../../domain/entities/user_entity.dart';
@@ -19,7 +16,7 @@ class RoleModel extends RoleEntity {
   });
 
   factory RoleModel.fromJson(Map<String, dynamic> json) => RoleModel(
-    id: int.parse(json['id'].toString()),
+    id: json['id']?.toString() ?? '',
     name: json['name'] as String? ?? '',
     // platform_roles has no slug column — fall back to name
     slug: json['slug'] as String? ?? json['name'] as String? ?? '',
@@ -37,9 +34,8 @@ class PermissionModel extends PermissionEntity {
 
   factory PermissionModel.fromJson(Map<String, dynamic> json) =>
       PermissionModel(
-        id: int.parse(json['id'].toString()),
+        id: json['id']?.toString() ?? '',
         name: json['name'] as String? ?? '',
-        // platform_permissions has a slug column, but defend anyway
         slug: json['slug'] as String? ?? json['name'] as String? ?? '',
       );
 
@@ -48,7 +44,9 @@ class PermissionModel extends PermissionEntity {
 
 class UserModel extends UserEntity {
   const UserModel({
-    required super.id, // String — Laravel ULID
+    required super.id,
+    super.actorId,
+    super.username,
     required super.name,
     required super.email,
     super.phone,
@@ -73,19 +71,24 @@ class UserModel extends UserEntity {
         json['primary_role'] as Map<String, dynamic>,
       );
     } else if (roles.isNotEmpty) {
-      // If no explicit primary_role, use first role
       primaryRole = roles.first;
     }
 
-    return UserModel(
-      // ULID — always a String, never cast to int
-      id: json['id'].toString(),
+    // API returns 'username' — use as fallback when 'name' is absent
+    final rawName = json['name'] as String? ?? '';
+    final rawUsername = json['username'] as String?;
+    final effectiveName = rawName.isNotEmpty
+        ? rawName
+        : (rawUsername ?? '');
 
-      name: json['name'] as String? ?? '',
+    return UserModel(
+      id: json['id'].toString(),
+      actorId: json['actor_id']?.toString(),
+      username: rawUsername,
+      name: effectiveName,
       email: json['email'] as String,
       phone: json['phone'] as String?,
 
-      // Laravel may return 0/1, true/false, or 'active' status string
       isActive:
           json['is_active'] == true ||
           json['is_active'] == 1 ||
@@ -112,6 +115,8 @@ class UserModel extends UserEntity {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'actor_id': actorId,
+    'username': username,
     'name': name,
     'email': email,
     'phone': phone,

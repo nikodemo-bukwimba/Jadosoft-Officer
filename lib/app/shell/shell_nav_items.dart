@@ -1,11 +1,10 @@
 ﻿// shell_nav_items.dart
 // ─────────────────────────────────────────────────────────────
-// Jado Lite — Customer App navigation items.
+// Jado Lite — Officer App navigation items.
 //
-// 5 fixed tabs — no permission gating needed for customer app.
-// All tabs are always visible to authenticated customers.
-//
-// Order: Home → Shop → Orders → Messages → Profile
+// All features with existing pages exposed as direct nav items.
+// visit, weekly_plan, daily_report deferred — no pages yet.
+// Landing tab: productCatalogList (products)
 // ─────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
@@ -16,28 +15,28 @@ import '../routes/app_router.dart';
 abstract class ShellNavItems {
   static List<NavItem> buildNavItems({required AuthAuthenticated auth}) {
     return [
-      // 1 — Home
-      NavItem(
-        id: 'home',
-        label: 'Home',
-        icon: Icons.home_outlined,
-        path: AppRouter.home,
-      ),
-
-      // 2 — Shop (Products + Promotions accessible from here)
+      // 1 — Products
       NavItem(
         id: 'products',
-        label: 'Shop',
+        label: 'Products',
         icon: Icons.medication_outlined,
-        path: AppRouter.productList,
+        path: AppRouter.productCatalogList,
       ),
 
-      // 3 — My Orders
+      // 2 — Promotions
       NavItem(
-        id: 'orders',
-        label: 'Orders',
-        icon: Icons.shopping_bag_outlined,
-        path: AppRouter.orderList,
+        id: 'promotions',
+        label: 'Promotions',
+        icon: Icons.local_offer_outlined,
+        path: AppRouter.promotionFeedList,
+      ),
+
+      // 3 — Customers
+      NavItem(
+        id: 'customers',
+        label: 'Customers',
+        icon: Icons.people_outline_rounded,
+        path: AppRouter.customerList,
       ),
 
       // 4 — Messages
@@ -48,12 +47,36 @@ abstract class ShellNavItems {
         path: AppRouter.conversationList,
       ),
 
-      // 5 — Profile (always last)
+      // 5 — Notifications
+      NavItem(
+        id: 'notifications',
+        label: 'Alerts',
+        icon: Icons.notifications_outlined,
+        path: AppRouter.notificationInboxList,
+      ),
+
+      // 6 — Dashboard
+      NavItem(
+        id: 'dashboard',
+        label: 'Dashboard',
+        icon: Icons.dashboard_outlined,
+        path: AppRouter.officerDashboard,
+      ),
+
+      // 7 — Profile
       NavItem(
         id: 'profile',
         label: 'Profile',
         icon: Icons.person_outline_rounded,
         path: AppRouter.profile,
+      ),
+
+      // 8 — More (visits, weekly plans, daily reports — pages not yet generated)
+      NavItem(
+        id: 'home',
+        label: 'More',
+        icon: Icons.grid_view_outlined,
+        path: AppRouter.home,
       ),
     ];
   }

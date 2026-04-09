@@ -1,5 +1,5 @@
-// auth_bloc.dart
-// ─────────────────────────────────────────────────────────────
+﻿// auth_bloc.dart
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Key changes:
 //   1. logout emits AuthNeedsAccountPicker when other saved
 //      accounts exist, instead of going straight to login.
@@ -7,7 +7,7 @@
 //      always present in savedAccounts, regardless of whether
 //      getSavedAccounts() includes it. This fixes the empty list
 //      on the AccountPickerPage when adding a second account.
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecase/usecase.dart';
@@ -58,7 +58,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSessionRefreshRequested>(_onSessionRefreshRequested);
   }
 
-  // ── Helper ────────────────────────────────────────────────
+  // â”€â”€ Helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Guarantees [active] is always present in the returned list.
   // getSavedAccounts() on some backends only returns non-active
   // sessions, which caused an empty list on AccountPickerPage.
@@ -72,7 +72,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return [active, ...accounts];
   }
 
-  // ── Startup check ─────────────────────────────────────────
+  // â”€â”€ Startup check â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onCheckRequested(
     AuthCheckRequested event,
     Emitter<AuthState> emit,
@@ -85,7 +85,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       session,
     ) async {
       if (session == null) {
-        // No active session — check if any accounts are saved
+        // No active session â€” check if any accounts are saved
         final accountsResult = await _getSavedAccounts(NoParams());
         final saved = accountsResult.fold<List<AccountSession>>(
           (_) => <AccountSession>[],
@@ -113,7 +113,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     });
   }
 
-  // ── Login ─────────────────────────────────────────────────
+  // â”€â”€ Login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onLoginRequested(
     AuthLoginRequested event,
     Emitter<AuthState> emit,
@@ -142,7 +142,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // ── Register ──────────────────────────────────────────────
+  // â”€â”€ Register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onRegisterRequested(
     AuthRegisterRequested event,
     Emitter<AuthState> emit,
@@ -150,13 +150,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
 
     final result = await _register(
-      RegisterParams(
-        name: event.name,
-        email: event.email,
-        password: event.password,
-        passwordConfirmation: event.passwordConfirmation,
-        phone: event.phone,
-      ),
+      RegisterParams(name: event.name, username: event.username, email: event.email, password: event.password, passwordConfirmation: event.passwordConfirmation,),
     );
 
     await result.fold(
@@ -177,7 +171,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // ── Logout active account ─────────────────────────────────
+  // â”€â”€ Logout active account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Emits AuthNeedsAccountPicker if other accounts remain.
   Future<void> _onLogoutRequested(
     AuthLogoutRequested event,
@@ -205,7 +199,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // ── Logout specific account ───────────────────────────────
+  // â”€â”€ Logout specific account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onLogoutAccountRequested(
     AuthLogoutAccountRequested event,
     Emitter<AuthState> emit,
@@ -232,10 +226,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => emit(AuthNeedsAccountPicker(savedAccounts: remaining)),
           (session) {
             if (session == null) {
-              // The removed account was the active one — show picker
+              // The removed account was the active one â€” show picker
               emit(AuthNeedsAccountPicker(savedAccounts: remaining));
             } else {
-              // Active account untouched — just update the list
+              // Active account untouched â€” just update the list
               emit(
                 AuthAccountsUpdated(
                   activeSession: session,
@@ -249,7 +243,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // ── Switch account ────────────────────────────────────────
+  // â”€â”€ Switch account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onSwitchAccountRequested(
     AuthSwitchAccountRequested event,
     Emitter<AuthState> emit,
@@ -287,7 +281,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // ── Refresh accounts list ─────────────────────────────────
+  // â”€â”€ Refresh accounts list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onAccountsRefreshRequested(
     AuthAccountsRefreshRequested event,
     Emitter<AuthState> emit,
@@ -322,7 +316,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     });
   }
 
-  // ── Refresh active session from API ───────────────────────
+  // â”€â”€ Refresh active session from API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onSessionRefreshRequested(
     AuthSessionRefreshRequested event,
     Emitter<AuthState> emit,
@@ -347,3 +341,4 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 }
+

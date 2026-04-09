@@ -1,0 +1,107 @@
+{
+  "feature": {
+    "name": "product_catalog",
+    "label": "Products",
+    "purpose": "Browse product catalog with prices, categories, and availability \u2014 read-only for officers",
+    "maturity": 1,
+    "permission": "products",
+    "icon": "Icons.inventory_2_outlined",
+    "activeIcon": "Icons.inventory_2"
+  },
+  "storage": {
+    "remote": true,
+    "local": false
+  },
+  "entities": {
+    "Product": {
+      "primary": true,
+      "fields": {
+        "id": {
+          "type": "String",
+          "primary": true,
+          "readonly": true
+        },
+        "name": {
+          "type": "String",
+          "nullable": false
+        },
+        "description": {
+          "type": "String",
+          "nullable": true
+        },
+        "sku": {
+          "type": "String",
+          "nullable": true
+        },
+        "price": {
+          "type": "double",
+          "nullable": false
+        },
+        "currency": {
+          "type": "String",
+          "nullable": true
+        },
+        "categoryId": {
+          "type": "String",
+          "nullable": true
+        },
+        "categoryName": {
+          "type": "String",
+          "nullable": true
+        },
+        "imageUrl": {
+          "type": "String",
+          "nullable": true
+        },
+        "isAvailable": {
+          "type": "bool",
+          "nullable": false
+        },
+        "isFeatured": {
+          "type": "bool",
+          "nullable": false
+        },
+        "createdAt": {
+          "type": "DateTime",
+          "nullable": false,
+          "readonly": true
+        }
+      },
+      "relationships": {},
+      "api": {
+        "endpoint": "/commerce/orgs/{orgId}/products",
+        "paginatable": true,
+        "searchable": true
+      },
+      "ui": {
+        "card": {
+          "title": "name",
+          "subtitle": "description"
+        },
+        "detail": {
+          "header": [
+            "name"
+          ],
+          "body": [
+            "description",
+            "sku",
+            "price",
+            "categoryName",
+            "isAvailable",
+            "isFeatured",
+            "imageUrl",
+            "createdAt"
+          ]
+        },
+        "form": {
+          "create": [],
+          "edit": []
+        },
+        "list": {
+          "emptyMessage": "No products available.",
+          "searchBy": "name"
+        }
+      }
+    }
+  }
+}

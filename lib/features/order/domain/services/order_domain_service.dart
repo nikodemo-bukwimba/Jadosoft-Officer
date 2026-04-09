@@ -1,41 +1,34 @@
-﻿import 'package:dartz/dartz.dart';
+﻿// order_domain_service.dart
+// ─────────────────────────────────────────────────────────────
+// Simplified for Jado Lite — customer only cancels orders.
+// The guard validates that only confirmed orders can be cancelled.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
 import '../entities/order_entity.dart';
-import '../guards/order_transition_guard.dart';
 import '../repositories/order_repository.dart';
 import '../value_objects/order_status.dart';
 
 class OrderDomainService {
   final OrderRepository repository;
-  final OrderTransitionGuard guard;
 
-  OrderDomainService({
-    required this.repository,
-    required this.guard,
-  });
+  OrderDomainService({required this.repository, guard}) ;
 
-  /// Performs a status transition: load, guard, apply, persist.
-  Future<Either<Failure, OrderEntity>> transition({
-    required String id,
-    required OrderStatus targetStatus,
-  }) async {
-    // 1. Load
+  /// Cancel an order — only allowed when status is confirmed.
+  Future<Either<Failure, OrderEntity>> cancelOrder(String id) async {
     final loadResult = await repository.getById(id);
     if (loadResult.isLeft()) return loadResult;
+
     final entity = loadResult.getOrElse(() => throw StateError('unreachable'));
+    final status = OrderStatusX.fromString(entity.status);
 
-    // 2. Guard
-final guardResult = guard.validate(
-  current: OrderStatusX.fromString(entity.status),
-  target:  targetStatus,
-);
-    if (guardResult.isLeft()) {
-      return guardResult.fold((f) => Left(f), (_) => throw StateError('unreachable'));
+    if (status != OrderStatus.confirmed && status != OrderStatus.draft) {
+      return const Left(
+        ValidationFailure('Only confirmed orders can be cancelled'),
+      );
     }
-    final validTarget = guardResult.getOrElse(() => throw StateError('unreachable'));
 
-    // 3. Apply + Persist
-    final updated = entity.copyWith(status: validTarget.name);
-    return repository.update(updated);
+    return repository.cancel(id);
   }
 }

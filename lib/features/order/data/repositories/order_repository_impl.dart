@@ -1,22 +1,24 @@
-﻿import 'package:dartz/dartz.dart';
+﻿// order_repository_impl.dart
+import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../domain/repositories/order_repository.dart';
-import '../models/order_model.dart';
 import '../datasources/order_remote_datasource.dart';
 
 class OrderRepositoryImpl implements OrderRepository {
-  final OrderRemoteDataSource _remoteDataSource;
+  final OrderRemoteDataSource _remote;
 
-  OrderRepositoryImpl({
-    required OrderRemoteDataSource remoteDataSource,
-  })  :         _remoteDataSource = remoteDataSource;
+  OrderRepositoryImpl({required OrderRemoteDataSource remoteDataSource})
+      : _remote = remoteDataSource;
 
   @override
-  Future<Either<Failure, List<OrderEntity>>> getAll() async {
+  Future<Either<Failure, List<OrderEntity>>> getAll({
+    String? actorId,
+    String? status,
+  }) async {
     try {
-      final result = await _remoteDataSource.getAll();
+      final result = await _remote.getAll(actorId: actorId, status: status);
       return Right(result);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
@@ -30,7 +32,7 @@ class OrderRepositoryImpl implements OrderRepository {
   @override
   Future<Either<Failure, OrderEntity>> getById(String id) async {
     try {
-      final result = await _remoteDataSource.getById(id);
+      final result = await _remote.getById(id);
       return Right(result);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
@@ -40,36 +42,53 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
-  Future<Either<Failure, OrderEntity>> create(OrderEntity entity) async {
+  Future<void> addItemToBasket({
+    required String variantId,
+    required int quantity,
+  }) async {
+    await _remote.addToBasket(variantId: variantId, quantity: quantity);
+  }
+
+  @override
+  Future<Either<Failure, List<OrderEntity>>> checkout({
+    String? notes,
+  }) async {
     try {
-      final model = OrderModel.fromEntity(entity);
-      final result = await _remoteDataSource.create(model.toJson());
-      return Right(result);
+      final orders = await _remote.checkout(notes: notes);
+      return Right(orders);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
     } catch (e) {
       return Left(GenericFailure(e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, OrderEntity>> update(OrderEntity entity) async {
+  Future<Either<Failure, List<OrderEntity>>> placeOrder({
+    required String variantId,
+    required int quantity,
+    String? notes,
+  }) async {
     try {
-      final model = OrderModel.fromEntity(entity);
-      final result = await _remoteDataSource.update(entity.id, model.toJson());
-      return Right(result);
+      await _remote.addToBasket(variantId: variantId, quantity: quantity);
+      final orders = await _remote.checkout(notes: notes);
+      return Right(orders);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
     } catch (e) {
       return Left(GenericFailure(e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, void>> delete(String id) async {
+  Future<Either<Failure, OrderEntity>> cancel(String id) async {
     try {
-      await _remoteDataSource.delete(id);
-      return const Right(null);
+      final result = await _remote.cancel(id);
+      return Right(result);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {

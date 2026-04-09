@@ -12,8 +12,8 @@
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'package:dio/dio.dart';
-import 'package:jado_lite/core/error/exceptions.dart';
-import 'package:jado_lite/features/auth/data/models/user_model.dart';
+import 'package:jadosoft_officer/core/error/exceptions.dart';
+import 'package:jadosoft_officer/features/auth/data/models/user_model.dart';
 import '../models/profile_model.dart';
 
 abstract class ProfileRemoteDataSource {

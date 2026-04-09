@@ -1,9 +1,13 @@
-﻿import '../../domain/entities/order_entity.dart';
+﻿// order_event.dart — Jado Lite Customer App
 import '../../domain/usecases/create_order_usecase.dart';
+import '../../../cart/cart_item.dart';
 
 abstract class OrderEvent {}
 
-class OrderLoadAllRequested extends OrderEvent {}
+class OrderLoadAllRequested extends OrderEvent {
+  final String? actorId;
+  OrderLoadAllRequested({this.actorId});
+}
 
 class OrderLoadOneRequested extends OrderEvent {
   final String id;
@@ -15,30 +19,20 @@ class OrderCreateRequested extends OrderEvent {
   OrderCreateRequested(this.params);
 }
 
-class OrderUpdateRequested extends OrderEvent {
-  final OrderEntity entity;
-  OrderUpdateRequested(this.entity);
-}
-
-class OrderDeleteRequested extends OrderEvent {
-  final String id;
-  OrderDeleteRequested(this.id);
+/// Places an order with multiple items — adds each to basket then checks out.
+class OrderCreateMultipleRequested extends OrderEvent {
+  final List<CartItem> items;
+  final String? notes;
+  OrderCreateMultipleRequested({required this.items, this.notes});
 }
 
 class OrderFormReset extends OrderEvent {}
 
-class OrderConfirmRequested extends OrderEvent {
-  final String id;
-  OrderConfirmRequested(this.id);
-}
-class OrderShipRequested extends OrderEvent {
-  final String id;
-  OrderShipRequested(this.id);
-}
 class OrderDeliverRequested extends OrderEvent {
   final String id;
   OrderDeliverRequested(this.id);
 }
+
 class OrderCancelRequested extends OrderEvent {
   final String id;
   OrderCancelRequested(this.id);

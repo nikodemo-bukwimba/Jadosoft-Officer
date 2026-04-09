@@ -1,0 +1,101 @@
+{
+  "feature": {
+    "name": "promotion_feed",
+    "label": "Promotions",
+    "purpose": "View active product promotions and broadcast details \u2014 officer reference for field visits",
+    "maturity": 1,
+    "permission": "promotions",
+    "icon": "Icons.campaign_outlined",
+    "activeIcon": "Icons.campaign"
+  },
+  "storage": {
+    "remote": true,
+    "local": false
+  },
+  "entities": {
+    "Promotion": {
+      "primary": true,
+      "fields": {
+        "id": {
+          "type": "String",
+          "primary": true,
+          "readonly": true
+        },
+        "title": {
+          "type": "String",
+          "nullable": false
+        },
+        "body": {
+          "type": "String",
+          "nullable": true
+        },
+        "updateType": {
+          "type": "String",
+          "nullable": true
+        },
+        "targetSegment": {
+          "type": "String",
+          "nullable": true
+        },
+        "sendInApp": {
+          "type": "bool",
+          "nullable": false
+        },
+        "sendWhatsapp": {
+          "type": "bool",
+          "nullable": false
+        },
+        "sendSms": {
+          "type": "bool",
+          "nullable": false
+        },
+        "status": {
+          "type": "String",
+          "nullable": false,
+          "readonly": true
+        },
+        "createdAt": {
+          "type": "DateTime",
+          "nullable": false,
+          "readonly": true
+        }
+      },
+      "relationships": {},
+      "api": {
+        "endpoint": "/pharma/orgs/{orgId}/product-updates",
+        "paginatable": true,
+        "searchable": true
+      },
+      "ui": {
+        "card": {
+          "title": "title",
+          "subtitle": "updateType"
+        },
+        "detail": {
+          "header": [
+            "title"
+          ],
+          "body": [
+            "body",
+            "updateType",
+            "targetSegment",
+            "sendInApp",
+            "sendWhatsapp",
+            "sendSms",
+            "status",
+            "createdAt"
+          ]
+        },
+        "form": {
+          "create": [],
+          "edit": []
+        },
+        "list": {
+          "emptyMessage": "No active promotions.",
+          "searchBy": "title",
+          "filterBy": "status"
+        }
+      }
+    }
+  }
+}

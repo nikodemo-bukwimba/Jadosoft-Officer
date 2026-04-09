@@ -1,29 +1,25 @@
 // user_entity.dart
 // ─────────────────────────────────────────────────────────────
 // Pure Dart — zero Flutter or Drift imports.
-// Shape mirrors the Laravel API /user and toApiArray() response.
+// Shape mirrors the Laravel API /auth/me response.
 //
-// CHANGE: UserEntity.id is String — Laravel uses ULIDs.
-// RoleEntity / PermissionEntity keep int ids (standard auto-increment).
-//
-// DESIGN: Roles on the entity are for DISPLAY only (badge, label).
-// UI gating uses permission checks via RbacExtensions.can().
-// No hardcoded role names anywhere in this file.
+// FIX: RoleEntity.id and PermissionEntity.id changed from int to
+//      String — Nexora API returns ULID strings, not integers.
+//      int.parse() on a ULID throws FormatException which was
+//      crashing the ProfileBloc silently.
 // ─────────────────────────────────────────────────────────────
 
 class RoleEntity {
-  final int id;
+  final String id;
   final String name;
   final String slug;
-
   const RoleEntity({required this.id, required this.name, required this.slug});
 }
 
 class PermissionEntity {
-  final int id;
+  final String id;
   final String name;
   final String slug;
-
   const PermissionEntity({
     required this.id,
     required this.name,
@@ -32,7 +28,9 @@ class PermissionEntity {
 }
 
 class UserEntity {
-  final String id; // ULID — always a String
+  final String id;          // ULID — always a String
+  final String? actorId;    // Platform actor ULID from /auth/me
+  final String? username;   // Unique username from registration
   final String name;
   final String email;
   final String? phone;
@@ -46,6 +44,8 @@ class UserEntity {
 
   const UserEntity({
     required this.id,
+    this.actorId,
+    this.username,
     required this.name,
     required this.email,
     this.phone,
@@ -58,11 +58,12 @@ class UserEntity {
     this.createdAt,
   });
 
-  /// Display name falls back to email if name is empty.
-  String get displayName => name.isNotEmpty ? name : email;
+  /// Display name: name → username → email
+  String get displayName {
+    if (name.isNotEmpty) return name;
+    if (username != null && username!.isNotEmpty) return username!;
+    return email;
+  }
 
-  /// Whether this user has a specific role by name.
-  /// USE FOR DISPLAY ONLY (badge, label, greeting).
-  /// For UI gating, use RbacExtensions.can('permission.slug').
   bool hasRole(String roleName) => roles.any((r) => r.name == roleName);
 }

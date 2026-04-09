@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # Level3StateMachineGenerator.psm1
 # Generates: domain/value_objects, domain/guards, domain/services
 #
@@ -29,8 +29,8 @@ function _Gen-StatusEnum {
   $fclass = $Ctx.Tokens.FCLASS
   $fDir = $Ctx.FeatureDir
 
-  $states = $SM.states
-  $initial = $SM.initial
+  $states = $SM.statuses
+  $initial = $SM.initialStatus
   $transitions = $SM.transitions
 
   # Enum values
@@ -195,3 +195,4 @@ class ${fclass}DomainService {
 }
 
 Export-ModuleMember -Function 'Invoke-GenerateStateMachine'
+

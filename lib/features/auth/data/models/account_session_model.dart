@@ -1,8 +1,11 @@
 // account_session_model.dart
-// ─────────────────────────────────────────────────────────────
+// ———————————————————————————————————————————————————————————
 // Serializable form of AccountSession stored in flutter_secure_storage.
 // Each instance maps to one key: "account_{email}"
-// ─────────────────────────────────────────────────────────────
+//
+// CHANGE: Now includes actorId and username in serialization
+// to support actor-scoped API calls (orders, conversations).
+// ———————————————————————————————————————————————————————————
 
 import 'dart:convert';
 import '../../domain/entities/account_session.dart';
@@ -34,17 +37,19 @@ class AccountSessionModel extends AccountSession {
   Map<String, dynamic> toJson() => {
         'token':       token,
         'user':        UserModel(
-          id:                   user.id,
-          name:                 user.name,
-          email:                user.email,
-          phone:                user.phone,
-          isActive:             user.isActive,
-          emailVerifiedAt:      user.emailVerifiedAt,
-          primaryRole:          user.primaryRole,
-          roles:                user.roles,
+          id:                    user.id,
+          actorId:               user.actorId,
+          username:              user.username,
+          name:                  user.name,
+          email:                 user.email,
+          phone:                 user.phone,
+          isActive:              user.isActive,
+          emailVerifiedAt:       user.emailVerifiedAt,
+          primaryRole:           user.primaryRole,
+          roles:                 user.roles,
           hasActiveSubscription: user.hasActiveSubscription,
-          subscriptionStatus:   user.subscriptionStatus,
-          createdAt:            user.createdAt,
+          subscriptionStatus:    user.subscriptionStatus,
+          createdAt:             user.createdAt,
         ).toJson(),
         'permissions': permissions
             .map((p) => PermissionModel(
@@ -67,8 +72,8 @@ class AccountSessionModel extends AccountSession {
 
   /// Create from a fresh login response + fetched roles.
   factory AccountSessionModel.fromLoginResponse({
-    required String                token,
-    required UserModel             user,
+    required String                 token,
+    required UserModel              user,
     required List<PermissionEntity> permissions,
   }) =>
       AccountSessionModel(

@@ -5,12 +5,14 @@
 // ENDPOINTS:
 //   POST /auth/login    → { user: {...}, token: "..." }
 //   POST /auth/register → { user: {...}, token: "..." }
-//   POST /auth/logout   → 204
-//   GET  /auth/me       → { data: { user + roles + permissions } }
+//   POST /auth/logout   → 200 { message: "Logged out." }
+//   GET  /auth/me       → { id, username, email, actor_id, status, ... }
 //
-// REMOVED: GET /me/roles — this endpoint never existed in the
-// HMSCP API. Roles and permissions are now returned inline by
-// GET /auth/me as part of the user resource.
+// REGISTER API CONTRACT (POST /api/v1/auth/register):
+//   username             string  required  3–50 chars, unique
+//   email                string  required  unique
+//   password             string  required  min 8 chars
+//   password_confirmation string required  must match password
 // ─────────────────────────────────────────────────────────────
 
 import 'package:dio/dio.dart';
@@ -34,13 +36,14 @@ class AuthMeResponse {
 
 abstract class AuthRemoteDataSource {
   Future<Map<String, dynamic>> login(String email, String password);
+
   Future<Map<String, dynamic>> register({
-    required String name,
+    required String username,
     required String email,
     required String password,
     required String passwordConfirmation,
-    String? phone,
   });
+
   Future<void> logout();
 
   /// Fetches the full authenticated user profile including roles
@@ -77,29 +80,30 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   // ── POST /auth/register ───────────────────────────────────
+  // Sends exactly what the API requires:
+  //   username, email, password, password_confirmation
   @override
   Future<Map<String, dynamic>> register({
-    required String name,
+    required String username,
     required String email,
     required String password,
     required String passwordConfirmation,
-    String? phone,
   }) async {
     try {
       final response = await _dio.post(
         '/auth/register',
         data: {
-          'name': name,
+          'username': username,
           'email': email,
           'password': password,
           'password_confirmation': passwordConfirmation,
-          if (phone != null && phone.isNotEmpty) 'phone': phone,
         },
       );
       final body = _parseBody(response);
 
       if (kDebugMode) {
         debugPrint('[AUTH] Register response keys: ${body.keys.toList()}');
+        debugPrint('[AUTH] Registered as username: $username');
         final token = _extractToken(body);
         debugPrint(
           '[AUTH] Token extracted: ${token != null ? "YES" : "NO — check response shape"}',
@@ -124,12 +128,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   // ── GET /auth/me ──────────────────────────────────────────
-  // Returns user + roles + permissions in one call.
-  //
-  // Expected response shape:
-  //   { "data": { ...user fields, "roles": [...], "permissions": [...] } }
-  // OR flat (no wrapper):
-  //   { ...user fields, "roles": [...], "permissions": [...] }
+  // Response shape:
+  //   { id, username, email, actor_id, status, last_login_at }
+  // OR wrapped:
+  //   { "data": { ...same fields... } }
   @override
   Future<AuthMeResponse> getAuthMe() async {
     try {
@@ -147,20 +149,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             ? raw['data'] as Map<String, dynamic>
             : raw;
       } else {
-        throw const ServerException('Unexpected response format from /auth/me');
+        throw const ServerException(
+          'Unexpected response format from /auth/me',
+        );
       }
 
-      // Parse user (roles embedded in user JSON too)
       final user = UserModel.fromJson(body);
 
-      // Parse permissions — may be at top level of the response
       final rawPerms = body['permissions'] as List<dynamic>? ?? [];
       final permissions = rawPerms
           .map((p) => PermissionModel.fromJson(p as Map<String, dynamic>))
           .toList();
 
-      // Roles are already parsed inside UserModel.fromJson,
-      // but we also extract them here for the auth flow.
       final rawRoles = body['roles'] as List<dynamic>? ?? [];
       final roles = rawRoles
           .map((r) => RoleModel.fromJson(r as Map<String, dynamic>))
@@ -188,7 +188,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final data = body['data'];
     if (data is Map<String, dynamic>) {
       if (data['token'] is String) return data['token'] as String;
-      if (data['access_token'] is String) return data['access_token'] as String;
+      if (data['access_token'] is String) {
+        return data['access_token'] as String;
+      }
     }
     return null;
   }

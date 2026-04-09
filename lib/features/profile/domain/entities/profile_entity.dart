@@ -6,7 +6,7 @@
 
  
 
-import 'package:jado_lite/features/auth/domain/entities/user_entity.dart';
+import 'package:jadosoft_officer/features/auth/domain/entities/user_entity.dart';
 
 class ProfileStats {
   final int    totalSubscriptions;

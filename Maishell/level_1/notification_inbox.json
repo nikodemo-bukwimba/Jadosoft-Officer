@@ -1,0 +1,83 @@
+{
+  "feature": {
+    "name": "notification_inbox",
+    "label": "Notifications",
+    "purpose": "In-app notification center \u2014 plan approvals, report feedback, product updates, system alerts",
+    "maturity": 1,
+    "permission": "notifications",
+    "icon": "Icons.notifications_outlined",
+    "activeIcon": "Icons.notifications"
+  },
+  "storage": {
+    "remote": true,
+    "local": false
+  },
+  "entities": {
+    "AppNotification": {
+      "primary": true,
+      "fields": {
+        "id": {
+          "type": "String",
+          "primary": true,
+          "readonly": true
+        },
+        "title": {
+          "type": "String",
+          "nullable": false
+        },
+        "body": {
+          "type": "String",
+          "nullable": true
+        },
+        "type": {
+          "type": "String",
+          "nullable": false
+        },
+        "isRead": {
+          "type": "bool",
+          "nullable": false
+        },
+        "actionUrl": {
+          "type": "String",
+          "nullable": true
+        },
+        "createdAt": {
+          "type": "DateTime",
+          "nullable": false,
+          "readonly": true
+        }
+      },
+      "relationships": {},
+      "api": {
+        "endpoint": "/notifications",
+        "paginatable": true,
+        "searchable": false
+      },
+      "ui": {
+        "card": {
+          "title": "title",
+          "subtitle": "body"
+        },
+        "detail": {
+          "header": [
+            "title"
+          ],
+          "body": [
+            "body",
+            "type",
+            "isRead",
+            "actionUrl",
+            "createdAt"
+          ]
+        },
+        "form": {
+          "create": [],
+          "edit": []
+        },
+        "list": {
+          "emptyMessage": "No notifications."
+        }
+      }
+    }
+  }
+}
