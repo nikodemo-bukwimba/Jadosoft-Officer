@@ -1,31 +1,102 @@
-﻿import 'package:dartz/dartz.dart';
+import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../entities/customer_entity.dart';
 import '../repositories/customer_repository.dart';
 
 class CreateCustomerParams {
-  final String businessName;
-  final String? fullOfficeName;
-  final String ownerName;
-  final String officialPhone;
-  final String? contactPerson;
-  final String? contactPersonPhone;
-  final String? officeAddress;
-  final double? gpsLat;
-  final double? gpsLng;
+  final String name;
+  final String customerType;
+  final String? category;
+  final String? tier;
+  final String? phone;
+  final String? email;
+  final String? whatsappNumber;
+  final String? address;
+  final String? city;
+  final String? county;
+  final double? latitude;
+  final double? longitude;
+  final String? notes;
+  final String? contactName;
+  final String? contactRole;
+  final String? contactPhone;
+  final String? assignedOfficerId;
+  // Officer app: officer is always the authenticated actor — no manual assignment.
+  // The backend resolves assigned_officer_id from the auth token.
 
   const CreateCustomerParams({
-    required this.businessName,
-    this.fullOfficeName,
-    required this.ownerName,
-    required this.officialPhone,
-    this.contactPerson,
-    this.contactPersonPhone,
-    this.officeAddress,
-    this.gpsLat,
-    this.gpsLng,
+    required this.name,
+    required this.customerType,
+    this.category,
+    this.tier,
+    this.phone,
+    this.email,
+    this.whatsappNumber,
+    this.address,
+    this.city,
+    this.county,
+    this.latitude,
+    this.longitude,
+    this.notes,
+    this.contactName,
+    this.contactRole,
+    this.contactPhone,
+    this.assignedOfficerId,
   });
+
+  CreateCustomerParams copyWith({String? assignedOfficerId}) =>
+      CreateCustomerParams(
+        name: name,
+        customerType: customerType,
+        assignedOfficerId: assignedOfficerId ?? this.assignedOfficerId,
+        category: category,
+        tier: tier,
+        phone: phone,
+        email: email,
+        whatsappNumber: whatsappNumber,
+        address: address,
+        city: city,
+        county: county,
+        latitude: latitude,
+        longitude: longitude,
+        notes: notes,
+        contactName: contactName,
+        contactRole: contactRole,
+        contactPhone: contactPhone,
+      );
+
+  Map<String, dynamic> toJson() {
+    final data = <String, dynamic>{
+      'name': name.trim(),
+      'customer_type': customerType,
+      if (assignedOfficerId != null && assignedOfficerId!.isNotEmpty)
+        'assigned_officer_id': assignedOfficerId,
+      if (category != null && category!.isNotEmpty) 'category': category,
+      if (tier != null && tier!.isNotEmpty) 'tier': tier,
+      if (phone != null && phone!.isNotEmpty) 'phone': phone,
+      if (email != null && email!.isNotEmpty) 'email': email,
+      if (whatsappNumber != null && whatsappNumber!.isNotEmpty)
+        'whatsapp_number': whatsappNumber,
+      if (address != null && address!.isNotEmpty) 'address': address,
+      if (city != null && city!.isNotEmpty) 'city': city,
+      if (county != null && county!.isNotEmpty) 'county': county,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (notes != null && notes!.isNotEmpty) 'notes': notes,
+    };
+    if (contactName != null && contactName!.isNotEmpty) {
+      data['contacts'] = [
+        {
+          'name': contactName,
+          if (contactRole != null) 'role': contactRole,
+          if (contactPhone != null) 'phone': contactPhone,
+          'is_primary': true,
+        },
+      ];
+    }
+    return data;
+  }
 }
 
 class CreateCustomerUseCase
@@ -35,34 +106,17 @@ class CreateCustomerUseCase
 
   @override
   Future<Either<Failure, CustomerEntity>> call(CreateCustomerParams p) async {
-    // -- Validation gate --
-    if (p.businessName.trim().isEmpty) {
-      return Left(ValidationFailure('Business name is required'));
+    if (p.name.trim().isEmpty) {
+      return const Left(ValidationFailure('Customer name is required'));
     }
-    if (p.businessName.length < 2) {
-      return Left(ValidationFailure('Min 2 characters'));
+    if (p.name.trim().length < 2) {
+      return const Left(
+        ValidationFailure('Name must be at least 2 characters'),
+      );
     }
-    if (p.ownerName.trim().isEmpty) {
-      return Left(ValidationFailure('Owner name is required'));
+    if (p.customerType != 'b2b' && p.customerType != 'b2c') {
+      return const Left(ValidationFailure('Type must be b2b or b2c'));
     }
-    if (p.officialPhone.trim().isEmpty) {
-      return Left(ValidationFailure('Phone is required'));
-    }
-
-    return repository.create(
-      CustomerEntity(
-        id: '',
-        businessName: p.businessName.trim(),
-        ownerName: p.ownerName.trim(),
-        officialPhone: p.officialPhone.trim(),
-        fullOfficeName: p.fullOfficeName?.trim(),
-        contactPerson: p.contactPerson?.trim(),
-        contactPersonPhone: p.contactPersonPhone?.trim(),
-        officeAddress: p.officeAddress?.trim(),
-        gpsLat: p.gpsLat,
-        gpsLng: p.gpsLng,
-        registrationDate: DateTime.now(),
-      ),
-    );
+    return repository.create(p.toJson());
   }
 }

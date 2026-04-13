@@ -10,7 +10,9 @@ class CustomerDataProviderImpl implements CustomerDataProvider {
   CustomerDataProviderImpl({required CustomerRepository repository})
       : _repository = repository;
 
-  @override
-  Future<Either<Failure, List<CustomerEntity>>> getAll() =>
-      _repository.getAll();
+@override
+Future<Either<Failure, List<CustomerEntity>>> getAll() =>
+    _repository.getAll().then(
+      (result) => result.map((paginated) => paginated.items),
+    );
 }

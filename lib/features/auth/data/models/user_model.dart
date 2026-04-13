@@ -1,4 +1,4 @@
-// user_model.dart
+// Officer app user_model.dart
 // ─────────────────────────────────────────────────────────────
 // FIX: RoleModel.id and PermissionModel.id changed from int to
 //      String to match Nexora API ULID format.

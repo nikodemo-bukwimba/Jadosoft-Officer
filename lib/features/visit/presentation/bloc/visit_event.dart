@@ -1,34 +1,44 @@
 // === FILE: lib/features/visit/presentation/bloc/visit_event.dart ===
-// Officer App version — VisitReviewRequested, VisitFlagRequested,
-// VisitUnflagRequested, VisitDeleteRequested removed (admin only).
 
-import '../../domain/entities/visit_entity.dart';
-import '../../domain/usecases/create_visit_usecase.dart';
+import 'dart:io';
+import '../../domain/usecases/visit_usecases.dart';
 
 abstract class VisitEvent {}
 
-class VisitLoadAllRequested extends VisitEvent {}
+class VisitLoadAllRequested extends VisitEvent {
+  /// Pass officer's actorId to filter visits server-side.
+  final String? officerActorId;
+  VisitLoadAllRequested({this.officerActorId});
+}
 
 class VisitLoadOneRequested extends VisitEvent {
   final String id;
   VisitLoadOneRequested(this.id);
 }
 
-/// Triggers check-in via the PharmaMarketing API.
-class VisitCreateRequested extends VisitEvent {
-  final CreateVisitParams params;
-  VisitCreateRequested(this.params);
+/// Check-in with optional pending photos to upload after success.
+class VisitCheckInRequested extends VisitEvent {
+  final CheckInParams params;
+  final List<File> pendingPhotos;
+  VisitCheckInRequested({required this.params, this.pendingPhotos = const []});
 }
 
-/// Triggers check-out — updates outcome, GPS, discussion summary.
-class VisitUpdateRequested extends VisitEvent {
-  final VisitEntity entity;
-  VisitUpdateRequested(this.entity);
+/// Check-out to complete a visit.
+class VisitCheckOutRequested extends VisitEvent {
+  final CheckOutParams params;
+  VisitCheckOutRequested(this.params);
+}
+
+/// Upload a single photo from the detail page.
+class VisitUploadPhotoRequested extends VisitEvent {
+  final String visitId;
+  final File file;
+  final String? caption;
+  VisitUploadPhotoRequested({
+    required this.visitId,
+    required this.file,
+    this.caption,
+  });
 }
 
 class VisitFormReset extends VisitEvent {}
-
-// VisitDeleteRequested    — removed. Officers cannot delete visits.
-// VisitReviewRequested    — removed. Admin-only action.
-// VisitFlagRequested      — removed. Admin-only action.
-// VisitUnflagRequested    — removed. Admin-only action.

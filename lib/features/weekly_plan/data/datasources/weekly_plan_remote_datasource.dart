@@ -1,5 +1,6 @@
 ﻿import 'package:dio/dio.dart';
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/context/org_context.dart';
+// import '../../../../core/constants/app_constants.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/weekly_plan_model.dart';
 
@@ -14,20 +15,34 @@ abstract class WeeklyPlanRemoteDataSource {
 
 class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
   final Dio _dio;
+  final OrgContext _orgContext;
 
-  WeeklyPlanRemoteDataSourceImpl({required Dio dio}) : _dio = dio;
+  WeeklyPlanRemoteDataSourceImpl({
+    required Dio dio,
+    required OrgContext orgContext,
+  }) : _dio = dio,
+       _orgContext = orgContext;
 
-  String get _orgBase => '/pharma/orgs/${AppConstants.orgId}/plans';
+  String get _orgBase => '/pharma/orgs/${_orgContext.effectiveOrgId}/plans';
 
   String _planBase(String id) => '/pharma/plans/$id';
 
   @override
   Future<List<WeeklyPlanModel>> getAll() async {
     try {
-      final response = await _dio.get(_orgBase);
-      final data = (response.data['data'] ?? response.data) as List;
+      final actorId = _orgContext.actorId;
+      final response = await _dio.get(
+        _orgBase,
+        queryParameters: {
+          if (actorId != null && actorId.isNotEmpty)
+            'officer_actor_id': actorId,
+        },
+      );
+      final raw = response.data;
+      final data = (raw is Map ? (raw['data'] ?? raw) : raw) as List? ?? [];
       return data
-          .map((e) => WeeklyPlanModel.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map(WeeklyPlanModel.fromJson)
           .toList();
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
@@ -38,8 +53,11 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
   Future<WeeklyPlanModel> getById(String id) async {
     try {
       final response = await _dio.get(_planBase(id));
-      final data = response.data['data'] ?? response.data;
-      return WeeklyPlanModel.fromJson(data as Map<String, dynamic>);
+      final raw = response.data;
+      final data = raw is Map
+          ? (raw['data'] ?? raw['plan'] ?? raw) as Map<String, dynamic>
+          : raw as Map<String, dynamic>;
+      return WeeklyPlanModel.fromJson(data);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
@@ -49,8 +67,11 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
   Future<WeeklyPlanModel> create(Map<String, dynamic> data) async {
     try {
       final response = await _dio.post(_orgBase, data: data);
-      final body = response.data['data'] ?? response.data;
-      return WeeklyPlanModel.fromJson(body as Map<String, dynamic>);
+      final raw = response.data;
+      final body = raw is Map
+          ? (raw['data'] ?? raw['plan'] ?? raw) as Map<String, dynamic>
+          : raw as Map<String, dynamic>;
+      return WeeklyPlanModel.fromJson(body);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
@@ -58,8 +79,21 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
 
   @override
   Future<WeeklyPlanModel> update(String id, Map<String, dynamic> data) async {
-    // No PATCH /pharma/plans/{id} in API yet.
-    throw UnimplementedError('General plan update not available in API yet');
+    // The API has no PATCH for the plan itself.
+    // For editing a draft, add only new items via POST /pharma/plans/{id}/items.
+    try {
+      final items = data['items'] as List<dynamic>? ?? [];
+      for (final item in items) {
+        final itemMap = item as Map<String, dynamic>;
+        // Only POST items that have no id (new items)
+        if (itemMap['id'] == null) {
+          await _dio.post('/pharma/plans/$id/items', data: itemMap);
+        }
+      }
+      return await getById(id);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
   }
 
   @override
@@ -72,8 +106,11 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
   Future<WeeklyPlanModel> submit(String id) async {
     try {
       final response = await _dio.post('${_planBase(id)}/submit');
-      final body = response.data['data'] ?? response.data;
-      return WeeklyPlanModel.fromJson(body as Map<String, dynamic>);
+      final raw = response.data;
+      final body = raw is Map
+          ? (raw['data'] ?? raw['plan'] ?? raw) as Map<String, dynamic>
+          : raw as Map<String, dynamic>;
+      return WeeklyPlanModel.fromJson(body);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }

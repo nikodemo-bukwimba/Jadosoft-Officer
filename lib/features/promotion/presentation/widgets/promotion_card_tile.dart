@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../data/models/promotion_model.dart';
 import '../../domain/entities/promotion_entity.dart';
 import '../../domain/value_objects/promotion_status.dart';
-import '../../data/datasources/promotion_mock_datasource.dart';
 import '../widgets/promotion_status_badge.dart';
 
 class PromotionCardTile extends StatelessWidget {
@@ -15,6 +15,7 @@ class PromotionCardTile extends StatelessWidget {
     final status = PromotionStatusX.fromString(item.status);
     final isActive = status == PromotionStatus.active;
     final isDraft = status == PromotionStatus.draft;
+    final model = item is PromotionModel ? item as PromotionModel : null;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -36,7 +37,7 @@ class PromotionCardTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
+              // ── Header ──────────────────────────────────
               Row(
                 children: [
                   Container(
@@ -76,7 +77,8 @@ class PromotionCardTile extends StatelessWidget {
                   PromotionStatusBadge(status: status, compact: true),
                 ],
               ),
-              // Description
+
+              // ── Description ──────────────────────────────
               if (item.description != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -90,54 +92,26 @@ class PromotionCardTile extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 10),
-              // Products
-              Wrap(
-                spacing: 5,
-                runSpacing: 4,
-                children: item.productIds.take(3).map((id) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      PromotionMockDataSource.productName(id),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10),
-                    ),
-                  );
-                }).toList()
-                  ..addAll(item.productIds.length > 3
-                      ? [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme
-                                  .surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '+${item.productIds.length - 3} more',
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(fontSize: 10),
-                            ),
-                          )
-                        ]
-                      : []),
-              ),
+
+              // ── Product chips — show IDs until name cache available ──
+              if (item.productIds.isNotEmpty)
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 4,
+                  children: [
+                    ...item.productIds.take(3).map((id) => _chip(id, theme)),
+                    if (item.productIds.length > 3)
+                      _chip('+${item.productIds.length - 3} more', theme),
+                  ],
+                ),
               const SizedBox(height: 10),
-              // Footer
+
+              // ── Footer ───────────────────────────────────
               Row(
                 children: [
-                  // Channels
                   ..._channelIcons(item.channels, theme),
                   const Spacer(),
-                  // Broadcast count (active/ended)
-                  if (!isDraft && item is dynamic)
-                    _broadcastCount(item, theme),
+                  if (!isDraft && model != null) _broadcastCount(model, theme),
                 ],
               ),
             ],
@@ -147,23 +121,36 @@ class PromotionCardTile extends StatelessWidget {
     );
   }
 
+  Widget _chip(String label, ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+      ),
+    );
+  }
+
   List<Widget> _channelIcons(List<String> channels, ThemeData theme) {
     return channels.map((c) {
       final icon = c == 'sms'
           ? Icons.sms_outlined
           : c == 'whatsapp'
-              ? Icons.chat_outlined
-              : Icons.notifications_outlined;
+          ? Icons.chat_outlined
+          : Icons.notifications_outlined;
       final color = c == 'sms'
           ? Colors.orange
           : c == 'whatsapp'
-              ? const Color(0xFF25D366)
-              : Colors.indigo;
+          ? const Color(0xFF25D366)
+          : Colors.indigo;
       return Padding(
         padding: const EdgeInsets.only(right: 6),
         child: Container(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
             color: color.withOpacity(0.10),
             borderRadius: BorderRadius.circular(12),
@@ -178,12 +165,13 @@ class PromotionCardTile extends StatelessWidget {
                 c == 'sms'
                     ? 'SMS'
                     : c == 'whatsapp'
-                        ? 'WhatsApp'
-                        : 'In-App',
+                    ? 'WhatsApp'
+                    : 'In-App',
                 style: TextStyle(
-                    fontSize: 10,
-                    color: color,
-                    fontWeight: FontWeight.w600),
+                  fontSize: 10,
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -192,16 +180,17 @@ class PromotionCardTile extends StatelessWidget {
     }).toList();
   }
 
-  Widget _broadcastCount(PromotionEntity item, ThemeData theme) {
-    // Access targetCount from PromotionModel if available
-    final count = (item as dynamic).targetCount as int? ?? 0;
+  Widget _broadcastCount(PromotionModel model, ThemeData theme) {
+    final count = model.targetCount;
     if (count == 0) return const SizedBox.shrink();
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.people_outline,
-            size: 13,
-            color: theme.colorScheme.onSurfaceVariant),
+        Icon(
+          Icons.people_outline,
+          size: 13,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: 4),
         Text(
           '$count customers reached',
@@ -215,8 +204,18 @@ class PromotionCardTile extends StatelessWidget {
 
   String _fmtDate(DateTime d) {
     const m = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${m[d.month - 1]} ${d.day}';
   }

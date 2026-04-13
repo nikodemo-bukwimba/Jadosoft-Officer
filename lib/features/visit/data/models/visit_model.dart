@@ -1,103 +1,186 @@
+// === FILE: lib/features/visit/data/models/visit_model.dart ===
+// Parses the exact JSON the Nexora PharmaMarketing API returns.
+
 import '../../domain/entities/visit_entity.dart';
+
+class VisitProductModel extends VisitProduct {
+  const VisitProductModel({
+    required super.id,
+    required super.productId,
+    required super.productName,
+    super.action,
+    super.samplesGiven,
+    super.customerFeedback,
+  });
+
+  factory VisitProductModel.fromJson(Map<String, dynamic> j) =>
+      VisitProductModel(
+        id: j['id']?.toString() ?? '',
+        productId: j['product_id']?.toString() ?? '',
+        productName: j['product_name'] as String? ?? '',
+        action: j['action'] as String? ?? 'promoted',
+        samplesGiven: j['samples_given'] as int?,
+        customerFeedback: j['customer_feedback'] as String?,
+      );
+}
+
+class VisitAttachmentModel extends VisitAttachment {
+  const VisitAttachmentModel({
+    required super.id,
+    required super.visitId,
+    required super.type,
+    required super.fileName,
+    required super.fileUrl,
+    super.mimeType,
+    super.fileSizeBytes,
+    super.caption,
+    super.latitude,
+    super.longitude,
+    required super.createdAt,
+  });
+
+  factory VisitAttachmentModel.fromJson(Map<String, dynamic> j) =>
+      VisitAttachmentModel(
+        id: j['id']?.toString() ?? '',
+        visitId: j['visit_id']?.toString() ?? '',
+        type: j['type'] as String? ?? 'photo',
+        fileName: j['file_name'] as String? ?? '',
+        fileUrl: j['file_url'] as String? ?? '',
+        mimeType: j['mime_type'] as String?,
+        fileSizeBytes: j['file_size_bytes'] as int?,
+        caption: j['caption'] as String?,
+        latitude: (j['latitude'] as num?)?.toDouble(),
+        longitude: (j['longitude'] as num?)?.toDouble(),
+        createdAt: j['created_at'] != null
+            ? DateTime.parse(j['created_at'].toString())
+            : DateTime.now(),
+      );
+}
 
 class VisitModel extends VisitEntity {
   const VisitModel({
-    required super.id, required super.customerId, required super.officerId,
-    required super.visitDate, super.businessName, super.ownerPhone,
-    super.contactPersonPhone, super.businessPhone, super.notes,
-    super.gpsLat, super.gpsLng, super.imageUrls, super.documentUrls,
-    super.promotedProductIds, super.discussionSummary,
-    required super.status, required super.createdAt,
-    // Nexora extensions
-    super.visitType, super.objective, super.outcome, super.outcomeStatus,
-    super.durationMinutes, super.customerName, super.officerName,
-    super.flagReason, super.adminComments,
+    required super.id,
+    required super.customerId,
+    required super.officerActorId,
+    super.orgId,
+    required super.checkInAt,
+    super.checkInLatitude,
+    super.checkInLongitude,
+    super.checkInGpsAccuracyMeters,
+    super.checkOutAt,
+    super.checkOutLatitude,
+    super.checkOutLongitude,
+    super.durationMinutes,
+    required super.status,
+    super.visitType,
+    super.objective,
+    super.discussionSummary,
+    super.outcome,
+    super.outcomeStatus,
+    super.followUpNotes,
+    super.followUpDate,
+    super.notes,
+    super.products,
+    super.attachments,
+    super.customerName,
+    super.officerName,
+    super.weeklyPlanItemId,
+    required super.createdAt,
   });
 
-  factory VisitModel.fromJson(Map<String, dynamic> json) {
-    // Parse admin comments
-    final commentsList = <VisitAdminComment>[];
-    final commentsJson = json['admin_comments'] as List<dynamic>?;
-    if (commentsJson != null) {
-      for (final c in commentsJson) {
-        if (c is Map<String, dynamic>) {
-          commentsList.add(VisitAdminComment(
-            id: c['id']?.toString() ?? '',
-            authorName: c['author_name'] as String? ?? 'Admin',
-            comment: c['comment'] as String? ?? '',
-            createdAt: c['created_at'] != null ? DateTime.parse(c['created_at'].toString()) : DateTime.now(),
-          ));
-        }
-      }
-    }
+  factory VisitModel.fromJson(Map<String, dynamic> j) {
+    // Products from check-out
+    final rawProducts = j['products'] as List? ?? [];
+    final products = rawProducts
+        .whereType<Map<String, dynamic>>()
+        .map((p) => VisitProductModel.fromJson(p))
+        .toList();
+
+    // Attachments
+    final rawAttachments = j['attachments'] as List? ?? [];
+    final attachments = rawAttachments
+        .whereType<Map<String, dynamic>>()
+        .map((a) => VisitAttachmentModel.fromJson(a))
+        .toList();
+
+    // Customer name from nested object
+    final customer = j['customer'] as Map<String, dynamic>?;
+    final customerName = customer?['name'] as String?;
 
     return VisitModel(
-      // Original fields
-      id: json['id']?.toString() ?? '',
-      customerId: json['customer_id']?.toString() ?? '',
-      officerId: json['officer_id']?.toString() ?? '',
-      visitDate: json['visit_date'] != null ? DateTime.parse(json['visit_date'].toString()) : DateTime.now(),
-      businessName: json['business_name'] as String?,
-      ownerPhone: json['owner_phone'] as String?,
-      contactPersonPhone: json['contact_person_phone'] as String?,
-      businessPhone: json['business_phone'] as String?,
-      notes: json['notes'] as String?,
-      gpsLat: (json['gps_lat'] as num?)?.toDouble(),
-      gpsLng: (json['gps_lng'] as num?)?.toDouble(),
-      imageUrls: json['image_urls'] != null ? List<String>.from(json['image_urls'] as List) : null,
-      documentUrls: json['document_urls'] != null ? List<String>.from(json['document_urls'] as List) : null,
-      promotedProductIds: json['promoted_product_ids'] != null ? List<String>.from(json['promoted_product_ids'] as List) : null,
-      discussionSummary: json['discussion_summary'] as String?,
-      status: json['status'] as String? ?? 'pending',
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at'].toString()) : DateTime.now(),
-      // Nexora extensions
-      visitType: json['visit_type'] as String?,
-      objective: json['objective'] as String?,
-      outcome: json['outcome'] as String?,
-      outcomeStatus: json['outcome_status'] as String?,
-      durationMinutes: json['duration_minutes'] as int?,
-      customerName: json['customer_name'] as String? ?? json['business_name'] as String?,
-      officerName: json['officer_name'] as String?,
-      flagReason: json['flag_reason'] as String?,
-      adminComments: commentsList,
+      id: j['id']?.toString() ?? '',
+      customerId: j['customer_id']?.toString() ?? '',
+      officerActorId: j['officer_actor_id']?.toString() ?? '',
+      orgId: j['org_id']?.toString() ?? '',
+      checkInAt: j['check_in_at'] != null
+          ? DateTime.parse(j['check_in_at'].toString())
+          : DateTime.now(),
+      checkInLatitude: (j['check_in_latitude'] as num?)?.toDouble(),
+      checkInLongitude: (j['check_in_longitude'] as num?)?.toDouble(),
+      checkInGpsAccuracyMeters: j['check_in_gps_accuracy_meters'] as int?,
+      checkOutAt: j['check_out_at'] != null
+          ? DateTime.parse(j['check_out_at'].toString())
+          : null,
+      checkOutLatitude: (j['check_out_latitude'] as num?)?.toDouble(),
+      checkOutLongitude: (j['check_out_longitude'] as num?)?.toDouble(),
+      durationMinutes: j['duration_minutes'] as int?,
+      status: j['status'] as String? ?? 'in_progress',
+      visitType: j['visit_type'] as String? ?? 'routine',
+      objective: j['objective'] as String?,
+      discussionSummary: j['discussion_summary'] as String?,
+      outcome: j['outcome'] as String?,
+      outcomeStatus: j['outcome_status'] as String?,
+      followUpNotes: j['follow_up_notes'] as String?,
+      followUpDate: j['follow_up_date'] != null
+          ? DateTime.tryParse(j['follow_up_date'].toString())
+          : null,
+      notes: j['notes'] as String?,
+      products: products,
+      attachments: attachments,
+      customerName: customerName,
+      officerName: j['officer_name'] as String?,
+      weeklyPlanItemId: j['weekly_plan_item_id']?.toString(),
+      createdAt: j['created_at'] != null
+          ? DateTime.parse(j['created_at'].toString())
+          : DateTime.now(),
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id, 'customer_id': customerId, 'officer_id': officerId,
-    'visit_date': visitDate.toIso8601String(), 'business_name': businessName,
-    'owner_phone': ownerPhone, 'contact_person_phone': contactPersonPhone,
-    'business_phone': businessPhone, 'notes': notes,
-    'gps_lat': gpsLat, 'gps_lng': gpsLng,
-    'image_urls': imageUrls, 'document_urls': documentUrls,
-    'promoted_product_ids': promotedProductIds,
-    'discussion_summary': discussionSummary,
-    'status': status, 'created_at': createdAt.toIso8601String(),
-    'visit_type': visitType, 'objective': objective,
-    'outcome': outcome, 'outcome_status': outcomeStatus,
-    'duration_minutes': durationMinutes,
-    'customer_name': customerName, 'officer_name': officerName,
-    'flag_reason': flagReason,
-    'admin_comments': adminComments.map((c) => {
-      'id': c.id, 'author_name': c.authorName,
-      'comment': c.comment, 'created_at': c.createdAt.toIso8601String(),
-    }).toList(),
-  };
+  Map<String, dynamic> toCheckInJson() => {
+        'customer_id': customerId,
+        if (visitType.isNotEmpty) 'visit_type': visitType,
+        if (checkInLatitude != null) 'latitude': checkInLatitude,
+        if (checkInLongitude != null) 'longitude': checkInLongitude,
+        if (checkInGpsAccuracyMeters != null)
+          'gps_accuracy': checkInGpsAccuracyMeters,
+        if (objective != null && objective!.isNotEmpty) 'objective': objective,
+        if (weeklyPlanItemId != null)
+          'weekly_plan_item_id': weeklyPlanItemId,
+      };
 
-  factory VisitModel.fromEntity(VisitEntity e) => VisitModel(
-    id: e.id, customerId: e.customerId, officerId: e.officerId,
-    visitDate: e.visitDate, businessName: e.businessName,
-    ownerPhone: e.ownerPhone, contactPersonPhone: e.contactPersonPhone,
-    businessPhone: e.businessPhone, notes: e.notes,
-    gpsLat: e.gpsLat, gpsLng: e.gpsLng,
-    imageUrls: e.imageUrls, documentUrls: e.documentUrls,
-    promotedProductIds: e.promotedProductIds,
-    discussionSummary: e.discussionSummary,
-    status: e.status, createdAt: e.createdAt,
-    visitType: e.visitType, objective: e.objective,
-    outcome: e.outcome, outcomeStatus: e.outcomeStatus,
-    durationMinutes: e.durationMinutes,
-    customerName: e.customerName, officerName: e.officerName,
-    flagReason: e.flagReason, adminComments: e.adminComments,
-  );
+  Map<String, dynamic> toCheckOutJson() => {
+        if (checkOutLatitude != null) 'latitude': checkOutLatitude,
+        if (checkOutLongitude != null) 'longitude': checkOutLongitude,
+        if (discussionSummary != null && discussionSummary!.isNotEmpty)
+          'discussion_summary': discussionSummary,
+        if (outcome != null && outcome!.isNotEmpty) 'outcome': outcome,
+        if (outcomeStatus != null) 'outcome_status': outcomeStatus,
+        if (followUpNotes != null && followUpNotes!.isNotEmpty)
+          'follow_up_notes': followUpNotes,
+        if (followUpDate != null)
+          'follow_up_date':
+              '${followUpDate!.year}-${followUpDate!.month.toString().padLeft(2, '0')}-${followUpDate!.day.toString().padLeft(2, '0')}',
+        if (notes != null && notes!.isNotEmpty) 'notes': notes,
+        if (products.isNotEmpty)
+          'products': products
+              .map((p) => {
+                    'product_id': p.productId,
+                    'product_name': p.productName,
+                    'action': p.action,
+                    if (p.samplesGiven != null) 'samples_given': p.samplesGiven,
+                    if (p.customerFeedback != null)
+                      'customer_feedback': p.customerFeedback,
+                  })
+              .toList(),
+      };
 }

@@ -1,4 +1,4 @@
-// user_entity.dart
+//officer app user_entity.dart
 // ─────────────────────────────────────────────────────────────
 // Pure Dart — zero Flutter or Drift imports.
 // Shape mirrors the Laravel API /auth/me response.

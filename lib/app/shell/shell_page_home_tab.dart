@@ -12,6 +12,7 @@ import '../../core/extensions/string_extensions.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../routes/app_router.dart';
+import '../../features/auth/domain/entities/user_entity.dart';
 
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
@@ -316,7 +317,7 @@ class _FeatureGrid extends StatelessWidget {
 
 class _GreetingHeader extends StatelessWidget {
   final String greeting;
-  final dynamic user;
+  final UserEntity user;
   final ColorScheme scheme;
   final TextTheme textTheme;
 

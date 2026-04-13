@@ -1,7 +1,16 @@
-﻿import 'package:flutter/material.dart';
+﻿// promotion_form_page.dart (officer)
+// ─────────────────────────────────────────────────────────────
+// Products are loaded from the real Nexora Commerce API:
+//   GET /api/v1/commerce/orgs/{orgId}/products?status=active
+// No hardcoded product map. Products resolve on page init.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import '../../data/datasources/promotion_mock_datasource.dart';
+import '../../../../core/context/org_context.dart';
 import '../../domain/entities/promotion_entity.dart';
 import '../../domain/usecases/create_promotion_usecase.dart';
 import '../../domain/usecases/update_promotion_usecase.dart';
@@ -31,17 +40,66 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
   final List<String> _selectedChannels = ['sms', 'whatsapp'];
 
   bool _populated = false;
+  PromotionEntity? _originalEntity;
 
-  // All available products from mock
-  static const Map<String, String> _allProducts = {
-    'prod-001': 'Amoxicillin 500mg Capsules',
-    'prod-002': 'Artemether/Lumefantrine 20/120mg',
-    'prod-003': 'Ibuprofen 400mg Tablets',
-    'prod-004': 'Vitamin C 1000mg Effervescent',
-    'prod-005': 'Multivitamin & Minerals Complex',
-    'prod-006': 'Metronidazole 400mg Tablets',
-    'prod-007': 'Oral Rehydration Salts (ORS)',
-  };
+  // Product catalogue loaded from API
+  Map<String, String> _productMap = {};
+  bool _productsLoading = true;
+  String? _productsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+    if (widget.mode == PromotionFormNode.edit) {
+      final state = context.read<PromotionBloc>().state;
+      if (state is PromotionDetailLoaded) _populate(state.item);
+    }
+  }
+
+  /// Fetches active products from Nexora Commerce Products endpoint.
+  Future<void> _loadProducts() async {
+    setState(() {
+      _productsLoading = true;
+      _productsError = null;
+    });
+    try {
+      final dio = GetIt.instance<Dio>();
+      final orgContext = GetIt.instance<OrgContext>();
+      final orgId = orgContext.requireRootOrgId();
+
+      final res = await dio.get(
+        '/commerce/orgs/$orgId/products',
+        queryParameters: {'per_page': 200, 'status': 'active'},
+      );
+
+      final raw = res.data;
+      final List<dynamic> items = raw is Map
+          ? (raw['data'] ?? raw['products'] ?? []) as List
+          : raw as List;
+
+      final map = <String, String>{};
+      for (final item in items.cast<Map<String, dynamic>>()) {
+        final id = item['id']?.toString() ?? '';
+        final name = item['name'] as String? ?? id;
+        if (id.isNotEmpty) map[id] = name;
+      }
+
+      if (mounted) {
+        setState(() {
+          _productMap = map;
+          _productsLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _productsLoading = false;
+          _productsError = 'Failed to load products. Tap to retry.';
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -53,6 +111,7 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
   void _populate(PromotionEntity item) {
     if (_populated) return;
     _populated = true;
+    _originalEntity = item;
     _titleCtrl.text = item.title;
     _descCtrl.text = item.description ?? '';
     _startDate = item.startDate;
@@ -92,10 +151,7 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
         }
       },
       builder: (context, state) {
-        // Pre-populate for edit mode
-        if (isEdit && state is PromotionDetailLoaded) {
-          _populate(state.item);
-        }
+        if (isEdit && state is PromotionDetailLoaded) _populate(state.item);
 
         return Scaffold(
           appBar: AppBar(
@@ -218,7 +274,8 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
                                     subtitle: 'Vodacom / Airtel / Yas gateway',
                                     icon: Icons.sms_outlined,
                                     color: Colors.orange,
-                                    selected: _selectedChannels.contains('sms'),
+                                    selected:
+                                        _selectedChannels.contains('sms'),
                                     onToggle: (v) => setState(() {
                                       if (v) {
                                         _selectedChannels.add('sms');
@@ -234,9 +291,8 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
                                     subtitle: 'WhatsApp Business API',
                                     icon: Icons.chat_outlined,
                                     color: const Color(0xFF25D366),
-                                    selected: _selectedChannels.contains(
-                                      'whatsapp',
-                                    ),
+                                    selected: _selectedChannels
+                                        .contains('whatsapp'),
                                     onToggle: (v) => setState(() {
                                       if (v) {
                                         _selectedChannels.add('whatsapp');
@@ -266,41 +322,54 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
                               title:
                                   'Products to Promote (${_selectedProducts.length} selected)',
                               icon: Icons.medication_outlined,
-                              child: Column(
-                                children: _allProducts.entries.map((entry) {
-                                  final selected = _selectedProducts.contains(
-                                    entry.key,
-                                  );
-                                  return CheckboxListTile(
-                                    value: selected,
-                                    title: Text(
-                                      entry.value,
-                                      style: theme.textTheme.bodyMedium,
-                                    ),
-                                    subtitle: Text(
-                                      entry.key,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                    controlAffinity:
-                                        ListTileControlAffinity.leading,
-                                    dense: true,
-                                    onChanged: (v) => setState(() {
-                                      if (v == true) {
-                                        _selectedProducts.add(entry.key);
-                                      } else {
-                                        _selectedProducts.remove(entry.key);
-                                      }
-                                    }),
-                                  );
-                                }).toList(),
-                              ),
+                              child: _productsLoading
+                                  ? const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(vertical: 16),
+                                      child: Center(
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child:
+                                                  CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                            SizedBox(width: 10),
+                                            Text(
+                                              'Loading products…',
+                                              style:
+                                                  TextStyle(fontSize: 13),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    )
+                                  : _productsError != null
+                                      ? _ProductsErrorState(
+                                          message: _productsError!,
+                                          onRetry: _loadProducts,
+                                        )
+                                      : _ProductPickerList(
+                                          selectedProducts: _selectedProducts,
+                                          productMap: _productMap,
+                                          onToggle: (id, selected) =>
+                                              setState(() {
+                                            if (selected) {
+                                              _selectedProducts.add(id);
+                                            } else {
+                                              _selectedProducts.remove(id);
+                                            }
+                                          }),
+                                        ),
                             ),
-                            if (_selectedProducts.isEmpty)
+                            if (_selectedProducts.isEmpty &&
+                                !_productsLoading &&
+                                _productsError == null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
@@ -336,9 +405,8 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
   }
 
   void _submit() {
-    // Validate manually for non-form fields
     if (_selectedProducts.isEmpty || _selectedChannels.isEmpty) {
-      setState(() {}); // trigger rebuild to show error messages
+      setState(() {});
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -347,21 +415,26 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
     final isEdit = widget.mode == PromotionFormNode.edit;
 
     if (isEdit) {
-      // Need the current entity from state
-      final state = bloc.state;
-      if (state is PromotionDetailLoaded) {
-        final updated = state.item.copyWith(
-          title: _titleCtrl.text.trim(),
-          description: _descCtrl.text.trim().isEmpty
-              ? null
-              : _descCtrl.text.trim(),
-          productIds: List<String>.from(_selectedProducts),
-          startDate: _startDate,
-          endDate: _endDate,
-          channels: List<String>.from(_selectedChannels),
+      if (_originalEntity == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save. Please go back and try again.'),
+            backgroundColor: Colors.red,
+          ),
         );
-        bloc.add(PromotionUpdateRequested(updated));
+        return;
       }
+      final updated = _originalEntity!.copyWith(
+        title: _titleCtrl.text.trim(),
+        description: _descCtrl.text.trim().isEmpty
+            ? null
+            : _descCtrl.text.trim(),
+        productIds: List<String>.from(_selectedProducts),
+        startDate: _startDate,
+        endDate: _endDate,
+        channels: List<String>.from(_selectedChannels),
+      );
+      bloc.add(PromotionUpdateRequested(updated));
     } else {
       bloc.add(
         PromotionCreateRequested(
@@ -378,6 +451,91 @@ class _PromotionFormPageState extends State<PromotionFormPage> {
         ),
       );
     }
+  }
+}
+
+// ─── Product Picker List ───────────────────────────────────────────────────
+
+class _ProductPickerList extends StatelessWidget {
+  final List<String> selectedProducts;
+  final Map<String, String> productMap;
+  final void Function(String id, bool selected) onToggle;
+
+  const _ProductPickerList({
+    required this.selectedProducts,
+    required this.productMap,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (productMap.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: Text(
+            'No active products available.',
+            style: TextStyle(fontSize: 13),
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: productMap.entries.map((entry) {
+        final selected = selectedProducts.contains(entry.key);
+        return CheckboxListTile(
+          value: selected,
+          title: Text(
+            entry.value,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          subtitle: Text(
+            entry.key,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
+          onChanged: (v) => onToggle(entry.key, v == true),
+        );
+      }).toList(),
+    );
+  }
+}
+
+// ─── Products error / retry ────────────────────────────────────────────────
+
+class _ProductsErrorState extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ProductsErrorState({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_outlined,
+            size: 18,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
   }
 }
 
@@ -398,22 +556,10 @@ class _DateField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
-
     return InkWell(
       onTap: () async {
         final picked = await showDatePicker(
@@ -433,7 +579,7 @@ class _DateField extends StatelessWidget {
         ),
         child: Text(
           '${months[value.month - 1]} ${value.day}, ${value.year}',
-          style: theme.textTheme.bodyMedium,
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
       ),
     );
@@ -522,13 +668,15 @@ class _SectionCard extends StatelessWidget {
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: color.withOpacity(0.06),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(12),
               ),
-              border: Border(bottom: BorderSide(color: color.withOpacity(0.2))),
+              border:
+                  Border(bottom: BorderSide(color: color.withOpacity(0.2))),
             ),
             child: Row(
               children: [

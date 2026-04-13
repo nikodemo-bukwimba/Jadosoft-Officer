@@ -1,0 +1,2519 @@
+﻿// ================================================================
+// features_order_source.txt
+// Generated : 2026-04-12 01:12:44
+// Files     : 28
+// Usage     : Upload to Claude Project documents as reference.
+// ================================================================
+
+// === FILE: lib/features/order/data/datasources/order_remote_datasource.dart ===
+// order_remote_datasource.dart — Officer App
+// ─────────────────────────────────────────────────────────────
+// Officers place orders on behalf of customers (pharmacies) and
+// view all orders under their org (Barick / branch).
+//
+// Endpoints:
+//   GET  /commerce/orgs/{orgId}/orders          → seller list
+//   GET  /commerce/orders/{id}                  → single order
+//   POST /commerce/orgs/{orgId}/orders/admin    → create on behalf of customer
+//   POST /commerce/orders/{id}/confirm          → confirm order
+//   POST /commerce/orders/{id}/cancel           → cancel order
+// ─────────────────────────────────────────────────────────────
+
+import 'package:dio/dio.dart';
+import '../../../../core/context/org_context.dart';
+import '../../../../core/error/exceptions.dart';
+import '../models/order_model.dart';
+
+abstract class OrderRemoteDataSource {
+  Future<List<OrderModel>> getAll();
+  Future<OrderModel> getById(String id);
+  Future<OrderModel> create(Map<String, dynamic> data);
+  Future<OrderModel> update(String id, Map<String, dynamic> data);
+  Future<void> delete(String id);
+  Future<OrderModel> confirm(String id);
+  Future<OrderModel> cancel(String id);
+}
+
+class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
+  final Dio _dio;
+  final OrgContext _orgContext;
+
+  OrderRemoteDataSourceImpl({required Dio dio, required OrgContext orgContext})
+    : _dio = dio,
+      _orgContext = orgContext;
+
+  // Seller-scoped list — org is the seller (Barick / branch)
+  String get _sellerBase =>
+      '/commerce/orgs/${_orgContext.effectiveOrgId}/orders';
+
+  // ── List ────────────────────────────────────────────────────
+
+  @override
+  Future<List<OrderModel>> getAll() async {
+    try {
+      final response = await _dio.get(
+        _sellerBase,
+        queryParameters: {'per_page': 100},
+      );
+      final raw = response.data;
+      final List<dynamic> list = raw is Map
+          ? (raw['data'] ?? raw['orders'] ?? []) as List
+          : raw as List;
+      return list
+          .map((e) => OrderModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  // ── Single ──────────────────────────────────────────────────
+
+  @override
+  Future<OrderModel> getById(String id) async {
+    try {
+      final response = await _dio.get('/commerce/orders/$id');
+      final body = response.data;
+      final json = body is Map<String, dynamic> && body.containsKey('order')
+          ? body['order'] as Map<String, dynamic>
+          : body is Map<String, dynamic> && body.containsKey('data')
+          ? body['data'] as Map<String, dynamic>
+          : body as Map<String, dynamic>;
+      return OrderModel.fromJson(json);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  // ── Create (admin endpoint — on behalf of customer) ─────────
+
+  @override
+  Future<OrderModel> create(Map<String, dynamic> data) async {
+    try {
+      final orgId = _orgContext.effectiveOrgId;
+      final items = (data['items'] as List<dynamic>)
+          .map(
+            (item) => {
+              'variant_id': item['variantId']?.toString(),
+              'quantity': item['qty'],
+            },
+          )
+          .toList();
+
+      final response = await _dio.post(
+        '/commerce/orgs/$orgId/orders/admin',
+        data: {
+          'buyer_id': data['customer_id'] ?? data['customerId'],
+          'items': items,
+          if (data['payment_ref'] != null) 'payment_ref': data['payment_ref'],
+          'currency': 'TZS',
+        },
+      );
+      final body = response.data;
+      final json = body is Map<String, dynamic>
+          ? (body['order'] ?? body['data'] ?? body)
+          : body;
+      return OrderModel.fromJson(json as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  // ── Update (no-op — transitions go through confirm/cancel) ──
+
+  @override
+  Future<OrderModel> update(String id, Map<String, dynamic> data) async {
+    // Orders in Nexora are updated via status transitions only.
+    return getById(id);
+  }
+
+  // ── Delete (soft cancel) ────────────────────────────────────
+
+  @override
+  Future<void> delete(String id) async {
+    try {
+      await _dio.post('/commerce/orders/$id/cancel');
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return;
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  // ── Confirm ─────────────────────────────────────────────────
+
+  @override
+  Future<OrderModel> confirm(String id) async {
+    try {
+      final response = await _dio.post('/commerce/orders/$id/confirm');
+      final body = response.data;
+      final json = body is Map<String, dynamic>
+          ? (body['order'] ?? body['data'] ?? body)
+          : body;
+      return OrderModel.fromJson(json as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  // ── Cancel ──────────────────────────────────────────────────
+
+  @override
+  Future<OrderModel> cancel(String id) async {
+    try {
+      final response = await _dio.post('/commerce/orders/$id/cancel');
+      final body = response.data;
+      final json = body is Map<String, dynamic>
+          ? (body['order'] ?? body['data'] ?? body)
+          : body;
+      return OrderModel.fromJson(json as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  String _msg(DioException e) {
+    final data = e.response?.data;
+    if (data is Map<String, dynamic>) {
+      if (data['message'] is String) return data['message'] as String;
+      if (data['errors'] is Map) {
+        final errors = data['errors'] as Map<String, dynamic>;
+        final first = errors.values.first;
+        if (first is List && first.isNotEmpty) return first.first.toString();
+      }
+    }
+    return 'An error occurred. Please try again.';
+  }
+}
+
+
+// === FILE: lib/features/order/data/models/order_model.dart ===
+// order_model.dart — Officer App
+import '../../domain/entities/order_entity.dart';
+
+class OrderItemModel extends OrderItemEntity {
+  const OrderItemModel({
+    required super.id,
+    required super.productId,
+    required super.productName,
+    required super.variantId,
+    required super.variantName,
+    required super.quantity,
+    required super.unitPrice,
+    required super.subtotal,
+  });
+
+  factory OrderItemModel.fromJson(Map<String, dynamic> json) {
+    return OrderItemModel(
+      id: json['id']?.toString() ?? '',
+      productId: json['product_id']?.toString() ?? '',
+      productName: json['product_name'] as String? ?? '',
+      variantId: json['variant_id']?.toString() ?? '',
+      variantName: json['variant_name'] as String? ?? 'Default',
+      quantity: (json['quantity'] as num? ?? 0).toInt(),
+      unitPrice: double.tryParse(json['unit_price']?.toString() ?? '0') ?? 0,
+      subtotal: double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'product_id': productId,
+    'product_name': productName,
+    'variant_id': variantId,
+    'variant_name': variantName,
+    'quantity': quantity,
+    'unit_price': unitPrice.toString(),
+    'subtotal': subtotal.toString(),
+  };
+}
+
+class OrderModel extends OrderEntity {
+  const OrderModel({
+    required super.id,
+    super.orderNumber,
+    super.buyerActorId,
+    super.sellerActorId,
+    super.orgId,
+    super.customerId,
+    required super.items,
+    super.subtotal,
+    super.shippingAmount,
+    required super.total,
+    super.currency,
+    required super.status,
+    super.notes,
+    super.paymentRef,
+    required super.createdAt,
+    super.confirmedAt,
+    super.cancelledAt,
+  });
+
+  factory OrderModel.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'] as List<dynamic>? ?? [];
+    final items = rawItems
+        .map((e) => OrderItemModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+    // customerId may come as buyer_org_id or metadata customer_id
+    final customerId =
+        (json['buyer_org_id'] ??
+                json['customer_id'] ??
+                json['metadata']?['customer_id'] ??
+                '')
+            .toString();
+
+    return OrderModel(
+      id: json['id']?.toString() ?? '',
+      orderNumber: json['order_number'] as String? ?? '',
+      buyerActorId: json['buyer_actor_id']?.toString() ?? '',
+      sellerActorId: json['seller_actor_id']?.toString() ?? '',
+      orgId: json['org_id']?.toString() ?? '',
+      customerId: customerId,
+      items: items,
+      subtotal: double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0,
+      shippingAmount:
+          double.tryParse(json['shipping_amount']?.toString() ?? '0') ?? 0,
+      total: double.tryParse(json['total']?.toString() ?? '0') ?? 0,
+      currency: json['currency'] as String? ?? 'TZS',
+      status: json['status'] as String? ?? 'draft',
+      notes: json['notes'] as String?,
+      paymentRef: json['payment_ref'] as String?,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      confirmedAt: json['confirmed_at'] != null
+          ? DateTime.tryParse(json['confirmed_at'].toString())
+          : null,
+      cancelledAt: json['cancelled_at'] != null
+          ? DateTime.tryParse(json['cancelled_at'].toString())
+          : null,
+    );
+  }
+}
+
+
+// === FILE: lib/features/order/data/repositories/order_repository_impl.dart ===
+// order_repository_impl.dart — Officer App
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../domain/entities/order_entity.dart';
+import '../../domain/repositories/order_repository.dart';
+import '../datasources/order_remote_datasource.dart';
+import '../models/order_model.dart';
+
+class OrderRepositoryImpl implements OrderRepository {
+  final OrderRemoteDataSource _remote;
+
+  OrderRepositoryImpl({required OrderRemoteDataSource remoteDataSource})
+      : _remote = remoteDataSource;
+
+  @override
+  Future<Either<Failure, List<OrderEntity>>> getAll() async {
+    try {
+      final result = await _remote.getAll();
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, OrderEntity>> getById(String id) async {
+    try {
+      final result = await _remote.getById(id);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, OrderEntity>> create(OrderEntity entity) async {
+    try {
+      // Build data map from entity — datasource handles Nexora shape
+      final data = <String, dynamic>{
+        'customer_id': entity.customerId,
+        'items': entity.items,
+        if (entity.paymentRef != null) 'payment_ref': entity.paymentRef,
+      };
+      final result = await _remote.create(data);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, OrderEntity>> update(OrderEntity entity) async {
+    try {
+      final result = await _remote.update(entity.id, {});
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> delete(String id) async {
+    try {
+      await _remote.delete(id);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, OrderEntity>> confirm(String id) async {
+    try {
+      final result = await _remote.confirm(id);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, OrderEntity>> cancel(String id) async {
+    try {
+      final result = await _remote.cancel(id);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+}
+
+// === FILE: lib/features/order/data/repositories/product_detail_page.dart ===
+
+
+// === FILE: lib/features/order/domain/entities/order_entity.dart ===
+// order_entity.dart — Officer App
+// ─────────────────────────────────────────────────────────────
+// Matches Nexora Commerce API order structure.
+// Orders are created via POST /commerce/orgs/{orgId}/orders/admin
+// on behalf of a customer (buyer pharmacy).
+// ─────────────────────────────────────────────────────────────
+
+import 'package:equatable/equatable.dart';
+
+class OrderItemEntity extends Equatable {
+  final String id;
+  final String productId;
+  final String productName;
+  final String variantId;
+  final String variantName;
+  final int quantity;
+  final double unitPrice;
+  final double subtotal;
+
+  const OrderItemEntity({
+    required this.id,
+    required this.productId,
+    required this.productName,
+    required this.variantId,
+    required this.variantName,
+    required this.quantity,
+    required this.unitPrice,
+    required this.subtotal,
+  });
+
+  @override
+  List<Object?> get props => [id, productId, variantId, quantity];
+}
+
+class OrderEntity extends Equatable {
+  final String id;
+  final String orderNumber;
+
+  // Nexora actor IDs
+  final String buyerActorId;
+  final String sellerActorId;
+  final String orgId;
+
+  // For admin-style creation: customerId = the pharmacy customer's entity id
+  final String customerId;
+
+  final List<OrderItemEntity> items;
+  final double subtotal;
+  final double shippingAmount;
+  final double total;
+  final String currency;
+  final String status;
+  final String? notes;
+  final String? paymentRef;
+  final DateTime createdAt;
+  final DateTime? confirmedAt;
+  final DateTime? cancelledAt;
+
+  const OrderEntity({
+    required this.id,
+    this.orderNumber = '',
+    this.buyerActorId = '',
+    this.sellerActorId = '',
+    this.orgId = '',
+    this.customerId = '',
+    required this.items,
+    this.subtotal = 0,
+    this.shippingAmount = 0,
+    required this.total,
+    this.currency = 'TZS',
+    required this.status,
+    this.notes,
+    this.paymentRef,
+    required this.createdAt,
+    this.confirmedAt,
+    this.cancelledAt,
+  });
+
+  OrderEntity copyWith({
+    String? id,
+    String? orderNumber,
+    String? buyerActorId,
+    String? sellerActorId,
+    String? orgId,
+    String? customerId,
+    List<OrderItemEntity>? items,
+    double? subtotal,
+    double? shippingAmount,
+    double? total,
+    String? currency,
+    String? status,
+    String? notes,
+    String? paymentRef,
+    DateTime? createdAt,
+    DateTime? confirmedAt,
+    DateTime? cancelledAt,
+  }) {
+    return OrderEntity(
+      id: id ?? this.id,
+      orderNumber: orderNumber ?? this.orderNumber,
+      buyerActorId: buyerActorId ?? this.buyerActorId,
+      sellerActorId: sellerActorId ?? this.sellerActorId,
+      orgId: orgId ?? this.orgId,
+      customerId: customerId ?? this.customerId,
+      items: items ?? this.items,
+      subtotal: subtotal ?? this.subtotal,
+      shippingAmount: shippingAmount ?? this.shippingAmount,
+      total: total ?? this.total,
+      currency: currency ?? this.currency,
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      paymentRef: paymentRef ?? this.paymentRef,
+      createdAt: createdAt ?? this.createdAt,
+      confirmedAt: confirmedAt ?? this.confirmedAt,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, orderNumber, status, customerId];
+}
+
+// === FILE: lib/features/order/domain/events/order_domain_events.dart ===
+import '../entities/order_entity.dart';
+
+/// Base class for all Order domain events.
+abstract class OrderDomainEvent {
+  final String entityId;
+  final Map<String, dynamic>? payload;
+  final DateTime occurredAt;
+
+  OrderDomainEvent({
+    required this.entityId,
+    this.payload,
+    DateTime? occurredAt,
+  }) : occurredAt = occurredAt ?? DateTime.now();
+
+  String get name;
+
+  Map<String, dynamic> toMap() => {
+    'event':      name,
+    'entityId':   entityId,
+    'occurredAt': occurredAt.toIso8601String(),
+    if (payload != null) 'payload': payload,
+  };
+}
+
+class OrderCreatedEvent extends OrderDomainEvent {
+  OrderCreatedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'order.created';
+}
+
+class OrderUpdatedEvent extends OrderDomainEvent {
+  OrderUpdatedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'order.updated';
+}
+
+class OrderStatusChangedEvent extends OrderDomainEvent {
+  final String fromStatus;
+  final String toStatus;
+
+  OrderStatusChangedEvent({
+    required super.entityId,
+    required this.fromStatus,
+    required this.toStatus,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'order.status_changed';
+
+  @override
+  Map<String, dynamic> toMap() => {
+    ...super.toMap(),
+    'fromStatus': fromStatus,
+    'toStatus':   toStatus,
+  };
+}
+
+class OrderDeletedEvent extends OrderDomainEvent {
+  OrderDeletedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'order.deleted';
+}
+
+class OrderVerifypaymentEvent extends OrderDomainEvent {
+  OrderVerifypaymentEvent({
+    required super.entityId,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'verifyPayment';
+}
+
+class OrderNotifycustomershippedEvent extends OrderDomainEvent {
+  OrderNotifycustomershippedEvent({
+    required super.entityId,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'notifyCustomerShipped';
+}
+
+class OrderNotifycustomerdeliveredEvent extends OrderDomainEvent {
+  OrderNotifycustomerdeliveredEvent({
+    required super.entityId,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'notifyCustomerDelivered';
+}
+
+
+// === FILE: lib/features/order/domain/guards/order_transition_guard.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../value_objects/order_status.dart';
+
+class OrderTransitionGuard {
+  /// Validates that the transition from [current] to [target] is allowed.
+  /// Returns Right(target) if valid, Left(Failure) if not.
+  Either<Failure, OrderStatus> validate({
+    required OrderStatus current,
+    required OrderStatus target,
+  }) {
+    if (!current.canTransitionTo(target)) {
+      return Left(ValidationFailure(
+        'Cannot transition from ${current.displayName} to ${target.displayName}',
+      ));
+    }
+
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Add business rule checks here, e.g.:
+    //   if (target == OrderStatus.approved && !hasManagerRole) {
+    //     return Left(ValidationFailure('Manager approval required'));
+    //   }
+    // -- END CUSTOMIZATION ZONE --
+
+    return Right(target);
+  }
+}
+
+
+// === FILE: lib/features/order/domain/repositories/order_repository.dart ===
+// order_repository.dart — Officer App
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/order_entity.dart';
+
+abstract class OrderRepository {
+  Future<Either<Failure, List<OrderEntity>>> getAll();
+  Future<Either<Failure, OrderEntity>> getById(String id);
+  Future<Either<Failure, OrderEntity>> create(OrderEntity entity);
+  Future<Either<Failure, OrderEntity>> update(OrderEntity entity);
+  Future<Either<Failure, void>> delete(String id);
+  Future<Either<Failure, OrderEntity>> confirm(String id);
+  Future<Either<Failure, OrderEntity>> cancel(String id);
+}
+
+// === FILE: lib/features/order/domain/repositories/order_repository_impl.dart ===
+
+
+// === FILE: lib/features/order/domain/services/order_domain_service.dart ===
+// order_domain_service.dart — Officer App
+// ─────────────────────────────────────────────────────────────
+// Officers can confirm draft orders and cancel draft orders.
+// Shipping and delivery are admin actions.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/order_entity.dart';
+import '../repositories/order_repository.dart';
+import '../value_objects/order_status.dart';
+
+class OrderDomainService {
+  final OrderRepository repository;
+
+  OrderDomainService({required this.repository, guard});
+
+  Future<Either<Failure, OrderEntity>> confirmOrder(String id) async {
+    final loadResult = await repository.getById(id);
+    if (loadResult.isLeft()) return loadResult;
+
+    final entity = loadResult.getOrElse(() => throw StateError('unreachable'));
+    final status = OrderStatusX.fromString(entity.status);
+
+    if (status != OrderStatus.draft) {
+      return const Left(
+        ValidationFailure('Only draft orders can be confirmed'),
+      );
+    }
+
+    return repository.confirm(id);
+  }
+
+  Future<Either<Failure, OrderEntity>> cancelOrder(String id) async {
+    final loadResult = await repository.getById(id);
+    if (loadResult.isLeft()) return loadResult;
+
+    final entity = loadResult.getOrElse(() => throw StateError('unreachable'));
+    final status = OrderStatusX.fromString(entity.status);
+
+    if (status != OrderStatus.draft && status != OrderStatus.confirmed) {
+      return const Left(
+        ValidationFailure('Only draft or confirmed orders can be cancelled'),
+      );
+    }
+
+    return repository.cancel(id);
+  }
+}
+
+
+// === FILE: lib/features/order/domain/usecases/create_order_usecase.dart ===
+// create_order_usecase.dart — Officer App
+// ─────────────────────────────────────────────────────────────
+// Officer creates an order on behalf of a customer pharmacy via
+// the Nexora admin endpoint: POST /commerce/orgs/{orgId}/orders/admin
+// ─────────────────────────────────────────────────────────────
+
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/order_entity.dart';
+import '../repositories/order_repository.dart';
+import '../../../product/domain/usecases/deduct_product_quantity_usecase.dart';
+
+class CreateOrderParams {
+  final String customerId;
+  final List<Map<String, dynamic>> items;
+  final double total;
+  final String? paymentRef;
+
+  const CreateOrderParams({
+    required this.customerId,
+    required this.items,
+    required this.total,
+    this.paymentRef,
+  });
+}
+
+class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
+  final OrderRepository repository;
+  final DeductProductQuantityUseCase deductQuantity;
+
+  CreateOrderUseCase({required this.repository, required this.deductQuantity});
+
+  @override
+  Future<Either<Failure, OrderEntity>> call(CreateOrderParams p) async {
+    if (p.customerId.trim().isEmpty) {
+      return const Left(ValidationFailure('Customer is required'));
+    }
+    if (p.items.isEmpty) {
+      return const Left(ValidationFailure('Add at least one product'));
+    }
+    if (p.total < 0.01) {
+      return const Left(ValidationFailure('Total must be positive'));
+    }
+
+    final result = await repository.create(
+      OrderEntity(
+        id: '',
+        customerId: p.customerId.trim(),
+        items: const [], // items sent via data map in datasource
+        total: p.total,
+        paymentRef: p.paymentRef?.trim(),
+        status: '',
+        createdAt: DateTime.now(),
+      ),
+    );
+
+    // Deduct inventory after successful order
+    result.fold((_) => null, (_) async {
+      for (final item in p.items) {
+        final productId = item['productId']?.toString();
+        final qty = (item['qty'] as num?)?.toInt();
+        if (productId != null && qty != null && qty > 0) {
+          await deductQuantity(
+            DeductProductQuantityParams(productId: productId, quantity: qty),
+          );
+        }
+      }
+    });
+
+    return result;
+  }
+}
+
+
+// === FILE: lib/features/order/domain/usecases/delete_order_usecase.dart ===
+// delete_order_usecase.dart — Officer App
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../repositories/order_repository.dart';
+
+class DeleteOrderParams {
+  final String id;
+  const DeleteOrderParams({required this.id});
+}
+
+class DeleteOrderUseCase implements UseCase<void, DeleteOrderParams> {
+  final OrderRepository repository;
+  DeleteOrderUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, void>> call(DeleteOrderParams p) =>
+      repository.delete(p.id);
+}
+
+// === FILE: lib/features/order/domain/usecases/get_all_order_usecase.dart ===
+// get_all_order_usecase.dart — Officer App
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/order_entity.dart';
+import '../repositories/order_repository.dart';
+
+class GetAllOrderUseCase implements UseCase<List<OrderEntity>, NoParams> {
+  final OrderRepository repository;
+  GetAllOrderUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, List<OrderEntity>>> call(NoParams _) =>
+      repository.getAll();
+}
+
+// === FILE: lib/features/order/domain/usecases/get_order_usecase.dart ===
+// get_order_usecase.dart — Officer App
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/order_entity.dart';
+import '../repositories/order_repository.dart';
+
+class GetOrderParams {
+  final String id;
+  const GetOrderParams({required this.id});
+}
+
+class GetOrderUseCase implements UseCase<OrderEntity, GetOrderParams> {
+  final OrderRepository repository;
+  GetOrderUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, OrderEntity>> call(GetOrderParams p) =>
+      repository.getById(p.id);
+}
+
+// === FILE: lib/features/order/domain/usecases/mark_order_paid_usecase.dart ===
+// mark_order_paid_usecase.dart — Officer App
+// Officers do not mark orders as paid (that is an admin action).
+// This stub exists for injection_container compatibility only.
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/order_entity.dart';
+import '../repositories/order_repository.dart';
+
+class MarkOrderPaidParams {
+  final String orderId;
+  final String actorId;
+  final String? paymentRef;
+  const MarkOrderPaidParams({
+    required this.orderId,
+    required this.actorId,
+    this.paymentRef,
+  });
+}
+
+class MarkOrderPaidUseCase
+    implements UseCase<OrderEntity, MarkOrderPaidParams> {
+  final OrderRepository repository;
+  MarkOrderPaidUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, OrderEntity>> call(MarkOrderPaidParams p) async {
+    // Officers cannot mark orders paid — return current state
+    return repository.getById(p.orderId);
+  }
+}
+
+// === FILE: lib/features/order/domain/usecases/update_order_usecase.dart ===
+// update_order_usecase.dart — Officer App
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/order_entity.dart';
+import '../repositories/order_repository.dart';
+
+class UpdateOrderParams {
+  final OrderEntity entity;
+  const UpdateOrderParams({required this.entity});
+}
+
+class UpdateOrderUseCase implements UseCase<OrderEntity, UpdateOrderParams> {
+  final OrderRepository repository;
+  UpdateOrderUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, OrderEntity>> call(UpdateOrderParams p) =>
+      repository.update(p.entity);
+}
+
+// === FILE: lib/features/order/domain/value_objects/order_status.dart ===
+import 'package:flutter/material.dart';
+
+enum OrderStatus {
+  draft,
+  confirmed,
+  shipped,
+  delivered,
+  cancelled,
+}
+
+extension OrderStatusX on OrderStatus {
+  static const Map<OrderStatus, Set<OrderStatus>> _transitions = {
+    OrderStatus.draft:     {OrderStatus.confirmed, OrderStatus.cancelled},
+    OrderStatus.confirmed: {OrderStatus.shipped, OrderStatus.cancelled},
+    OrderStatus.shipped:   {OrderStatus.delivered},
+    OrderStatus.delivered: {},
+    OrderStatus.cancelled: {},
+  };
+
+  static const OrderStatus initial = OrderStatus.draft;
+
+  bool canTransitionTo(OrderStatus target) =>
+      _transitions[this]?.contains(target) ?? false;
+
+  String get displayName => switch (this) {
+    OrderStatus.draft     => 'Draft',
+    OrderStatus.confirmed => 'Confirmed',
+    OrderStatus.shipped   => 'Shipped',
+    OrderStatus.delivered => 'Delivered',
+    OrderStatus.cancelled => 'Cancelled',
+  };
+
+  Color get color => switch (this) {
+    OrderStatus.draft     => Colors.grey,
+    OrderStatus.confirmed => Colors.blue,
+    OrderStatus.shipped   => Colors.orange,
+    OrderStatus.delivered => Colors.green,
+    OrderStatus.cancelled => Colors.red,
+  };
+
+  static OrderStatus fromString(String? value) =>
+      OrderStatus.values.firstWhere(
+        (e) => e.name == value,
+        orElse: () => OrderStatus.draft,
+      );
+}
+
+// === FILE: lib/features/order/domain/workflow/order_workflow_executor.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/order_entity.dart';
+import '../events/order_domain_events.dart';
+
+class OrderWorkflowExecutor {
+  final List<OrderDomainEvent> _emittedEvents = [];
+
+  List<OrderDomainEvent> get emittedEvents => List.unmodifiable(_emittedEvents);
+
+  void clearEvents() => _emittedEvents.clear();
+
+  /// Executes the full workflow for the given entity.
+  /// Steps run in order; on failure, completed steps are rolled back.
+  Future<Either<Failure, OrderEntity>> execute(OrderEntity entity) async {
+    _emittedEvents.clear();
+    final completedSteps = <String>[];
+    var current = entity;
+    Either<Failure, OrderEntity> result;
+
+    // Step: Verify Payment via Mobile Money
+    result = await _verifyPayment(current);
+    if (result.isLeft()) {
+      await _rollback(entity, completedSteps);
+      return result;
+    }
+    current = result.getOrElse(() => current);
+    completedSteps.add('verifyPayment');
+    // Step: Notify Customer â€” Order Shipped
+    result = await _notifyCustomerShipped(current);
+    if (result.isLeft()) {
+      await _rollback(entity, completedSteps);
+      return result;
+    }
+    current = result.getOrElse(() => current);
+    completedSteps.add('notifyCustomerShipped');
+    // Step: Notify Customer â€” Order Delivered
+    result = await _notifyCustomerDelivered(current);
+    if (result.isLeft()) {
+      await _rollback(entity, completedSteps);
+      return result;
+    }
+    current = result.getOrElse(() => current);
+    completedSteps.add('notifyCustomerDelivered');
+
+    return Right(current);
+  }
+
+  /// Step: Verify Payment via Mobile Money
+  Future<Either<Failure, OrderEntity>> _verifyPayment(OrderEntity entity) async {
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Implement: Verify Payment via Mobile Money
+    // Return Right(entity) on success, Left(Failure) on failure.
+    // -- END CUSTOMIZATION ZONE --
+    return Right(entity);
+  }
+  /// Step: Notify Customer â€” Order Shipped
+  Future<Either<Failure, OrderEntity>> _notifyCustomerShipped(OrderEntity entity) async {
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Implement: Notify Customer â€” Order Shipped
+    // Return Right(entity) on success, Left(Failure) on failure.
+    // -- END CUSTOMIZATION ZONE --
+    return Right(entity);
+  }
+  /// Step: Notify Customer â€” Order Delivered
+  Future<Either<Failure, OrderEntity>> _notifyCustomerDelivered(OrderEntity entity) async {
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Implement: Notify Customer â€” Order Delivered
+    // Return Right(entity) on success, Left(Failure) on failure.
+    // -- END CUSTOMIZATION ZONE --
+    return Right(entity);
+  }
+
+  Future<void> _rollback(OrderEntity entity, List<String> completedSteps) async {
+    for (final step in completedSteps.reversed) {
+      switch (step) {
+      case 'verifyPayment': break; // TODO: rollback Verify Payment via Mobile Money
+      case 'notifyCustomerShipped': break; // TODO: rollback Notify Customer â€” Order Shipped
+      case 'notifyCustomerDelivered': break; // TODO: rollback Notify Customer â€” Order Delivered
+      }
+    }
+  }
+
+  void _emit(OrderDomainEvent event) => _emittedEvents.add(event);
+}
+
+
+// === FILE: lib/features/order/presentation/bloc/order_bloc.dart ===
+// order_bloc.dart — Jado Lite Customer App
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../../domain/services/order_domain_service.dart';
+import '../../domain/usecases/create_order_usecase.dart';
+import '../../domain/usecases/get_order_usecase.dart';
+import '../../domain/usecases/get_all_order_usecase.dart';
+import '../../domain/repositories/order_repository.dart';
+import 'order_event.dart';
+import 'order_state.dart';
+
+class OrderBloc extends Bloc<OrderEvent, OrderState> {
+  final GetAllOrderUseCase getAllUseCase;
+  final GetOrderUseCase getUseCase;
+  final CreateOrderUseCase createUseCase;
+  final OrderDomainService domainService;
+  final OrderRepository repository;
+
+  OrderBloc({
+    required this.getAllUseCase,
+    required this.getUseCase,
+    required this.createUseCase,
+    required this.domainService,
+    required this.repository,
+  }) : super(OrderInitial()) {
+    on<OrderLoadAllRequested>(_onLoadAll);
+    on<OrderLoadOneRequested>(_onLoadOne);
+    on<OrderCreateRequested>(_onCreate);
+    on<OrderCreateMultipleRequested>(_onCreateMultiple);
+    on<OrderFormReset>((_, emit) => emit(OrderInitial()));
+    on<OrderDeliverRequested>(_onDeliver);
+    on<OrderCancelRequested>(_onCancel);
+  }
+
+  Future<void> _onLoadAll(
+      OrderLoadAllRequested event, Emitter<OrderState> emit) async {
+    emit(OrderLoading());
+    final result = await getAllUseCase(
+      GetAllOrderParams(actorId: event.actorId),
+    );
+    result.fold(
+      (f) => emit(OrderFailure(f.message)),
+      (items) => items.isEmpty
+          ? emit(OrderEmpty())
+          : emit(OrderListLoaded(items)),
+    );
+  }
+
+  Future<void> _onLoadOne(
+      OrderLoadOneRequested event, Emitter<OrderState> emit) async {
+    emit(OrderLoading());
+    final result = await getUseCase(GetOrderParams(id: event.id));
+    result.fold(
+      (f) => emit(OrderFailure(f.message)),
+      (item) => emit(OrderDetailLoaded(item)),
+    );
+  }
+
+  Future<void> _onCreate(
+      OrderCreateRequested event, Emitter<OrderState> emit) async {
+    emit(OrderLoading());
+    final result = await createUseCase(event.params);
+    result.fold(
+      (f) => emit(OrderFailure(f.message)),
+      (orders) => emit(OrderOperationSuccess(
+        'Order placed successfully!',
+        updatedItem: orders.isNotEmpty ? orders.first : null,
+      )),
+    );
+  }
+
+  /// Multi-item checkout: add each item to basket then checkout once.
+  Future<void> _onCreateMultiple(
+      OrderCreateMultipleRequested event, Emitter<OrderState> emit) async {
+    emit(OrderLoading());
+    try {
+      // Step 1: Add all items to basket
+      for (final item in event.items) {
+        await repository.addItemToBasket(
+          variantId: item.variantId,
+          quantity: item.quantity,
+        );
+      }
+      // Step 2: Checkout once
+      final result = await repository.checkout(notes: event.notes);
+      result.fold(
+        (f) => emit(OrderFailure(f.message)),
+        (orders) => emit(OrderOperationSuccess(
+          'Order placed successfully!',
+          updatedItem: orders.isNotEmpty ? orders.first : null,
+        )),
+      );
+    } catch (e) {
+      emit(OrderFailure(e.toString()));
+    }
+  }
+
+  Future<void> _onDeliver(
+      OrderDeliverRequested event, Emitter<OrderState> emit) async {
+    emit(OrderLoading());
+    final result = await getUseCase(GetOrderParams(id: event.id));
+    result.fold(
+      (f) => emit(OrderFailure(f.message)),
+      (entity) => emit(OrderOperationSuccess(
+        'Delivery confirmed. Thank you!',
+        updatedItem: entity,
+      )),
+    );
+  }
+
+  Future<void> _onCancel(
+      OrderCancelRequested event, Emitter<OrderState> emit) async {
+    emit(OrderLoading());
+    final result = await domainService.cancelOrder(event.id);
+    result.fold(
+      (f) => emit(OrderFailure(f.message)),
+      (entity) => emit(OrderOperationSuccess(
+        'Order cancelled successfully.',
+        updatedItem: entity,
+      )),
+    );
+  }
+}
+
+// === FILE: lib/features/order/presentation/bloc/order_event.dart ===
+// order_event.dart — Jado Lite Customer App
+import '../../domain/usecases/create_order_usecase.dart';
+import '../../../cart/cart_item.dart';
+
+abstract class OrderEvent {}
+
+class OrderLoadAllRequested extends OrderEvent {
+  final String? actorId;
+  OrderLoadAllRequested({this.actorId});
+}
+
+class OrderLoadOneRequested extends OrderEvent {
+  final String id;
+  OrderLoadOneRequested(this.id);
+}
+
+class OrderCreateRequested extends OrderEvent {
+  final CreateOrderParams params;
+  OrderCreateRequested(this.params);
+}
+
+/// Places an order with multiple items — adds each to basket then checks out.
+class OrderCreateMultipleRequested extends OrderEvent {
+  final List<CartItem> items;
+  final String? notes;
+  OrderCreateMultipleRequested({required this.items, this.notes});
+}
+
+class OrderFormReset extends OrderEvent {}
+
+class OrderDeliverRequested extends OrderEvent {
+  final String id;
+  OrderDeliverRequested(this.id);
+}
+
+class OrderCancelRequested extends OrderEvent {
+  final String id;
+  OrderCancelRequested(this.id);
+}
+
+// === FILE: lib/features/order/presentation/bloc/order_state.dart ===
+import '../../domain/entities/order_entity.dart';
+
+abstract class OrderState {}
+
+class OrderInitial extends OrderState {}
+class OrderLoading extends OrderState {}
+
+class OrderListLoaded extends OrderState {
+  final List<OrderEntity> items;
+  OrderListLoaded(this.items);
+}
+
+class OrderDetailLoaded extends OrderState {
+  final OrderEntity item;
+  OrderDetailLoaded(this.item);
+}
+
+class OrderOperationSuccess extends OrderState {
+  final String message;
+  final OrderEntity? updatedItem;
+  OrderOperationSuccess(this.message, {this.updatedItem});
+}
+
+class OrderEmpty extends OrderState {}
+
+class OrderFailure extends OrderState {
+  final String message;
+  OrderFailure(this.message);
+}
+
+
+// === FILE: lib/features/order/presentation/enums/order_form_node.dart ===
+/// Form navigation node for Order.
+/// Generated per-feature -- use OrderFormNode to avoid conflicts
+/// across features that each have their own form pages.
+enum OrderFormNode { create, edit }
+
+
+// === FILE: lib/features/order/presentation/pages/order_detail_page.dart ===
+// order_detail_page.dart — Jado Lite Customer App
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
+import '../../domain/entities/order_entity.dart';
+import '../../domain/value_objects/order_status.dart';
+import '../bloc/order_bloc.dart';
+import '../bloc/order_event.dart';
+import '../bloc/order_state.dart';
+import '../widgets/order_status_badge.dart';
+
+class OrderDetailPage extends StatelessWidget {
+  const OrderDetailPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Order Detail'),
+        centerTitle: false,
+      ),
+      body: BlocConsumer<OrderBloc, OrderState>(
+        listener: (context, state) {
+          if (state is OrderOperationSuccess) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
+            );
+            final reloadId = state.updatedItem?.id;
+            if (reloadId != null) {
+              context.read<OrderBloc>().add(OrderLoadOneRequested(reloadId));
+            }
+          }
+          if (state is OrderFailure) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is OrderLoading || state is OrderInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is OrderFailure) {
+            return Center(child: Text(state.message));
+          }
+          if (state is OrderDetailLoaded) {
+            return _OrderBody(item: state.item);
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+}
+
+class _OrderBody extends StatelessWidget {
+  final OrderEntity item;
+  const _OrderBody({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final status = OrderStatusX.fromString(item.status);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _StatusBanner(status: status, item: item),
+          const SizedBox(height: 16),
+          _CustomerActionBar(item: item, status: status),
+          const SizedBox(height: 16),
+
+          // Order Summary
+          _SectionCard(
+            title: 'Order Summary',
+            icon: Icons.receipt_long_outlined,
+            children: [
+              _Field('Order No.', item.orderNumber.isNotEmpty ? item.orderNumber : item.id),
+              _Field('Subtotal', 'TZS ${item.subtotal.toStringAsFixed(0)}'),
+              if (item.shippingAmount > 0)
+                _Field('Shipping', 'TZS ${item.shippingAmount.toStringAsFixed(0)}'),
+              _Field('Total', 'TZS ${item.total.toStringAsFixed(0)}'),
+              _Field('Currency', item.currency),
+              _Field('Status', status.displayName),
+              _Field('Placed', _formatDate(item.createdAt)),
+              if (item.confirmedAt != null)
+                _Field('Confirmed', _formatDate(item.confirmedAt!)),
+              if (item.notes != null && item.notes!.isNotEmpty)
+                _Field('Notes', item.notes!),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Order Items
+          _ItemsCard(items: item.items),
+          const SizedBox(height: 16),
+
+          // Payments link
+          OutlinedButton.icon(
+            icon: const Icon(Icons.payments_outlined, size: 18),
+            label: const Text('View Payment History'),
+            onPressed: () => context.push(AppRouter.paymentList),
+          ),
+
+          const SizedBox(height: 32),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime dt) =>
+      '${dt.day}/${dt.month}/${dt.year}  ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+}
+
+// ── Customer action bar ──────────────────────────────────────
+
+class _CustomerActionBar extends StatelessWidget {
+  final OrderEntity item;
+  final OrderStatus status;
+  const _CustomerActionBar({required this.item, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == OrderStatus.confirmed) {
+      return const _ConfirmedInfoBanner();
+    }
+    if (status == OrderStatus.shipped) {
+      return _ConfirmDeliveryButton(orderId: item.id);
+    }
+    return const SizedBox.shrink();
+  }
+}
+
+class _ConfirmedInfoBanner extends StatelessWidget {
+  const _ConfirmedInfoBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.green.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.verified_outlined, color: Colors.green, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Payment confirmed — order is being prepared',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: Colors.green.shade800,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Your order has been paid and is now with our team. '
+                  'You will be notified once it is shipped.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.green.shade700,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConfirmDeliveryButton extends StatelessWidget {
+  final String orderId;
+  const _ConfirmDeliveryButton({required this.orderId});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.orange.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.local_shipping_outlined,
+                  size: 16, color: Colors.orange),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Your order has been shipped! Tap below once you have received your items.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.orange.shade800,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          icon: const Icon(Icons.done_all_outlined, size: 18),
+          label: const Text('Confirm Delivery'),
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.green,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+          onPressed: () => _confirmDelivery(context),
+        ),
+      ],
+    );
+  }
+
+  void _confirmDelivery(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Confirm Delivery?'),
+        content: const Text(
+          'Please confirm that you have received all items in this order.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+            child: const Text('Not Yet'),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: Colors.green),
+            icon: const Icon(Icons.done_all, size: 18),
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+              context.read<OrderBloc>().add(OrderDeliverRequested(orderId));
+            },
+            label: const Text('Yes, Received'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Status banner ────────────────────────────────────────────
+
+class _StatusBanner extends StatelessWidget {
+  final OrderStatus status;
+  final OrderEntity item;
+  const _StatusBanner({required this.status, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final displayId = item.orderNumber.isNotEmpty
+        ? item.orderNumber
+        : '#${item.id.substring(0, 8).toUpperCase()}';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: status.color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: status.color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: status.color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(_statusIcon(status), color: status.color, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayId,
+                  style: textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  _statusMessage(status),
+                  style: TextStyle(
+                    color: status.color,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          OrderStatusBadge(status: status),
+        ],
+      ),
+    );
+  }
+
+  IconData _statusIcon(OrderStatus s) => switch (s) {
+        OrderStatus.draft => Icons.edit_note_outlined,
+        OrderStatus.confirmed => Icons.check_circle_outline,
+        OrderStatus.shipped => Icons.local_shipping_outlined,
+        OrderStatus.delivered => Icons.done_all_outlined,
+        OrderStatus.cancelled => Icons.cancel_outlined,
+      };
+
+  String _statusMessage(OrderStatus s) => switch (s) {
+        OrderStatus.draft => 'Pending payment',
+        OrderStatus.confirmed => 'Payment received — being prepared',
+        OrderStatus.shipped => 'On the way to you',
+        OrderStatus.delivered => 'Delivered — thank you!',
+        OrderStatus.cancelled => 'Order cancelled',
+      };
+}
+
+// ── Items card ───────────────────────────────────────────────
+
+class _ItemsCard extends StatelessWidget {
+  final List<OrderItemEntity> items;
+  const _ItemsCard({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.inventory_2_outlined,
+                    size: 18, color: scheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'Order Items',
+                  style: textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const Spacer(),
+                Text(
+                  '${items.length} item${items.length != 1 ? 's' : ''}',
+                  style: textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...items.map(
+              (item) => Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.productName,
+                            style: textTheme.bodySmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          if (item.variantName.isNotEmpty &&
+                              item.variantName != 'Default')
+                            Text(
+                              item.variantName,
+                              style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      'x${item.quantity}',
+                      style: textTheme.bodySmall,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'TZS ${item.subtotal.toStringAsFixed(0)}',
+                      style: textTheme.bodySmall
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text('Total:',
+                    style: textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(width: 8),
+                Text(
+                  'TZS ${items.fold(0.0, (sum, i) => sum + i.subtotal).toStringAsFixed(0)}',
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Helpers ──────────────────────────────────────────────────
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  const _SectionCard({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18, color: scheme.primary),
+                const SizedBox(width: 8),
+                Text(title,
+                    style: textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Field extends StatelessWidget {
+  final String label;
+  final String value;
+  const _Field(this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(label,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+          Expanded(
+            child: Text(value,
+                style: Theme.of(context).textTheme.bodyMedium),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/order/presentation/pages/order_list_page.dart ===
+// order_list_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// My Orders — customer sees their own orders only.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../domain/entities/order_entity.dart';
+import '../../domain/value_objects/order_status.dart';
+import '../bloc/order_bloc.dart';
+import '../bloc/order_event.dart';
+import '../bloc/order_state.dart';
+import '../widgets/order_status_badge.dart';
+
+class OrderListPage extends StatefulWidget {
+  const OrderListPage({super.key});
+
+  @override
+  State<OrderListPage> createState() => _OrderListPageState();
+}
+
+class _OrderListPageState extends State<OrderListPage> {
+  OrderStatus? _filterStatus;
+
+  String? _getActorId() {
+    final authState = context.read<AuthBloc>().state;
+    if (authState is AuthAuthenticated) {
+      return authState.activeSession.user.actorId;
+    }
+    return null;
+  }
+
+  void _loadOrders() {
+    context.read<OrderBloc>().add(
+      OrderLoadAllRequested(actorId: _getActorId()),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadOrders());
+  }
+
+  List<OrderEntity> _apply(List<OrderEntity> all) {
+    if (_filterStatus == null) return all;
+    return all
+        .where((o) => OrderStatusX.fromString(o.status) == _filterStatus)
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Orders'),
+        centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_outlined),
+            tooltip: 'Refresh',
+            onPressed: _loadOrders,
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.go(AppRouter.productCatalogList),
+        icon: const Icon(Icons.add_shopping_cart_outlined),
+        label: const Text('Browse Products'),
+      ),
+      body: Column(
+        children: [
+          // ── Status filter chips ──────────────────────────────
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            child: Row(
+              children: [
+                _FilterChip(
+                  label: 'All',
+                  selected: _filterStatus == null,
+                  color: scheme.primary,
+                  onTap: () => setState(() => _filterStatus = null),
+                ),
+                const SizedBox(width: 8),
+                ...OrderStatus.values.map(
+                  (s) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _FilterChip(
+                      label: s.displayName,
+                      selected: _filterStatus == s,
+                      color: s.color,
+                      onTap: () => setState(() => _filterStatus = s),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Order list ───────────────────────────────────────
+          Expanded(
+            child: BlocConsumer<OrderBloc, OrderState>(
+              listener: (context, state) {
+                if (state is OrderOperationSuccess) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(state.message)));
+                  _loadOrders();
+                }
+                if (state is OrderFailure) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(state.message),
+                      backgroundColor: scheme.error,
+                    ),
+                  );
+                }
+              },
+              builder: (context, state) {
+                if (state is OrderLoading || state is OrderInitial) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (state is OrderFailure) {
+                  return _ErrorView(
+                    message: state.message,
+                    onRetry: _loadOrders,
+                  );
+                }
+                if (state is OrderEmpty) {
+                  return _EmptyView(
+                    onPlace: () => context.go(AppRouter.productCatalogList),
+                  );
+                }
+                if (state is OrderListLoaded) {
+                  final filtered = _apply(state.items);
+                  if (filtered.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 48,
+                            color: scheme.outlineVariant,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No ${_filterStatus?.displayName ?? ''} orders.',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  return RefreshIndicator(
+                    onRefresh: () async => _loadOrders(),
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) => _OrderCard(
+                        item: filtered[i],
+                        onTap: () => context.push(
+                          AppRouter.orderDetailPath(filtered[i].id),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Order card ──────────────────────────────────────────────
+
+class _OrderCard extends StatelessWidget {
+  final OrderEntity item;
+  final VoidCallback onTap;
+  const _OrderCard({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = OrderStatusX.fromString(item.status);
+    final displayId = item.orderNumber.isNotEmpty
+        ? item.orderNumber
+        : '#${item.id.substring(0, 8).toUpperCase()}';
+    final itemCount = item.items.length;
+    final date = _formatDate(item.createdAt);
+
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: status.color.withValues(alpha: 0.25)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    displayId,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  OrderStatusBadge(status: status),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.medication_outlined,
+                    size: 15,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$itemCount item${itemCount != 1 ? 's' : ''}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    date,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text(
+                    'TZS ${_fmt(item.total)}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (status == OrderStatus.shipped)
+                    _HintChip(label: 'Confirm Delivery', color: Colors.green),
+                  if (status == OrderStatus.confirmed)
+                    _HintChip(label: 'Being Prepared', color: Colors.blue),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(DateTime dt) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+  }
+
+  String _fmt(double v) {
+    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
+    return v.toStringAsFixed(0);
+  }
+}
+
+// ── Hint chip ───────────────────────────────────────────────
+
+class _HintChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _HintChip({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+// ── Filter chip ─────────────────────────────────────────────
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? color : scheme.outlineVariant,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? color : scheme.onSurfaceVariant,
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Empty view ──────────────────────────────────────────────
+
+class _EmptyView extends StatelessWidget {
+  final VoidCallback onPlace;
+  const _EmptyView({required this.onPlace});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.shopping_bag_outlined,
+              size: 64,
+              color: scheme.outlineVariant,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No orders yet',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Place your first order from the Shop.',
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onPlace,
+              icon: const Icon(Icons.add_shopping_cart_outlined),
+              label: const Text('Browse Products'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Error view ──────────────────────────────────────────────
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error_outline, size: 48, color: scheme.error),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/order/presentation/widgets/order_card.dart ===
+// order_card.dart — Jado Lite customer app
+import 'package:flutter/material.dart';
+import '../../domain/entities/order_entity.dart';
+import '../../domain/value_objects/order_status.dart';
+import 'order_status_badge.dart';
+
+class OrderCard extends StatelessWidget {
+  final OrderEntity item;
+  final VoidCallback onTap;
+
+  const OrderCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final status = OrderStatusX.fromString(item.status);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: onTap,
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: status.color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(Icons.receipt_long_outlined,
+              color: status.color, size: 20),
+        ),
+        title: Text(
+          item.orderNumber.isNotEmpty ? item.orderNumber : '#${item.id.substring(0, 8).toUpperCase()}',
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '${item.items.length} item${item.items.length != 1 ? 's' : ''} · TZS ${item.total.toStringAsFixed(0)}',
+        ),
+        trailing: OrderStatusBadge(
+          status: status,
+          compact: true,
+        ),
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/order/presentation/widgets/order_card_tile.dart ===
+// order_card_tile.dart — Jado Lite customer app
+import 'package:flutter/material.dart';
+import '../../domain/entities/order_entity.dart';
+import '../../domain/value_objects/order_status.dart';
+import 'order_status_badge.dart';
+
+class OrderCardTile extends StatelessWidget {
+  final OrderEntity item;
+  final VoidCallback onTap;
+
+  const OrderCardTile({
+    super.key,
+    required this.item,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final status = OrderStatusX.fromString(item.status);
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header row
+              Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: status.color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(Icons.receipt_long_outlined,
+                        color: status.color, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.orderNumber.isNotEmpty
+                              ? item.orderNumber
+                              : '#${item.id.substring(0, 8).toUpperCase()}',
+                          style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          item.createdAt.toIso8601String().split('T').first,
+                          style: textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  OrderStatusBadge(status: status, compact: true),
+                ],
+              ),
+              const SizedBox(height: 12),
+              // Items count + total
+              Row(
+                children: [
+                  Icon(Icons.inventory_2_outlined,
+                      size: 14, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${item.items.length} item${item.items.length != 1 ? 's' : ''}',
+                    style: textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'TZS ${_fmt(item.total)}',
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _fmt(double v) {
+    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
+    return v.toStringAsFixed(0);
+  }
+}
+
+// === FILE: lib/features/order/presentation/widgets/order_status_badge.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/value_objects/order_status.dart';
+
+class OrderStatusBadge extends StatelessWidget {
+  final OrderStatus status;
+  final bool compact;
+
+  const OrderStatusBadge({
+    super.key,
+    required this.status,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 10,
+        vertical: compact ? 2 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: status.color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: status.color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        status.displayName,
+        style: TextStyle(
+          color: status.color,
+          fontSize: compact ? 10 : 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/order/presentation/widgets/order_table_row.dart ===
+// order_table_row.dart — Jado Lite customer app
+import 'package:flutter/material.dart';
+import '../../domain/entities/order_entity.dart';
+import '../../domain/value_objects/order_status.dart';
+import 'order_status_badge.dart';
+
+class OrderTableRow extends StatelessWidget {
+  final OrderEntity item;
+  final bool isLast;
+  final VoidCallback onTap;
+
+  const OrderTableRow({
+    super.key,
+    required this.item,
+    required this.isLast,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final status = OrderStatusX.fromString(item.status);
+
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: isLast
+                ? BorderSide.none
+                : BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.3)),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: Text(
+                item.orderNumber.isNotEmpty
+                    ? item.orderNumber
+                    : '#${item.id.substring(0, 8).toUpperCase()}',
+                style: textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(
+              width: 48,
+              child: Text(
+                '${item.items.length} item${item.items.length != 1 ? 's' : ''}',
+                style: textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+                maxLines: 1,
+              ),
+            ),
+            SizedBox(
+              width: 90,
+              child: Text(
+                'TZS ${_fmt(item.total)}',
+                style: textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.primary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(
+              width: 80,
+              child: OrderStatusBadge(status: status, compact: true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _fmt(double v) {
+    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
+    return v.toStringAsFixed(0);
+  }
+}
+

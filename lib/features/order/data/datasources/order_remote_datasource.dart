@@ -1,85 +1,65 @@
-﻿// order_remote_datasource.dart
+﻿// order_remote_datasource.dart — Officer App
 // ─────────────────────────────────────────────────────────────
-// Nexora Commerce API endpoints:
+// Officers place orders on behalf of customers (pharmacies) and
+// view all orders under their org (Barick / branch).
 //
-//   GET  /commerce/actors/{actorId}/orders  → buyer's order list
-//   GET  /commerce/orders/{id}              → single order
-//   POST /commerce/basket/items             → add item to basket
-//   POST /commerce/basket/checkout          → place order
-//   POST /commerce/orders/{id}/cancel       → cancel order
-//
-// Orders are placed via basket checkout, not direct POST.
-// actorId comes from the authenticated user's actor_id field.
+// Endpoints:
+//   GET  /commerce/orgs/{orgId}/orders          → seller list
+//   GET  /commerce/orders/{id}                  → single order
+//   POST /commerce/orgs/{orgId}/orders/admin    → create on behalf of customer
+//   POST /commerce/orders/{id}/confirm          → confirm order
+//   POST /commerce/orders/{id}/cancel           → cancel order
 // ─────────────────────────────────────────────────────────────
 
 import 'package:dio/dio.dart';
+import '../../../../core/context/org_context.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/order_model.dart';
 
 abstract class OrderRemoteDataSource {
-  /// List all orders for the authenticated buyer actor.
-  Future<List<OrderModel>> getAll({String? actorId, String? status});
-
-  /// Get a single order by ID.
+  Future<List<OrderModel>> getAll();
   Future<OrderModel> getById(String id);
-
-  /// Add a product variant to the basket.
-  Future<void> addToBasket({
-    required String variantId,
-    required int quantity,
-  });
-
-  /// Checkout the basket — creates one or more orders.
-  /// Returns the list of created orders.
-  Future<List<OrderModel>> checkout({
-    String? notes,
-    String? buyerOrgId,
-  });
-
-  /// Cancel an order (customer action — pending/confirmed only).
+  Future<OrderModel> create(Map<String, dynamic> data);
+  Future<OrderModel> update(String id, Map<String, dynamic> data);
+  Future<void> delete(String id);
+  Future<OrderModel> confirm(String id);
   Future<OrderModel> cancel(String id);
 }
 
 class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
   final Dio _dio;
-  OrderRemoteDataSourceImpl({required Dio dio}) : _dio = dio;
+  final OrgContext _orgContext;
+
+  OrderRemoteDataSourceImpl({required Dio dio, required OrgContext orgContext})
+    : _dio = dio,
+      _orgContext = orgContext;
+
+  // Seller-scoped list — org is the seller (Barick / branch)
+  String get _sellerBase =>
+      '/commerce/orgs/${_orgContext.effectiveOrgId}/orders';
+
+  // ── List ────────────────────────────────────────────────────
 
   @override
-  Future<List<OrderModel>> getAll({
-    String? actorId,
-    String? status,
-  }) async {
+  Future<List<OrderModel>> getAll() async {
     try {
-      if (actorId == null || actorId.isEmpty) {
-        return [];
-      }
-      final params = <String, dynamic>{};
-      if (status != null) params['status'] = status;
-
       final response = await _dio.get(
-        '/commerce/actors/$actorId/orders',
-        queryParameters: params.isNotEmpty ? params : null,
+        _sellerBase,
+        queryParameters: {'per_page': 100},
       );
-
-      final body = response.data;
-      List<dynamic> rawList;
-
-      if (body is Map<String, dynamic>) {
-        // Paginated response — extract data array
-        rawList = body['data'] as List<dynamic>? ?? [];
-      } else if (body is List) {
-        rawList = body;
-      } else {
-        rawList = [];
-      }
-
-      return rawList
+      final raw = response.data;
+      final List<dynamic> list = raw is Map
+          ? (raw['data'] ?? raw['orders'] ?? []) as List
+          : raw as List;
+      return list
           .map((e) => OrderModel.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
+
+  // ── Single ──────────────────────────────────────────────────
 
   @override
   Future<OrderModel> getById(String id) async {
@@ -88,6 +68,8 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
       final body = response.data;
       final json = body is Map<String, dynamic> && body.containsKey('order')
           ? body['order'] as Map<String, dynamic>
+          : body is Map<String, dynamic> && body.containsKey('data')
+          ? body['data'] as Map<String, dynamic>
           : body as Map<String, dynamic>;
       return OrderModel.fromJson(json);
     } on DioException catch (e) {
@@ -95,57 +77,87 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
     }
   }
 
-  @override
-  Future<void> addToBasket({
-    required String variantId,
-    required int quantity,
-  }) async {
-    try {
-      await _dio.post(
-        '/commerce/basket/items',
-        data: {'variant_id': variantId, 'quantity': quantity},
-      );
-    } on DioException catch (e) {
-      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
-    }
-  }
+  // ── Create (admin endpoint — on behalf of customer) ─────────
 
   @override
-  Future<List<OrderModel>> checkout({
-    String? notes,
-    String? buyerOrgId,
-  }) async {
+  Future<OrderModel> create(Map<String, dynamic> data) async {
     try {
-      final data = <String, dynamic>{};
-      if (notes != null && notes.isNotEmpty) data['notes'] = notes;
-      if (buyerOrgId != null && buyerOrgId.isNotEmpty) {
-        data['buyer_org_id'] = buyerOrgId;
-      }
+      final orgId = _orgContext.effectiveOrgId;
+      final items = (data['items'] as List<dynamic>)
+          .map(
+            (item) => {
+              'variant_id': item['variantId']?.toString(),
+              'quantity': item['qty'],
+            },
+          )
+          .toList();
 
       final response = await _dio.post(
-        '/commerce/basket/checkout',
-        data: data,
+        '/commerce/orgs/$orgId/orders/admin',
+        data: {
+          'buyer_id': data['customer_id'] ?? data['customerId'],
+          'items': items,
+          if (data['payment_ref'] != null) 'payment_ref': data['payment_ref'],
+          'currency': 'TZS',
+        },
       );
-
-      final body = response.data as Map<String, dynamic>;
-      final rawOrders = body['orders'] as List<dynamic>? ?? [];
-      return rawOrders
-          .map((e) => OrderModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final body = response.data;
+      final json = body is Map<String, dynamic>
+          ? (body['order'] ?? body['data'] ?? body)
+          : body;
+      return OrderModel.fromJson(json as Map<String, dynamic>);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
+
+  // ── Update (no-op — transitions go through confirm/cancel) ──
+
+  @override
+  Future<OrderModel> update(String id, Map<String, dynamic> data) async {
+    // Orders in Nexora are updated via status transitions only.
+    return getById(id);
+  }
+
+  // ── Delete (soft cancel) ────────────────────────────────────
+
+  @override
+  Future<void> delete(String id) async {
+    try {
+      await _dio.post('/commerce/orders/$id/cancel');
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return;
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  // ── Confirm ─────────────────────────────────────────────────
+
+  @override
+  Future<OrderModel> confirm(String id) async {
+    try {
+      final response = await _dio.post('/commerce/orders/$id/confirm');
+      final body = response.data;
+      final json = body is Map<String, dynamic>
+          ? (body['order'] ?? body['data'] ?? body)
+          : body;
+      return OrderModel.fromJson(json as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  // ── Cancel ──────────────────────────────────────────────────
 
   @override
   Future<OrderModel> cancel(String id) async {
     try {
       final response = await _dio.post('/commerce/orders/$id/cancel');
-      final body = response.data as Map<String, dynamic>;
-      final json = body.containsKey('order')
-          ? body['order'] as Map<String, dynamic>
+      final body = response.data;
+      final json = body is Map<String, dynamic>
+          ? (body['order'] ?? body['data'] ?? body)
           : body;
-      return OrderModel.fromJson(json);
+      return OrderModel.fromJson(json as Map<String, dynamic>);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }

@@ -1,0 +1,2745 @@
+﻿// ================================================================
+// features_weekly_plan_source.txt
+// Generated : 2026-04-13 00:27:09
+// Files     : 26
+// Usage     : Upload to Claude Project documents as reference.
+// ================================================================
+
+// === FILE: lib/features/weekly_plan/data/datasources/weekly_plan_api_datasource.dart ===
+
+
+// === FILE: lib/features/weekly_plan/data/datasources/weekly_plan_mock_datasource.dart ===
+import '../models/weekly_plan_model.dart';
+import 'weekly_plan_remote_datasource.dart';
+
+/// Officer-scoped mock — only returns plans belonging to the current officer.
+/// Swap [_currentOfficerId] to match whatever auth/session provides in real integration.
+class WeeklyPlanMockDataSource implements WeeklyPlanRemoteDataSource {
+  static const String _currentOfficerId = 'off-001';
+
+  static final List<Map<String, dynamic>> _store = [
+    {
+      'id': 'wp-001',
+      'officer_id': 'off-001',
+      'week_start': '2026-03-09T00:00:00.000Z',
+      'week_end': '2026-03-15T23:59:59.000Z',
+      'planned_customer_ids': ['cust-001', 'cust-003'],
+      'planned_activities':
+          'Visit Mbeya City Pharmacy for Q2 pricing review. Follow up Tukuyu Health Store on pending order.',
+      'notes': 'Priority: close Paracetamol bulk deal',
+      'status': 'submitted',
+      'submitted_at': '2026-03-08T18:00:00.000Z',
+      'reviewed_at': null,
+      'review_notes': null,
+      'created_at': '2026-03-07T10:00:00.000Z',
+    },
+    {
+      'id': 'wp-004',
+      'officer_id': 'off-001',
+      'week_start': '2026-03-16T00:00:00.000Z',
+      'week_end': '2026-03-22T23:59:59.000Z',
+      'planned_customer_ids': ['cust-005', 'cust-006', 'cust-001'],
+      'planned_activities':
+          'Expand coverage to Igawa area. Collect pending payments from Soweto. Introduce supplements line to Mbeya City.',
+      'notes': 'Aiming for 3 new orders this week',
+      'status': 'draft',
+      'submitted_at': null,
+      'reviewed_at': null,
+      'review_notes': null,
+      'created_at': '2026-03-13T08:00:00.000Z',
+    },
+    {
+      'id': 'wp-005',
+      'officer_id': 'off-001',
+      'week_start': '2026-03-23T00:00:00.000Z',
+      'week_end': '2026-03-29T23:59:59.000Z',
+      'planned_customer_ids': ['cust-002'],
+      'planned_activities': 'Demo Hydrocortisone cream at Forest Hill Pharmacy.',
+      'notes': 'Will try to add more targets before submission',
+      'status': 'rejected',
+      'submitted_at': '2026-03-22T16:00:00.000Z',
+      'reviewed_at': '2026-03-23T09:00:00.000Z',
+      'review_notes': 'Too few customers. Resubmit with at least 3 targets.',
+      'created_at': '2026-03-20T11:00:00.000Z',
+    },
+  ];
+
+  static int _idCounter = 6;
+
+  Future<void> _simulateDelay() =>
+      Future.delayed(const Duration(milliseconds: 400));
+
+  @override
+  Future<List<WeeklyPlanModel>> getAll() async {
+    await _simulateDelay();
+    return _store
+        .where((e) => e['officer_id'] == _currentOfficerId)
+        .map((e) => WeeklyPlanModel.fromJson(e))
+        .toList();
+  }
+
+  @override
+  Future<WeeklyPlanModel> getById(String id) async {
+    await _simulateDelay();
+    return WeeklyPlanModel.fromJson(
+      _store.firstWhere(
+        (e) => e['id'] == id && e['officer_id'] == _currentOfficerId,
+        orElse: () => throw Exception('Plan not found'),
+      ),
+    );
+  }
+
+  @override
+  Future<WeeklyPlanModel> create(Map<String, dynamic> data) async {
+    await _simulateDelay();
+    final id = _idCounter++;
+    final n = {
+      'id': 'wp-${id.toString().padLeft(3, '0')}',
+      ...data,
+      'officer_id': _currentOfficerId,
+      'status': 'draft',
+      'submitted_at': null,
+      'reviewed_at': null,
+      'review_notes': null,
+      'created_at': DateTime.now().toIso8601String(),
+    };
+    _store.add(n);
+    return WeeklyPlanModel.fromJson(n);
+  }
+
+  @override
+  Future<WeeklyPlanModel> update(String id, Map<String, dynamic> data) async {
+    await _simulateDelay();
+    final i = _store.indexWhere(
+        (e) => e['id'] == id && e['officer_id'] == _currentOfficerId);
+    if (i == -1) throw Exception('Plan not found');
+    _store[i] = {
+      ..._store[i],
+      ...data,
+      'id': id,
+      'officer_id': _currentOfficerId,
+      'created_at': _store[i]['created_at'],
+    };
+    return WeeklyPlanModel.fromJson(_store[i]);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    await _simulateDelay();
+    final entry = _store.firstWhere(
+      (e) => e['id'] == id && e['officer_id'] == _currentOfficerId,
+      orElse: () => throw Exception('Plan not found'),
+    );
+    if (entry['status'] != 'draft') {
+      throw Exception('Only draft plans can be deleted');
+    }
+    _store.removeWhere((e) => e['id'] == id);
+  }
+
+  @override
+  Future<WeeklyPlanModel> submit(String id) async {
+    await _simulateDelay();
+    final i = _store.indexWhere(
+        (e) => e['id'] == id && e['officer_id'] == _currentOfficerId);
+    if (i == -1) throw Exception('Plan not found');
+    final currentStatus = _store[i]['status'] as String;
+    if (currentStatus != 'draft' && currentStatus != 'rejected') {
+      throw Exception('Only draft or rejected plans can be submitted');
+    }
+    _store[i] = {
+      ..._store[i],
+      'status': 'submitted',
+      'submitted_at': DateTime.now().toIso8601String(),
+    };
+    return WeeklyPlanModel.fromJson(_store[i]);
+  }
+}
+
+// === FILE: lib/features/weekly_plan/data/datasources/weekly_plan_remote_datasource.dart ===
+import 'package:dio/dio.dart';
+import '../../../../core/context/org_context.dart';
+// import '../../../../core/constants/app_constants.dart';
+import '../../../../core/error/exceptions.dart';
+import '../models/weekly_plan_model.dart';
+
+abstract class WeeklyPlanRemoteDataSource {
+  Future<List<WeeklyPlanModel>> getAll();
+  Future<WeeklyPlanModel> getById(String id);
+  Future<WeeklyPlanModel> create(Map<String, dynamic> data);
+  Future<WeeklyPlanModel> update(String id, Map<String, dynamic> data);
+  Future<void> delete(String id);
+  Future<WeeklyPlanModel> submit(String id);
+}
+
+class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
+  final Dio _dio;
+  final OrgContext _orgContext;
+
+  WeeklyPlanRemoteDataSourceImpl({
+    required Dio dio,
+    required OrgContext orgContext,
+  }) : _dio = dio,
+       _orgContext = orgContext;
+
+  String get _orgBase => '/pharma/orgs/${_orgContext.effectiveOrgId}/plans';
+
+  String _planBase(String id) => '/pharma/plans/$id';
+
+  @override
+  Future<List<WeeklyPlanModel>> getAll() async {
+    try {
+      final actorId = _orgContext.actorId;
+      final response = await _dio.get(
+        _orgBase,
+        queryParameters: {
+          if (actorId != null && actorId.isNotEmpty)
+            'officer_actor_id': actorId,
+        },
+      );
+      final raw = response.data;
+      final data = (raw is Map ? (raw['data'] ?? raw) : raw) as List? ?? [];
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(WeeklyPlanModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<WeeklyPlanModel> getById(String id) async {
+    try {
+      final response = await _dio.get(_planBase(id));
+      final raw = response.data;
+      final data = raw is Map
+          ? (raw['data'] ?? raw['plan'] ?? raw) as Map<String, dynamic>
+          : raw as Map<String, dynamic>;
+      return WeeklyPlanModel.fromJson(data);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<WeeklyPlanModel> create(Map<String, dynamic> data) async {
+    try {
+      final response = await _dio.post(_orgBase, data: data);
+      final raw = response.data;
+      final body = raw is Map
+          ? (raw['data'] ?? raw['plan'] ?? raw) as Map<String, dynamic>
+          : raw as Map<String, dynamic>;
+      return WeeklyPlanModel.fromJson(body);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<WeeklyPlanModel> update(String id, Map<String, dynamic> data) async {
+    // The API has no PATCH for the plan itself.
+    // For editing a draft, add only new items via POST /pharma/plans/{id}/items.
+    try {
+      final items = data['items'] as List<dynamic>? ?? [];
+      for (final item in items) {
+        final itemMap = item as Map<String, dynamic>;
+        // Only POST items that have no id (new items)
+        if (itemMap['id'] == null) {
+          await _dio.post('/pharma/plans/$id/items', data: itemMap);
+        }
+      }
+      return await getById(id);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    // No DELETE endpoint in API — not supported server-side.
+    throw UnimplementedError('Plan deletion not supported by API');
+  }
+
+  @override
+  Future<WeeklyPlanModel> submit(String id) async {
+    try {
+      final response = await _dio.post('${_planBase(id)}/submit');
+      final raw = response.data;
+      final body = raw is Map
+          ? (raw['data'] ?? raw['plan'] ?? raw) as Map<String, dynamic>
+          : raw as Map<String, dynamic>;
+      return WeeklyPlanModel.fromJson(body);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  String _msg(DioException e) {
+    final data = e.response?.data;
+    if (data is Map<String, dynamic> && data['message'] is String) {
+      return data['message'] as String;
+    }
+    return 'An error occurred. Please try again.';
+  }
+}
+
+
+// === FILE: lib/features/weekly_plan/data/models/weekly_plan_model.dart ===
+import '../../domain/entities/weekly_plan_entity.dart';
+
+class WeeklyPlanItemModel extends WeeklyPlanItemEntity {
+  const WeeklyPlanItemModel({
+    super.id,
+    super.customerId,
+    super.customerName,
+    super.title,
+    super.objective,
+    required super.plannedDate,
+    super.plannedStartTime,
+    super.plannedEndTime,
+    super.notes,
+    super.status,
+  });
+
+  factory WeeklyPlanItemModel.fromJson(Map<String, dynamic> json) =>
+      WeeklyPlanItemModel(
+        id: json['id']?.toString(),
+        customerId: json['customer_id']?.toString(),
+        customerName: json['customer_name'] as String?,
+        title: json['title'] as String?,
+        objective: json['objective'] as String?,
+        plannedDate: json['planned_date'] != null
+            ? DateTime.parse(json['planned_date'].toString())
+            : DateTime.now(),
+        plannedStartTime: json['planned_start_time'] as String?,
+        plannedEndTime: json['planned_end_time'] as String?,
+        notes: json['notes'] as String?,
+        status: json['status'] as String? ?? 'planned',
+      );
+
+  Map<String, dynamic> toJson() => {
+        if (customerId != null) 'customer_id': customerId,
+        if (customerName != null) 'customer_name': customerName,
+        if (title != null) 'title': title,
+        if (objective != null) 'objective': objective,
+        'planned_date':
+            '${plannedDate.year}-${plannedDate.month.toString().padLeft(2, '0')}-${plannedDate.day.toString().padLeft(2, '0')}',
+        if (plannedStartTime != null) 'planned_start_time': plannedStartTime,
+        if (plannedEndTime != null) 'planned_end_time': plannedEndTime,
+        if (notes != null) 'notes': notes,
+        'item_type': customerId != null ? 'customer_visit' : 'general',
+      };
+
+  factory WeeklyPlanItemModel.fromEntity(WeeklyPlanItemEntity e) =>
+      WeeklyPlanItemModel(
+        id: e.id,
+        customerId: e.customerId,
+        customerName: e.customerName,
+        title: e.title,
+        objective: e.objective,
+        plannedDate: e.plannedDate,
+        plannedStartTime: e.plannedStartTime,
+        plannedEndTime: e.plannedEndTime,
+        notes: e.notes,
+        status: e.status,
+      );
+}
+
+class WeeklyPlanModel extends WeeklyPlanEntity {
+  const WeeklyPlanModel({
+    required super.id,
+    required super.officerActorId,
+    required super.weekStartDate,
+    required super.weekEndDate,
+    super.objectives,
+    super.notes,
+    required super.status,
+    super.submittedAt,
+    super.approvedAt,
+    super.rejectedAt,
+    super.rejectionReason,
+    super.items,
+    super.createdAt,
+  });
+
+  factory WeeklyPlanModel.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'] as List<dynamic>? ?? [];
+    return WeeklyPlanModel(
+      id: json['id']?.toString() ?? '',
+      officerActorId: json['officer_actor_id']?.toString() ?? '',
+      weekStartDate: json['week_start_date'] != null
+          ? DateTime.parse(json['week_start_date'].toString())
+          : DateTime.now(),
+      weekEndDate: json['week_end_date'] != null
+          ? DateTime.parse(json['week_end_date'].toString())
+          : DateTime.now(),
+      objectives: json['objectives'] as String?,
+      notes: json['notes'] as String?,
+      status: json['status'] as String? ?? 'draft',
+      submittedAt: json['submitted_at'] != null
+          ? DateTime.parse(json['submitted_at'].toString())
+          : null,
+      approvedAt: json['approved_at'] != null
+          ? DateTime.parse(json['approved_at'].toString())
+          : null,
+      rejectedAt: json['rejected_at'] != null
+          ? DateTime.parse(json['rejected_at'].toString())
+          : null,
+      rejectionReason: json['rejection_reason'] as String?,
+      items: rawItems
+          .map((e) =>
+              WeeklyPlanItemModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'].toString())
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'week_start_date':
+            '${weekStartDate.year}-${weekStartDate.month.toString().padLeft(2, '0')}-${weekStartDate.day.toString().padLeft(2, '0')}',
+        if (objectives != null) 'objectives': objectives,
+        if (notes != null) 'notes': notes,
+        if (items.isNotEmpty)
+          'items': items
+              .map((e) => WeeklyPlanItemModel.fromEntity(e).toJson())
+              .toList(),
+      };
+
+  factory WeeklyPlanModel.fromEntity(WeeklyPlanEntity e) => WeeklyPlanModel(
+        id: e.id,
+        officerActorId: e.officerActorId,
+        weekStartDate: e.weekStartDate,
+        weekEndDate: e.weekEndDate,
+        objectives: e.objectives,
+        notes: e.notes,
+        status: e.status,
+        submittedAt: e.submittedAt,
+        approvedAt: e.approvedAt,
+        rejectedAt: e.rejectedAt,
+        rejectionReason: e.rejectionReason,
+        items: e.items,
+        createdAt: e.createdAt,
+      );
+}
+
+// === FILE: lib/features/weekly_plan/data/repositories/weekly_plan_repository_impl.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../domain/entities/weekly_plan_entity.dart';
+import '../../domain/repositories/weekly_plan_repository.dart';
+import '../models/weekly_plan_model.dart';
+import '../datasources/weekly_plan_remote_datasource.dart';
+
+class WeeklyPlanRepositoryImpl implements WeeklyPlanRepository {
+  final WeeklyPlanRemoteDataSource _remoteDataSource;
+
+  WeeklyPlanRepositoryImpl({required WeeklyPlanRemoteDataSource remoteDataSource})
+      : _remoteDataSource = remoteDataSource;
+
+  @override
+  Future<Either<Failure, List<WeeklyPlanEntity>>> getAll() async {
+    try {
+      return Right(await _remoteDataSource.getAll());
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, WeeklyPlanEntity>> getById(String id) async {
+    try {
+      return Right(await _remoteDataSource.getById(id));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, WeeklyPlanEntity>> create(WeeklyPlanEntity entity) async {
+    try {
+      final model = WeeklyPlanModel.fromEntity(entity);
+      return Right(await _remoteDataSource.create(model.toJson()));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, WeeklyPlanEntity>> update(WeeklyPlanEntity entity) async {
+    try {
+      final model = WeeklyPlanModel.fromEntity(entity);
+      return Right(await _remoteDataSource.update(entity.id, model.toJson()));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> delete(String id) async {
+    try {
+      await _remoteDataSource.delete(id);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, WeeklyPlanEntity>> submit(String id) async {
+    try {
+      return Right(await _remoteDataSource.submit(id));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+}
+
+// === FILE: lib/features/weekly_plan/domain/entities/weekly_plan_entity.dart ===
+import 'package:equatable/equatable.dart';
+
+class WeeklyPlanItemEntity extends Equatable {
+  final String? id;
+  final String? customerId;
+  final String? customerName;
+  final String? title;
+  final String? objective;
+  final DateTime plannedDate;
+  final String? plannedStartTime;
+  final String? plannedEndTime;
+  final String? notes;
+  final String status;
+
+  const WeeklyPlanItemEntity({
+    this.id,
+    this.customerId,
+    this.customerName,
+    this.title,
+    this.objective,
+    required this.plannedDate,
+    this.plannedStartTime,
+    this.plannedEndTime,
+    this.notes,
+    this.status = 'planned',
+  });
+
+  WeeklyPlanItemEntity copyWith({
+    String? id,
+    String? customerId,
+    String? customerName,
+    String? title,
+    String? objective,
+    DateTime? plannedDate,
+    String? plannedStartTime,
+    String? plannedEndTime,
+    String? notes,
+    String? status,
+  }) => WeeklyPlanItemEntity(
+    id: id ?? this.id,
+    customerId: customerId ?? this.customerId,
+    customerName: customerName ?? this.customerName,
+    title: title ?? this.title,
+    objective: objective ?? this.objective,
+    plannedDate: plannedDate ?? this.plannedDate,
+    plannedStartTime: plannedStartTime ?? this.plannedStartTime,
+    plannedEndTime: plannedEndTime ?? this.plannedEndTime,
+    notes: notes ?? this.notes,
+    status: status ?? this.status,
+  );
+
+  @override
+  List<Object?> get props => [id, customerId, plannedDate, status];
+}
+
+class WeeklyPlanEntity extends Equatable {
+  final String id;
+  final String officerActorId;
+  final DateTime weekStartDate;
+  final DateTime weekEndDate;
+  final String? objectives;
+  final String? notes;
+  final String status;
+  final DateTime? submittedAt;
+  final DateTime? approvedAt;
+  final DateTime? rejectedAt;
+  final String? rejectionReason;
+  final List<WeeklyPlanItemEntity> items;
+  final DateTime? createdAt;
+
+  const WeeklyPlanEntity({
+    required this.id,
+    required this.officerActorId,
+    required this.weekStartDate,
+    required this.weekEndDate,
+    this.objectives,
+    this.notes,
+    required this.status,
+    this.submittedAt,
+    this.approvedAt,
+    this.rejectedAt,
+    this.rejectionReason,
+    this.items = const [],
+    this.createdAt,
+  });
+
+  WeeklyPlanEntity copyWith({
+    String? id,
+    String? officerActorId,
+    DateTime? weekStartDate,
+    DateTime? weekEndDate,
+    String? objectives,
+    String? notes,
+    String? status,
+    DateTime? submittedAt,
+    DateTime? approvedAt,
+    DateTime? rejectedAt,
+    String? rejectionReason,
+    List<WeeklyPlanItemEntity>? items,
+    DateTime? createdAt,
+  }) => WeeklyPlanEntity(
+    id: id ?? this.id,
+    officerActorId: officerActorId ?? this.officerActorId,
+    weekStartDate: weekStartDate ?? this.weekStartDate,
+    weekEndDate: weekEndDate ?? this.weekEndDate,
+    objectives: objectives ?? this.objectives,
+    notes: notes ?? this.notes,
+    status: status ?? this.status,
+    submittedAt: submittedAt ?? this.submittedAt,
+    approvedAt: approvedAt ?? this.approvedAt,
+    rejectedAt: rejectedAt ?? this.rejectedAt,
+    rejectionReason: rejectionReason ?? this.rejectionReason,
+    items: items ?? this.items,
+    createdAt: createdAt ?? this.createdAt,
+  );
+
+  @override
+  List<Object?> get props => [id, officerActorId, weekStartDate, status];
+}
+
+
+// === FILE: lib/features/weekly_plan/domain/guards/weekly_plan_transition_guard.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../value_objects/weekly_plan_status.dart';
+
+class WeeklyPlanTransitionGuard {
+  /// Validates that the transition from [current] to [target] is allowed.
+  /// Returns Right(target) if valid, Left(Failure) if not.
+  Either<Failure, WeeklyPlanStatus> validate({
+    required WeeklyPlanStatus current,
+    required WeeklyPlanStatus target,
+  }) {
+    if (!current.canTransitionTo(target)) {
+      return Left(ValidationFailure(
+        'Cannot transition from ${current.displayName} to ${target.displayName}',
+      ));
+    }
+
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Add business rule checks here, e.g.:
+    //   if (target == WeeklyPlanStatus.approved && !hasManagerRole) {
+    //     return Left(ValidationFailure('Manager approval required'));
+    //   }
+    // -- END CUSTOMIZATION ZONE --
+
+    return Right(target);
+  }
+}
+
+
+// === FILE: lib/features/weekly_plan/domain/repositories/weekly_plan_repository.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/weekly_plan_entity.dart';
+
+abstract class WeeklyPlanRepository {
+  Future<Either<Failure, List<WeeklyPlanEntity>>> getAll();
+  Future<Either<Failure, WeeklyPlanEntity>>       getById(String id);
+  Future<Either<Failure, WeeklyPlanEntity>>       create(WeeklyPlanEntity entity);
+  Future<Either<Failure, WeeklyPlanEntity>>       update(WeeklyPlanEntity entity);
+  Future<Either<Failure, void>>                   delete(String id);
+  Future<Either<Failure, WeeklyPlanEntity>>       submit(String id);
+}
+
+// === FILE: lib/features/weekly_plan/domain/services/weekly_plan_domain_service.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/weekly_plan_entity.dart';
+import '../repositories/weekly_plan_repository.dart';
+import '../value_objects/weekly_plan_status.dart';
+
+/// Officer-scoped domain service.
+/// Only transitions an officer can perform: draft→submitted, rejected→submitted.
+class WeeklyPlanDomainService {
+  final WeeklyPlanRepository repository;
+
+  WeeklyPlanDomainService({required this.repository});
+
+  Future<Either<Failure, WeeklyPlanEntity>> submit(String id) async {
+    final loadResult = await repository.getById(id);
+    return loadResult.fold(Left.new, (entity) {
+      final current = WeeklyPlanStatusX.fromString(entity.status);
+      if (!current.canTransitionTo(WeeklyPlanStatus.submitted)) {
+        return Left(
+          ValidationFailure(
+            'Cannot submit a plan with status "${current.displayName}"',
+          ),
+        );
+      }
+      return repository.submit(id);
+    });
+  }
+}
+
+// === FILE: lib/features/weekly_plan/domain/usecases/create_weekly_plan_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/weekly_plan_entity.dart';
+import '../repositories/weekly_plan_repository.dart';
+
+class CreateWeeklyPlanParams {
+  final DateTime weekStartDate;
+  final String? objectives;
+  final String? notes;
+  final List<WeeklyPlanItemEntity> items;
+
+  const CreateWeeklyPlanParams({
+    required this.weekStartDate,
+    this.objectives,
+    this.notes,
+    this.items = const [],
+  });
+}
+
+class CreateWeeklyPlanUseCase
+    implements UseCase<WeeklyPlanEntity, CreateWeeklyPlanParams> {
+  final WeeklyPlanRepository repository;
+  CreateWeeklyPlanUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, WeeklyPlanEntity>> call(
+      CreateWeeklyPlanParams p) async {
+    return repository.create(
+      WeeklyPlanEntity(
+        id: '',
+        officerActorId: '',
+        weekStartDate: p.weekStartDate,
+        weekEndDate: p.weekStartDate.add(const Duration(days: 6)),
+        objectives: p.objectives?.trim(),
+        notes: p.notes?.trim(),
+        status: 'draft',
+        items: p.items,
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/weekly_plan/domain/usecases/delete_weekly_plan_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../repositories/weekly_plan_repository.dart';
+
+class DeleteWeeklyPlanParams {
+  final String id;
+  const DeleteWeeklyPlanParams({required this.id});
+}
+
+class DeleteWeeklyPlanUseCase implements UseCase<void, DeleteWeeklyPlanParams> {
+  final WeeklyPlanRepository repository;
+  DeleteWeeklyPlanUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, void>> call(DeleteWeeklyPlanParams p) =>
+      repository.delete(p.id);
+}
+
+
+// === FILE: lib/features/weekly_plan/domain/usecases/get_all_weekly_plan_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/weekly_plan_entity.dart';
+import '../repositories/weekly_plan_repository.dart';
+
+class GetAllWeeklyPlanUseCase implements UseCase<List<WeeklyPlanEntity>, NoParams> {
+  final WeeklyPlanRepository repository;
+  GetAllWeeklyPlanUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, List<WeeklyPlanEntity>>> call(NoParams _) =>
+      repository.getAll();
+}
+
+
+// === FILE: lib/features/weekly_plan/domain/usecases/get_weekly_plan_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/weekly_plan_entity.dart';
+import '../repositories/weekly_plan_repository.dart';
+
+class GetWeeklyPlanParams {
+  final String id;
+  const GetWeeklyPlanParams({required this.id});
+}
+
+class GetWeeklyPlanUseCase implements UseCase<WeeklyPlanEntity, GetWeeklyPlanParams> {
+  final WeeklyPlanRepository repository;
+  GetWeeklyPlanUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, WeeklyPlanEntity>> call(GetWeeklyPlanParams p) =>
+      repository.getById(p.id);
+}
+
+
+// === FILE: lib/features/weekly_plan/domain/usecases/submit_weekly_plan_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/weekly_plan_entity.dart';
+import '../repositories/weekly_plan_repository.dart';
+
+class SubmitWeeklyPlanParams {
+  final String id;
+  const SubmitWeeklyPlanParams({required this.id});
+}
+
+class SubmitWeeklyPlanUseCase
+    implements UseCase<WeeklyPlanEntity, SubmitWeeklyPlanParams> {
+  final WeeklyPlanRepository repository;
+  SubmitWeeklyPlanUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, WeeklyPlanEntity>> call(
+      SubmitWeeklyPlanParams p) async {
+    return repository.submit(p.id);
+  }
+}
+
+// === FILE: lib/features/weekly_plan/domain/usecases/update_weekly_plan_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/weekly_plan_entity.dart';
+import '../repositories/weekly_plan_repository.dart';
+
+class UpdateWeeklyPlanParams {
+  final WeeklyPlanEntity entity;
+  const UpdateWeeklyPlanParams({required this.entity});
+}
+
+class UpdateWeeklyPlanUseCase implements UseCase<WeeklyPlanEntity, UpdateWeeklyPlanParams> {
+  final WeeklyPlanRepository repository;
+  UpdateWeeklyPlanUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, WeeklyPlanEntity>> call(UpdateWeeklyPlanParams p) async {
+    return repository.update(p.entity);
+  }
+}
+
+
+// === FILE: lib/features/weekly_plan/domain/value_objects/weekly_plan_status.dart ===
+import 'package:flutter/material.dart';
+
+enum WeeklyPlanStatus {
+  draft,
+  submitted,
+  approved,
+  rejected,
+}
+
+extension WeeklyPlanStatusX on WeeklyPlanStatus {
+  static const Map<WeeklyPlanStatus, Set<WeeklyPlanStatus>> _transitions = {
+    WeeklyPlanStatus.draft:     {WeeklyPlanStatus.submitted},
+    WeeklyPlanStatus.submitted: {WeeklyPlanStatus.approved, WeeklyPlanStatus.rejected},
+    WeeklyPlanStatus.rejected:  {WeeklyPlanStatus.submitted},
+    WeeklyPlanStatus.approved:  {},
+  };
+
+  static const WeeklyPlanStatus initial = WeeklyPlanStatus.draft;
+
+  bool canTransitionTo(WeeklyPlanStatus target) =>
+      _transitions[this]?.contains(target) ?? false;
+
+  String get displayName => switch (this) {
+    WeeklyPlanStatus.draft     => 'Draft',
+    WeeklyPlanStatus.submitted => 'Submitted',
+    WeeklyPlanStatus.approved  => 'Approved',
+    WeeklyPlanStatus.rejected  => 'Rejected',
+  };
+
+  Color get color => switch (this) {
+    WeeklyPlanStatus.draft     => Colors.grey,
+    WeeklyPlanStatus.submitted => Colors.blue,
+    WeeklyPlanStatus.approved  => Colors.green,
+    WeeklyPlanStatus.rejected  => Colors.red,
+  };
+
+  static WeeklyPlanStatus fromString(String? value) =>
+      WeeklyPlanStatus.values.firstWhere(
+        (e) => e.name == value,
+        orElse: () => WeeklyPlanStatus.draft,
+      );
+}
+
+// === FILE: lib/features/weekly_plan/presentation/bloc/weekly_plan_bloc.dart ===
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../../domain/services/weekly_plan_domain_service.dart';
+import '../../domain/usecases/create_weekly_plan_usecase.dart';
+import '../../domain/usecases/delete_weekly_plan_usecase.dart';
+import '../../domain/usecases/get_weekly_plan_usecase.dart';
+import '../../domain/usecases/get_all_weekly_plan_usecase.dart';
+import '../../domain/usecases/update_weekly_plan_usecase.dart';
+import 'weekly_plan_event.dart';
+import 'weekly_plan_state.dart';
+
+class WeeklyPlanBloc extends Bloc<WeeklyPlanEvent, WeeklyPlanState> {
+  final GetAllWeeklyPlanUseCase getAllUseCase;
+  final GetWeeklyPlanUseCase getUseCase;
+  final CreateWeeklyPlanUseCase createUseCase;
+  final UpdateWeeklyPlanUseCase updateUseCase;
+  final DeleteWeeklyPlanUseCase deleteUseCase;
+  final WeeklyPlanDomainService domainService;
+
+  WeeklyPlanBloc({
+    required this.getAllUseCase,
+    required this.getUseCase,
+    required this.createUseCase,
+    required this.updateUseCase,
+    required this.deleteUseCase,
+    required this.domainService,
+  }) : super(WeeklyPlanInitial()) {
+    on<WeeklyPlanLoadAllRequested>(_onLoadAll);
+    on<WeeklyPlanLoadOneRequested>(_onLoadOne);
+    on<WeeklyPlanCreateRequested>(_onCreate);
+    on<WeeklyPlanUpdateRequested>(_onUpdate);
+    on<WeeklyPlanDeleteRequested>(_onDelete);
+    on<WeeklyPlanSubmitRequested>(_onSubmit);
+    on<WeeklyPlanFormReset>((_, emit) => emit(WeeklyPlanInitial()));
+  }
+
+  Future<void> _onLoadAll(
+    WeeklyPlanLoadAllRequested event,
+    Emitter<WeeklyPlanState> emit,
+  ) async {
+    emit(WeeklyPlanLoading());
+    final result = await getAllUseCase(NoParams());
+    result.fold(
+      (f) => emit(WeeklyPlanFailure(f.message)),
+      (items) => items.isEmpty
+          ? emit(WeeklyPlanEmpty())
+          : emit(WeeklyPlanListLoaded(items)),
+    );
+  }
+
+  Future<void> _onLoadOne(
+    WeeklyPlanLoadOneRequested event,
+    Emitter<WeeklyPlanState> emit,
+  ) async {
+    emit(WeeklyPlanLoading());
+    final result = await getUseCase(GetWeeklyPlanParams(id: event.id));
+    result.fold(
+      (f) => emit(WeeklyPlanFailure(f.message)),
+      (item) => emit(WeeklyPlanDetailLoaded(item)),
+    );
+  }
+
+  Future<void> _onCreate(
+    WeeklyPlanCreateRequested event,
+    Emitter<WeeklyPlanState> emit,
+  ) async {
+    emit(WeeklyPlanLoading());
+    final result = await createUseCase(event.params);
+    result.fold(
+      (f) => emit(WeeklyPlanFailure(f.message)),
+      (_) => emit(WeeklyPlanOperationSuccess('Plan created successfully')),
+    );
+  }
+
+  Future<void> _onUpdate(
+    WeeklyPlanUpdateRequested event,
+    Emitter<WeeklyPlanState> emit,
+  ) async {
+    emit(WeeklyPlanLoading());
+    final result = await updateUseCase(UpdateWeeklyPlanParams(entity: event.entity));
+    result.fold(
+      (f) => emit(WeeklyPlanFailure(f.message)),
+      (_) => emit(WeeklyPlanOperationSuccess('Plan updated successfully')),
+    );
+  }
+
+  Future<void> _onDelete(
+    WeeklyPlanDeleteRequested event,
+    Emitter<WeeklyPlanState> emit,
+  ) async {
+    emit(WeeklyPlanLoading());
+    final result = await deleteUseCase(DeleteWeeklyPlanParams(id: event.id));
+    result.fold(
+      (f) => emit(WeeklyPlanFailure(f.message)),
+      (_) => emit(WeeklyPlanOperationSuccess('Plan deleted')),
+    );
+  }
+
+  Future<void> _onSubmit(
+    WeeklyPlanSubmitRequested event,
+    Emitter<WeeklyPlanState> emit,
+  ) async {
+    emit(WeeklyPlanLoading());
+    final result = await domainService.submit(event.id);
+    result.fold(
+      (f) => emit(WeeklyPlanFailure(f.message)),
+      (entity) => emit(
+        WeeklyPlanOperationSuccess(
+          'Plan submitted successfully',
+          updatedItem: entity,
+        ),
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/weekly_plan/presentation/bloc/weekly_plan_event.dart ===
+import '../../domain/entities/weekly_plan_entity.dart';
+import '../../domain/usecases/create_weekly_plan_usecase.dart';
+
+abstract class WeeklyPlanEvent {}
+
+class WeeklyPlanLoadAllRequested extends WeeklyPlanEvent {}
+
+class WeeklyPlanLoadOneRequested extends WeeklyPlanEvent {
+  final String id;
+  WeeklyPlanLoadOneRequested(this.id);
+}
+
+class WeeklyPlanCreateRequested extends WeeklyPlanEvent {
+  final CreateWeeklyPlanParams params;
+  WeeklyPlanCreateRequested(this.params);
+}
+
+class WeeklyPlanUpdateRequested extends WeeklyPlanEvent {
+  final WeeklyPlanEntity entity;
+  WeeklyPlanUpdateRequested(this.entity);
+}
+
+class WeeklyPlanDeleteRequested extends WeeklyPlanEvent {
+  final String id;
+  WeeklyPlanDeleteRequested(this.id);
+}
+
+class WeeklyPlanSubmitRequested extends WeeklyPlanEvent {
+  final String id;
+  WeeklyPlanSubmitRequested(this.id);
+}
+
+class WeeklyPlanFormReset extends WeeklyPlanEvent {}
+
+// === FILE: lib/features/weekly_plan/presentation/bloc/weekly_plan_state.dart ===
+import '../../domain/entities/weekly_plan_entity.dart';
+
+abstract class WeeklyPlanState {}
+
+class WeeklyPlanInitial extends WeeklyPlanState {}
+class WeeklyPlanLoading extends WeeklyPlanState {}
+
+class WeeklyPlanListLoaded extends WeeklyPlanState {
+  final List<WeeklyPlanEntity> items;
+  WeeklyPlanListLoaded(this.items);
+}
+
+class WeeklyPlanDetailLoaded extends WeeklyPlanState {
+  final WeeklyPlanEntity item;
+  WeeklyPlanDetailLoaded(this.item);
+}
+
+class WeeklyPlanOperationSuccess extends WeeklyPlanState {
+  final String message;
+  final WeeklyPlanEntity? updatedItem;
+  WeeklyPlanOperationSuccess(this.message, {this.updatedItem});
+}
+
+class WeeklyPlanEmpty extends WeeklyPlanState {}
+
+class WeeklyPlanFailure extends WeeklyPlanState {
+  final String message;
+  WeeklyPlanFailure(this.message);
+}
+
+
+// === FILE: lib/features/weekly_plan/presentation/enums/weekly_plan_form_node.dart ===
+/// Form navigation node for WeeklyPlan.
+/// Generated per-feature -- use WeeklyPlanFormNode to avoid conflicts
+/// across features that each have their own form pages.
+enum WeeklyPlanFormNode { create, edit }
+
+
+// === FILE: lib/features/weekly_plan/presentation/pages/weekly_plan_detail_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../domain/entities/weekly_plan_entity.dart';
+import '../../domain/value_objects/weekly_plan_status.dart';
+import '../bloc/weekly_plan_bloc.dart';
+import '../bloc/weekly_plan_event.dart';
+import '../bloc/weekly_plan_state.dart';
+import '../../../../app/routes/app_router.dart';
+
+class WeeklyPlanDetailPage extends StatelessWidget {
+  const WeeklyPlanDetailPage({super.key});
+
+  String _fmtDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Plan Detail')),
+      body: BlocConsumer<WeeklyPlanBloc, WeeklyPlanState>(
+        listener: (c, s) {
+          if (s is WeeklyPlanOperationSuccess) {
+            ScaffoldMessenger.of(
+              c,
+            ).showSnackBar(SnackBar(content: Text(s.message)));
+            if (s.updatedItem != null) {
+              c.read<WeeklyPlanBloc>().add(
+                WeeklyPlanLoadOneRequested(s.updatedItem!.id),
+              );
+            } else {
+              c.pop();
+            }
+          }
+          if (s is WeeklyPlanFailure) {
+            ScaffoldMessenger.of(c).showSnackBar(
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
+            );
+          }
+        },
+        builder: (c, s) {
+          if (s is WeeklyPlanLoading || s is WeeklyPlanInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (s is WeeklyPlanFailure) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 48, color: scheme.error),
+                  const SizedBox(height: 16),
+                  Text(s.message),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => c.pop(),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Go Back'),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (s is WeeklyPlanDetailLoaded) return _body(context, s.item);
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, WeeklyPlanEntity item) {
+    final scheme = Theme.of(context).colorScheme;
+    final st = WeeklyPlanStatusX.fromString(item.status);
+    final isWide = MediaQuery.of(context).size.width >= 600;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
+        vertical: 16,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: st.color.withValues(alpha: 0.15),
+                      child: Icon(
+                        Icons.calendar_month,
+                        color: st.color,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_fmtDate(item.weekStartDate)} – ${_fmtDate(item.weekEndDate)}',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: st.color.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: st.color.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Text(
+                              st.displayName,
+                              style: TextStyle(
+                                color: st.color,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Officer Actions
+            _actions(context, item, st),
+
+            // Rejection reason
+            if (item.rejectionReason != null &&
+                item.rejectionReason!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Card(
+                color: scheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.feedback_outlined,
+                            color: scheme.onErrorContainer,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Manager Feedback',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  color: scheme.onErrorContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        item.rejectionReason!,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: scheme.onErrorContainer,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+
+            // Objectives
+            if (item.objectives != null && item.objectives!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Objectives / Planned Activities',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Divider(height: 20),
+                      Text(
+                        item.objectives!,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(height: 1.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+
+            // Plan Items
+            if (item.items.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Planned Visits (${item.items.length})',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Divider(height: 20),
+                      ...item.items.map(
+                        (pi) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.event_note,
+                                size: 18,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      pi.customerName ??
+                                          pi.title ??
+                                          'General Activity',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                    Text(
+                                      '${pi.plannedDate.day}/${pi.plannedDate.month}/${pi.plannedDate.year}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                    if (pi.objective != null)
+                                      Text(
+                                        pi.objective!,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            // Planned Visits / Items
+            if (item.items.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Planned Visits (${item.items.length})',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+
+            // Plan Details
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Plan Details',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Divider(height: 24),
+                    if (item.notes != null && item.notes!.isNotEmpty)
+                      _row(context, Icons.notes, 'Notes', item.notes!),
+                    if (item.submittedAt != null)
+                      _row(
+                        context,
+                        Icons.upload,
+                        'Submitted',
+                        _fmtDate(item.submittedAt!),
+                      ),
+                    if (item.approvedAt != null)
+                      _row(
+                        context,
+                        Icons.check_circle_outline,
+                        'Approved',
+                        _fmtDate(item.approvedAt!),
+                      ),
+                    if (item.rejectedAt != null)
+                      _row(
+                        context,
+                        Icons.cancel_outlined,
+                        'Rejected',
+                        _fmtDate(item.rejectedAt!),
+                      ),
+                    if (item.createdAt != null)
+                      _row(
+                        context,
+                        Icons.calendar_today,
+                        'Created',
+                        _fmtDate(item.createdAt!),
+                      ),
+                    _row(context, Icons.fingerprint, 'ID', item.id),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 80),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _actions(
+    BuildContext context,
+    WeeklyPlanEntity item,
+    WeeklyPlanStatus st,
+  ) {
+    final actions = <Widget>[];
+
+    if (st == WeeklyPlanStatus.draft || st == WeeklyPlanStatus.rejected) {
+      actions.add(
+        _btn(
+          context,
+          Icons.send_outlined,
+          st == WeeklyPlanStatus.rejected ? 'Resubmit' : 'Submit Plan',
+          Colors.blue,
+          () => context.read<WeeklyPlanBloc>().add(
+            WeeklyPlanSubmitRequested(item.id),
+          ),
+        ),
+      );
+    }
+
+    if (st == WeeklyPlanStatus.draft || st == WeeklyPlanStatus.rejected) {
+      actions.add(
+        _btn(
+          context,
+          Icons.edit_outlined,
+          'Edit',
+          Colors.orange,
+          () => context.push(AppRouter.weeklyPlanEditPath(item.id)),
+        ),
+      );
+    }
+
+    if (actions.isEmpty) return const SizedBox.shrink();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Actions',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Divider(height: 20),
+            Wrap(spacing: 10, runSpacing: 10, children: actions),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _btn(
+    BuildContext c,
+    IconData icon,
+    String label,
+    Color color,
+    VoidCallback onPressed,
+  ) => FilledButton.tonalIcon(
+    onPressed: onPressed,
+    icon: Icon(icon, size: 18, color: color),
+    label: Text(label),
+    style: FilledButton.styleFrom(
+      minimumSize: Size.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    ),
+  );
+
+  Widget _row(BuildContext c, IconData icon, String label, String value) {
+    final scheme = Theme.of(c).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 100,
+            child: Text(
+              label,
+              style: Theme.of(
+                c,
+              ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: Theme.of(
+                c,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/weekly_plan/presentation/pages/weekly_plan_form_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../features/customer/domain/entities/customer_entity.dart';
+import '../../../../features/customer/presentation/bloc/customer_bloc.dart';
+import '../../../../features/customer/presentation/bloc/customer_event.dart';
+import '../../../../features/customer/presentation/bloc/customer_state.dart';
+import '../enums/weekly_plan_form_node.dart';
+import '../bloc/weekly_plan_bloc.dart';
+import '../bloc/weekly_plan_event.dart';
+import '../bloc/weekly_plan_state.dart';
+import '../../domain/entities/weekly_plan_entity.dart';
+import '../../domain/usecases/create_weekly_plan_usecase.dart';
+import '../../domain/value_objects/weekly_plan_status.dart';
+
+class WeeklyPlanFormPage extends StatefulWidget {
+  final WeeklyPlanFormNode mode;
+  final String? id;
+  const WeeklyPlanFormPage({
+    super.key,
+    this.mode = WeeklyPlanFormNode.create,
+    this.id,
+  });
+  @override
+  State<WeeklyPlanFormPage> createState() => _WeeklyPlanFormPageState();
+}
+
+class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
+  final _formKey = GlobalKey<FormState>();
+  DateTime? _weekStartDate;
+  final _objectivesCtl = TextEditingController();
+  final _notesCtl = TextEditingController();
+  final List<_ItemDraft> _items = [];
+  bool _isSubmitting = false, _fieldsPopulated = false;
+  bool get _isEdit => widget.mode == WeeklyPlanFormNode.edit;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<CustomerBloc>().add(CustomerLoadAllRequested());
+  }
+
+  @override
+  void dispose() {
+    _objectivesCtl.dispose();
+    _notesCtl.dispose();
+    super.dispose();
+  }
+
+  void _populate(WeeklyPlanDetailLoaded s) {
+    if (_isEdit && !_fieldsPopulated) {
+      final st = WeeklyPlanStatusX.fromString(s.item.status);
+      if (st != WeeklyPlanStatus.draft && st != WeeklyPlanStatus.rejected) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) Navigator.of(context).pop();
+        });
+        return;
+      }
+      _weekStartDate = s.item.weekStartDate;
+      _objectivesCtl.text = s.item.objectives ?? '';
+      _notesCtl.text = s.item.notes ?? '';
+      _items.clear();
+      for (final item in s.item.items) {
+        _items.add(
+          _ItemDraft(
+            customerId: item.customerId,
+            customerName: item.customerName,
+            title: item.title,
+            objective: item.objective,
+            plannedDate: item.plannedDate,
+            notes: item.notes,
+          ),
+        );
+      }
+      _fieldsPopulated = true;
+    }
+  }
+
+  // Force selection to the Monday of the picked week
+  Future<void> _pickWeekStart() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _weekStartDate ?? DateTime.now(),
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2030),
+      helpText: 'Select any day — week starts Monday',
+    );
+    if (picked != null) {
+      final monday = picked.subtract(Duration(days: picked.weekday - 1));
+      setState(() => _weekStartDate = monday);
+    }
+  }
+
+  String _fmtDate(DateTime? d) =>
+      d != null ? '${d.day}/${d.month}/${d.year}' : 'Select week start date';
+
+  String _fmtDateShort(DateTime d) => '${d.day}/${d.month}/${d.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isWide = MediaQuery.of(context).size.width >= 600;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(_isEdit ? 'Edit Plan' : 'New Weekly Plan')),
+      body: BlocListener<WeeklyPlanBloc, WeeklyPlanState>(
+        listener: (c, s) {
+          if (s is WeeklyPlanDetailLoaded) {
+            setState(() => _populate(s));
+          }
+          if (s is WeeklyPlanOperationSuccess) {
+            setState(() => _isSubmitting = false);
+            Navigator.of(c).pop(true);
+          }
+          if (s is WeeklyPlanFailure) {
+            setState(() => _isSubmitting = false);
+            ScaffoldMessenger.of(c).showSnackBar(
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
+            );
+          }
+        },
+        child: BlocBuilder<WeeklyPlanBloc, WeeklyPlanState>(
+          builder: (c, s) {
+            if (_isEdit && s is WeeklyPlanLoading && !_fieldsPopulated) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isWide
+                      ? MediaQuery.of(context).size.width * 0.1
+                      : 16,
+                  vertical: 16,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // ── Week Start ──────────────────────
+                      InkWell(
+                        onTap: _pickWeekStart,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: 'Week Starting (Monday)',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.date_range),
+                            suffixText: _weekStartDate != null
+                                ? 'ends ${_fmtDateShort(_weekStartDate!.add(const Duration(days: 6)))}'
+                                : null,
+                          ),
+                          child: Text(
+                            _fmtDate(_weekStartDate),
+                            style: _weekStartDate != null
+                                ? null
+                                : Theme.of(
+                                    context,
+                                  ).textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                          ),
+                        ),
+                      ),
+                      if (_weekStartDate == null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, left: 12),
+                          child: Text(
+                            'Week start date is required',
+                            style: TextStyle(color: scheme.error, fontSize: 12),
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+
+                      // ── Objectives ──────────────────────
+                      TextFormField(
+                        controller: _objectivesCtl,
+                        decoration: const InputDecoration(
+                          labelText: 'Objectives / Planned Activities',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.task_outlined),
+                          hintText: 'What do you plan to achieve this week?',
+                        ),
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // ── Notes ───────────────────────────
+                      TextFormField(
+                        controller: _notesCtl,
+                        decoration: const InputDecoration(
+                          labelText: 'Notes',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.notes_outlined),
+                        ),
+                        maxLines: 2,
+                        textCapitalization: TextCapitalization.sentences,
+                      ),
+                      const SizedBox(height: 24),
+
+                      // ── Items ───────────────────────────
+                      _ItemsSection(
+                        items: _items,
+                        weekStart: _weekStartDate,
+                        onChanged: () => setState(() {}),
+                      ),
+                      const SizedBox(height: 32),
+
+                      // ── Submit ──────────────────────────
+                      FilledButton.icon(
+                        onPressed: _isSubmitting ? null : _submit,
+                        icon: _isSubmitting
+                            ? const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(_isEdit ? Icons.save : Icons.calendar_month),
+                        label: Text(_isEdit ? 'Save Changes' : 'Create Plan'),
+                      ),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  void _submit() {
+    if (_weekStartDate == null) {
+      setState(() {}); // trigger inline error display
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a week start date')),
+      );
+      return;
+    }
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSubmitting = true);
+
+    final itemEntities = _items
+        .where((i) => i.plannedDate != null)
+        .map(
+          (i) => WeeklyPlanItemEntity(
+            customerId: i.customerId,
+            customerName: i.customerName,
+            title: i.title,
+            objective: i.objective,
+            plannedDate: i.plannedDate!,
+            notes: i.notes,
+          ),
+        )
+        .toList();
+
+    if (_isEdit) {
+      final s = context.read<WeeklyPlanBloc>().state;
+      if (s is WeeklyPlanDetailLoaded) {
+        context.read<WeeklyPlanBloc>().add(
+          WeeklyPlanUpdateRequested(
+            s.item.copyWith(
+              weekStartDate: _weekStartDate,
+              weekEndDate: _weekStartDate!.add(const Duration(days: 6)),
+              objectives: _objectivesCtl.text.trim(),
+              notes: _notesCtl.text.trim(),
+              items: itemEntities,
+            ),
+          ),
+        );
+      }
+    } else {
+      context.read<WeeklyPlanBloc>().add(
+        WeeklyPlanCreateRequested(
+          CreateWeeklyPlanParams(
+            weekStartDate: _weekStartDate!,
+            objectives: _objectivesCtl.text.trim(),
+            notes: _notesCtl.text.trim(),
+            items: itemEntities,
+          ),
+        ),
+      );
+    }
+  }
+}
+
+// ── Item draft model ─────────────────────────────────────────
+class _ItemDraft {
+  String? customerId;
+  String? customerName;
+  String? title;
+  String? objective;
+  DateTime? plannedDate;
+  String? notes;
+  _ItemDraft({
+    this.customerId,
+    this.customerName,
+    this.title,
+    this.objective,
+    this.plannedDate,
+    this.notes,
+  });
+}
+
+// ── Items section widget ─────────────────────────────────────
+class _ItemsSection extends StatelessWidget {
+  final List<_ItemDraft> items;
+  final DateTime? weekStart;
+  final VoidCallback onChanged;
+
+  const _ItemsSection({
+    required this.items,
+    required this.weekStart,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Planned Visits / Activities',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: () {
+                items.add(_ItemDraft(plannedDate: weekStart));
+                onChanged();
+              },
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add'),
+            ),
+          ],
+        ),
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'No items added — optional',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ...items.asMap().entries.map((entry) {
+          final i = entry.key;
+          final item = entry.value;
+          return _ItemCard(
+            item: item,
+            index: i,
+            weekStart: weekStart,
+            onRemove: () {
+              items.removeAt(i);
+              onChanged();
+            },
+            onChanged: onChanged,
+          );
+        }),
+      ],
+    );
+  }
+}
+
+// ── Single item card ─────────────────────────────────────────
+class _ItemCard extends StatefulWidget {
+  final _ItemDraft item;
+  final int index;
+  final DateTime? weekStart;
+  final VoidCallback onRemove;
+  final VoidCallback onChanged;
+
+  const _ItemCard({
+    required this.item,
+    required this.index,
+    required this.weekStart,
+    required this.onRemove,
+    required this.onChanged,
+  });
+
+  @override
+  State<_ItemCard> createState() => _ItemCardState();
+}
+
+class _ItemCardState extends State<_ItemCard> {
+  late final TextEditingController _titleCtl;
+  late final TextEditingController _objectiveCtl;
+  late final TextEditingController _notesCtl;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtl = TextEditingController(text: widget.item.title ?? '');
+    _objectiveCtl = TextEditingController(text: widget.item.objective ?? '');
+    _notesCtl = TextEditingController(text: widget.item.notes ?? '');
+  }
+
+  @override
+  void dispose() {
+    _titleCtl.dispose();
+    _objectiveCtl.dispose();
+    _notesCtl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final first = widget.weekStart ?? DateTime.now();
+    final last = first.add(const Duration(days: 6));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: widget.item.plannedDate ?? first,
+      firstDate: first,
+      lastDate: last,
+      helpText: 'Pick a day within this week',
+    );
+    if (picked != null) {
+      setState(() => widget.item.plannedDate = picked);
+      widget.onChanged();
+    }
+  }
+
+  String _fmtDate(DateTime? d) =>
+      d != null ? '${d.day}/${d.month}/${d.year}' : 'Pick date';
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 14,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Text(
+                    '${widget.index + 1}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Item ${widget.index + 1}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                IconButton(
+                  icon: Icon(Icons.close, size: 18, color: scheme.error),
+                  onPressed: widget.onRemove,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Customer picker
+            BlocBuilder<CustomerBloc, CustomerState>(
+              builder: (context, state) {
+                if (state is CustomerLoading || state is CustomerInitial) {
+                  return const SizedBox(
+                    height: 56,
+                    child: Center(child: LinearProgressIndicator()),
+                  );
+                }
+                if (state is CustomerFailure) {
+                  return InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Customer (optional)',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                      errorText: 'Could not load customers',
+                    ),
+                    child: const Text('—'),
+                  );
+                }
+                final customers = state is CustomerListLoaded
+                    ? state.items
+                    : <CustomerEntity>[];
+                return DropdownButtonFormField<String>(
+                  value: widget.item.customerId,
+                  decoration: const InputDecoration(
+                    labelText: 'Customer (optional)',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.store_outlined),
+                    isDense: true,
+                  ),
+                  items: [
+                    const DropdownMenuItem(
+                      value: null,
+                      child: Text('— No specific customer —'),
+                    ),
+                    ...customers.map(
+                      (c) => DropdownMenuItem(
+                        value: c.id,
+                        child: Text(c.name, overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    setState(() {
+                      widget.item.customerId = v;
+                      widget.item.customerName = v == null
+                          ? null
+                          : customers.firstWhere((c) => c.id == v).name;
+                    });
+                    widget.onChanged();
+                  },
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+
+            // Date picker
+            InkWell(
+              onTap: _pickDate,
+              borderRadius: BorderRadius.circular(8),
+              child: InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Planned Date *',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.event),
+                  isDense: true,
+                ),
+                child: Text(_fmtDate(widget.item.plannedDate)),
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Title
+            TextField(
+              controller: _titleCtl,
+              decoration: const InputDecoration(
+                labelText: 'Title (optional)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (v) {
+                widget.item.title = v.trim().isEmpty ? null : v;
+                widget.onChanged();
+              },
+            ),
+            const SizedBox(height: 10),
+
+            // Objective
+            TextField(
+              controller: _objectiveCtl,
+              decoration: const InputDecoration(
+                labelText: 'Item Objective (optional)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              maxLines: 2,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (v) {
+                widget.item.objective = v.trim().isEmpty ? null : v;
+                widget.onChanged();
+              },
+            ),
+            const SizedBox(height: 10),
+
+            // Notes
+            TextField(
+              controller: _notesCtl,
+              decoration: const InputDecoration(
+                labelText: 'Notes (optional)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (v) {
+                widget.item.notes = v.trim().isEmpty ? null : v;
+                widget.onChanged();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/weekly_plan/presentation/pages/weekly_plan_list_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
+import '../../domain/entities/weekly_plan_entity.dart';
+import '../bloc/weekly_plan_bloc.dart';
+import '../bloc/weekly_plan_event.dart';
+import '../bloc/weekly_plan_state.dart';
+import '../widgets/weekly_plan_tiles.dart';
+
+enum _ViewMode { cards, list, details }
+
+class WeeklyPlanListPage extends StatefulWidget {
+  const WeeklyPlanListPage({super.key});
+  @override
+  State<WeeklyPlanListPage> createState() => _WeeklyPlanListPageState();
+}
+
+class _WeeklyPlanListPageState extends State<WeeklyPlanListPage> {
+  _ViewMode _viewMode = _ViewMode.cards;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<WeeklyPlanBloc>().add(WeeklyPlanLoadAllRequested());
+  }
+
+  void _nav(String id) => context.push(AppRouter.weeklyPlanDetailPath(id));
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Weekly Plans'),
+        actions: [_toggle(scheme), const SizedBox(width: 8)],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(AppRouter.weeklyPlanCreate),
+        icon: const Icon(Icons.add),
+        label: const Text('New Plan'),
+      ),
+      body: BlocConsumer<WeeklyPlanBloc, WeeklyPlanState>(
+        listener: (c, s) {
+          if (s is WeeklyPlanOperationSuccess) {
+            ScaffoldMessenger.of(
+              c,
+            ).showSnackBar(SnackBar(content: Text(s.message)));
+            c.read<WeeklyPlanBloc>().add(WeeklyPlanLoadAllRequested());
+          }
+          if (s is WeeklyPlanFailure)
+            ScaffoldMessenger.of(c).showSnackBar(
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
+            );
+        },
+        builder: (c, s) {
+          if (s is WeeklyPlanLoading || s is WeeklyPlanInitial)
+            return const Center(child: CircularProgressIndicator());
+          if (s is WeeklyPlanEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.event_busy,
+                    size: 64,
+                    color: scheme.outlineVariant,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No weekly plans submitted yet.',
+                    style: Theme.of(c).textTheme.titleMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (s is WeeklyPlanFailure) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 48, color: scheme.error),
+                  const SizedBox(height: 16),
+                  Text(s.message),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => c.read<WeeklyPlanBloc>().add(
+                      WeeklyPlanLoadAllRequested(),
+                    ),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (s is WeeklyPlanListLoaded) {
+            return RefreshIndicator(
+              onRefresh: () async =>
+                  c.read<WeeklyPlanBloc>().add(WeeklyPlanLoadAllRequested()),
+              child: _buildView(s.items),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  Widget _toggle(ColorScheme scheme) {
+    const m = [
+      (_ViewMode.cards, Icons.dashboard_outlined, 'Cards'),
+      (_ViewMode.list, Icons.view_list_outlined, 'List'),
+      (_ViewMode.details, Icons.table_rows_outlined, 'Details'),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      padding: const EdgeInsets.all(2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: m.map((e) {
+          final sel = e.$1 == _viewMode;
+          return Tooltip(
+            message: e.$3,
+            child: GestureDetector(
+              onTap: () => setState(() => _viewMode = e.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: sel ? scheme.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  e.$2,
+                  size: 18,
+                  color: sel ? scheme.onPrimary : scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildView(List<WeeklyPlanEntity> items) => switch (_viewMode) {
+    _ViewMode.cards => _cards(items),
+    _ViewMode.list => _list(items),
+    _ViewMode.details => _details(items),
+  };
+
+  Widget _cards(List<WeeklyPlanEntity> items) {
+    final w = MediaQuery.of(context).size.width;
+    if (w >= 1024)
+      return GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: w >= 1200 ? 3 : 2,
+          childAspectRatio: 2.2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 0,
+        ),
+        itemCount: items.length,
+        itemBuilder: (_, i) =>
+            WeeklyPlanCardTile(item: items[i], onTap: () => _nav(items[i].id)),
+      );
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: items.length,
+      itemBuilder: (_, i) =>
+          WeeklyPlanCardTile(item: items[i], onTap: () => _nav(items[i].id)),
+    );
+  }
+
+  Widget _list(List<WeeklyPlanEntity> items) => ListView.builder(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    itemCount: items.length,
+    itemBuilder: (_, i) =>
+        WeeklyPlanListRow(item: items[i], onTap: () => _nav(items[i].id)),
+  );
+
+  Widget _details(List<WeeklyPlanEntity> items) {
+    final scheme = Theme.of(context).colorScheme;
+    final hdr = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.5,
+      color: scheme.onSurfaceVariant,
+    );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 40),
+                const SizedBox(width: 12),
+                Expanded(flex: 3, child: Text('Week', style: hdr)),
+                Expanded(flex: 1, child: Text('Targets', style: hdr)),
+                Expanded(flex: 1, child: Text('Status', style: hdr)),
+              ],
+            ),
+          ),
+          ...items.asMap().entries.map(
+            (e) => WeeklyPlanTableRow(
+              item: e.value,
+              isLast: e.key == items.length - 1,
+              onTap: () => _nav(e.value.id),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/weekly_plan/presentation/widgets/weekly_plan_card.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/weekly_plan_entity.dart';
+import '../../domain/value_objects/weekly_plan_status.dart';
+import 'weekly_plan_status_badge.dart';
+
+class WeeklyPlanCard extends StatelessWidget {
+  final WeeklyPlanEntity item;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const WeeklyPlanCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: onTap,
+        title: Text(
+          '${item.weekStartDate.day}/${item.weekStartDate.month}/${item.weekStartDate.year} – ${item.weekEndDate.day}/${item.weekEndDate.month}/${item.weekEndDate.year}',
+          style: Theme.of(context)
+              .textTheme
+              .bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(item.officerActorId),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WeeklyPlanStatusBadge(
+                status: WeeklyPlanStatusX.fromString(item.status),
+                compact: true),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: Icon(Icons.delete_outline, color: scheme.error),
+              tooltip: 'Delete',
+              onPressed: () => _confirmDelete(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete?'),
+        content: const Text('Remove this plan? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onDelete();
+  }
+}
+
+// === FILE: lib/features/weekly_plan/presentation/widgets/weekly_plan_status_badge.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/value_objects/weekly_plan_status.dart';
+
+class WeeklyPlanStatusBadge extends StatelessWidget {
+  final WeeklyPlanStatus status;
+  final bool compact;
+
+  const WeeklyPlanStatusBadge({
+    super.key,
+    required this.status,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 10,
+        vertical: compact ? 2 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: status.color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: status.color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        status.displayName,
+        style: TextStyle(
+          color: status.color,
+          fontSize: compact ? 10 : 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/weekly_plan/presentation/widgets/weekly_plan_tiles.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/weekly_plan_entity.dart';
+import '../../domain/value_objects/weekly_plan_status.dart';
+
+String _fmtDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
+
+class WeeklyPlanCardTile extends StatelessWidget {
+  final WeeklyPlanEntity item;
+  final VoidCallback onTap;
+  const WeeklyPlanCardTile({super.key, required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final st = WeeklyPlanStatusX.fromString(item.status);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: st.color.withValues(alpha: 0.15),
+                  child: Icon(Icons.calendar_month, color: st.color, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '${_fmtDate(item.weekStartDate)} – ${_fmtDate(item.weekEndDate)}',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: st.color.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: st.color.withValues(alpha: 0.4)),
+                  ),
+                  child: Text(st.displayName,
+                      style: TextStyle(
+                          color: st.color,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600)),
+                ),
+              ]),
+              if (item.objectives != null && item.objectives!.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  item.objectives!,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              if (item.items.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(children: [
+                  Icon(Icons.store, size: 14, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${item.items.length} visit(s) planned',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ]),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class WeeklyPlanListRow extends StatelessWidget {
+  final WeeklyPlanEntity item;
+  final VoidCallback onTap;
+  const WeeklyPlanListRow({super.key, required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final st = WeeklyPlanStatusX.fromString(item.status);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Row(children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: st.color.withValues(alpha: 0.15),
+              child: Icon(Icons.calendar_month, color: st.color, size: 18),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${_fmtDate(item.weekStartDate)} – ${_fmtDate(item.weekEndDate)}',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    '${item.items.length} visit(s)',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: st.color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(st.displayName,
+                  style: TextStyle(
+                      color: st.color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class WeeklyPlanTableRow extends StatelessWidget {
+  final WeeklyPlanEntity item;
+  final bool isLast;
+  final VoidCallback onTap;
+  const WeeklyPlanTableRow(
+      {super.key, required this.item, required this.isLast, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final st = WeeklyPlanStatusX.fromString(item.status);
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: isLast
+                ? BorderSide.none
+                : BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.3)),
+          ),
+        ),
+        child: Row(children: [
+          CircleAvatar(
+            radius: 14,
+            backgroundColor: st.color.withValues(alpha: 0.15),
+            child: Icon(Icons.calendar_month, color: st.color, size: 14),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: Text(
+              '${_fmtDate(item.weekStartDate)} – ${_fmtDate(item.weekEndDate)}',
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(
+            flex: 1,
+            child: Text(
+              '${item.items.length}',
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          Expanded(
+            flex: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: st.color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(st.displayName,
+                  style: TextStyle(
+                      color: st.color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600),
+                  textAlign: TextAlign.center),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+

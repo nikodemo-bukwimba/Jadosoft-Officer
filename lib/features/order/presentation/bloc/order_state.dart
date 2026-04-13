@@ -1,4 +1,5 @@
-﻿import '../../domain/entities/order_entity.dart';
+﻿// order_state.dart — Officer App
+import '../../domain/entities/order_entity.dart';
 
 abstract class OrderState {}
 

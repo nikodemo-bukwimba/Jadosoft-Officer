@@ -17,6 +17,9 @@ import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/account_picker_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/auth/presentation/pages/wrong_app_page.dart';
+import '../../features/auth/presentation/pages/pending_activation_page.dart';
+import '../../core/rbac/rbac_extensions.dart';
 import '../../features/cart/cart_cubit.dart';
 import '../../features/cart/cart_page.dart';
 import '../../features/cart/checkout_page.dart';
@@ -25,18 +28,6 @@ import '../../features/profile/presentation/pages/profile_page.dart';
 import '../shell/shell_page_home_tab.dart';
 import '../shell/shell_nav_items.dart';
 import '../../customnav/adaptive_nav_shell.dart';
-
-// Product Catalog
-import '../../features/product_catalog/presentation/bloc/product_catalog_bloc.dart';
-import '../../features/product_catalog/presentation/bloc/product_catalog_event.dart';
-import '../../features/product_catalog/presentation/pages/product_catalog_list_page.dart';
-import '../../features/product_catalog/presentation/pages/product_catalog_detail_page.dart';
-
-// Promotion Feed
-import '../../features/promotion_feed/presentation/bloc/promotion_feed_bloc.dart';
-import '../../features/promotion_feed/presentation/bloc/promotion_feed_event.dart';
-import '../../features/promotion_feed/presentation/pages/promotion_feed_list_page.dart';
-import '../../features/promotion_feed/presentation/pages/promotion_feed_detail_page.dart';
 
 // Conversations
 import '../../features/conversation/presentation/bloc/conversation_bloc.dart';
@@ -65,6 +56,7 @@ import '../../features/officer_dashboard/presentation/pages/officer_dashboard_da
 import '../../features/order/presentation/bloc/order_event.dart';
 import '../../features/order/presentation/pages/order_list_page.dart';
 import '../../features/order/presentation/pages/order_detail_page.dart';
+import '../../features/order/presentation/pages/order_form_page.dart';
 
 // Payments
 import '../../features/payment/presentation/bloc/payment_bloc.dart';
@@ -88,7 +80,7 @@ import '../../features/daily_report/presentation/pages/daily_report_detail_page.
 import '../../features/daily_report/presentation/pages/daily_report_form_page.dart';
 import '../../features/daily_report/presentation/enums/daily_report_form_node.dart';
 
-// ── Visit ── ADDED IMPORTS ─────────────────────────────────────────────────
+// Visit
 import '../../features/visit/presentation/bloc/visit_bloc.dart';
 import '../../features/visit/presentation/bloc/visit_event.dart';
 import '../../features/visit/presentation/pages/visit_list_page.dart';
@@ -96,25 +88,38 @@ import '../../features/visit/presentation/pages/visit_detail_page.dart';
 import '../../features/visit/presentation/pages/visit_form_page.dart';
 import '../../features/visit/presentation/enums/visit_form_node.dart';
 
+// Products (read-only catalog)
+import '../../features/product/presentation/bloc/product_bloc.dart';
+import '../../features/product/presentation/bloc/product_event.dart';
+import '../../features/product/presentation/pages/product_list_page.dart';
+import '../../features/product/presentation/pages/product_detail_page.dart';
+
+// Promotions (read-only feed)
+import '../../features/promotion/presentation/bloc/promotion_bloc.dart';
+import '../../features/promotion/presentation/bloc/promotion_event.dart';
+import '../../features/promotion/presentation/pages/promotion_list_page.dart';
+import '../../features/promotion/presentation/pages/promotion_detail_page.dart';
+
 class AppRouter {
   static const String splash = '/';
   static const String login = '/login';
   static const String register = '/register';
   static const String accountPicker = '/account-picker';
+  static const String wrongApp = '/wrong-app';
+  static const String pendingActivation = '/pending-activation';
   static const String home = '/home';
   static const String profile = '/profile';
-  static String productDetailPath(String id) => '/products/$id';
-  static String promotionDetailPath(String id) => '/promotions/$id';
-  static String notificationDetailPath(String id) => '/notifications/$id';
 
-  // Product Catalog
+  // Products (read-only catalog for officers)
   static const String productCatalogList = '/products';
   static const String productCatalogDetail = '/products/:id';
+  static String productDetailPath(String id) => '/products/$id';
   static String productCatalogDetailPath(String id) => '/products/$id';
 
-  // Promotion Feed
+  // Promotions (read-only feed for officers)
   static const String promotionFeedList = '/promotions';
   static const String promotionFeedDetail = '/promotions/:id';
+  static String promotionDetailPath(String id) => '/promotions/$id';
   static String promotionFeedDetailPath(String id) => '/promotions/$id';
 
   // Cart & Checkout
@@ -130,18 +135,22 @@ class AppRouter {
   static const String customerList = '/customers';
   static const String customerDetail = '/customers/:id';
   static const String customerCreate = '/customers/new';
+  static const String customerEdit = '/customers/:id/edit';
   static String customerDetailPath(String id) => '/customers/$id';
+  static String customerEditPath(String id) => '/customers/$id/edit';
 
   // Notification Inbox
   static const String notificationInboxList = '/notifications';
   static const String notificationInboxDetail = '/notifications/:id';
   static String notificationInboxDetailPath(String id) => '/notifications/$id';
+  static String notificationDetailPath(String id) => '/notifications/$id';
 
   // Officer Dashboard
   static const String officerDashboard = '/dashboard';
 
   // Orders
   static const String orderList = '/orders';
+  static const String orderCreate = '/orders/new';
   static const String orderDetail = '/orders/:id';
   static String orderDetailPath(String id) => '/orders/$id';
 
@@ -153,13 +162,14 @@ class AppRouter {
   // Weekly Plan
   static const String weeklyPlanList = '/weekly-plans';
   static const String weeklyPlanCreate = '/weekly-plans/new';
+  static const String weeklyPlanEdit = '/weekly-plans/:id/edit';
   static const String weeklyPlanDetail = '/weekly-plans/:id';
   static String weeklyPlanDetailPath(String id) => '/weekly-plans/$id';
   static String weeklyPlanEditPath(String id) => '/weekly-plans/$id/edit';
 
-  // ── Visit ── ADDED CONSTANTS & HELPERS ────────────────────────────────────
+  // Visit
   static const String visitList = '/visits';
-  static const String visitCreate = '/visits/new'; // check-in form
+  static const String visitCreate = '/visits/new';
   static const String visitDetail = '/visits/:id';
   static String visitDetailPath(String id) => '/visits/$id';
 
@@ -204,6 +214,14 @@ class AppRouter {
               ),
             );
           },
+        ),
+        GoRoute(
+          path: wrongApp,
+          builder: (_, __) => const WrongAppPage(officerInAdminApp: false),
+        ),
+        GoRoute(
+          path: pendingActivation,
+          builder: (_, __) => const PendingActivationPage(),
         ),
 
         GoRoute(
@@ -255,52 +273,6 @@ class AppRouter {
             GoRoute(path: home, builder: (_, _) => const HomeTab()),
             GoRoute(path: profile, builder: (_, _) => const ProfilePage()),
 
-            // ── Product Catalog ────────────────────────────
-            GoRoute(
-              path: productCatalogList,
-              builder: (_, _) => BlocProvider(
-                create: (_) =>
-                    sl<ProductCatalogBloc>()
-                      ..add(ProductCatalogLoadAllRequested()),
-                child: const ProductCatalogListPage(),
-              ),
-            ),
-            GoRoute(
-              path: productCatalogDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<ProductCatalogBloc>()
-                        ..add(ProductCatalogLoadOneRequested(id)),
-                  child: const ProductCatalogDetailPage(),
-                );
-              },
-            ),
-
-            // ── Promotion Feed ─────────────────────────────
-            GoRoute(
-              path: promotionFeedList,
-              builder: (_, _) => BlocProvider(
-                create: (_) =>
-                    sl<PromotionFeedBloc>()
-                      ..add(PromotionFeedLoadAllRequested()),
-                child: const PromotionFeedListPage(),
-              ),
-            ),
-            GoRoute(
-              path: promotionFeedDetail,
-              builder: (_, s) {
-                final id = s.pathParameters['id'] ?? '';
-                return BlocProvider(
-                  create: (_) =>
-                      sl<PromotionFeedBloc>()
-                        ..add(PromotionFeedLoadOneRequested(id)),
-                  child: const PromotionFeedDetailPage(),
-                );
-              },
-            ),
-
             // ── Cart ───────────────────────────────────────
             GoRoute(path: cart, builder: (_, _) => const CartPage()),
 
@@ -311,6 +283,49 @@ class AppRouter {
                 create: (_) => sl<OrderBloc>(),
                 child: const CheckoutPage(),
               ),
+            ),
+
+            // ── Products (read-only catalog) ───────────────
+            // List MUST come before detail so GoRouter evaluates it first.
+            GoRoute(
+              path: productCatalogList,
+              builder: (_, _) => BlocProvider(
+                create: (_) =>
+                    sl<ProductBloc>()..add(ProductLoadAllRequested()),
+                child: const ProductListPage(),
+              ),
+            ),
+            GoRoute(
+              path: productCatalogDetail,
+              builder: (_, s) {
+                final id = s.pathParameters['id'] ?? '';
+                return BlocProvider(
+                  create: (_) =>
+                      sl<ProductBloc>()..add(ProductLoadOneRequested(id)),
+                  child: const ProductDetailPage(),
+                );
+              },
+            ),
+
+            // ── Promotions (read-only feed) ────────────────
+            GoRoute(
+              path: promotionFeedList,
+              builder: (_, _) => BlocProvider(
+                create: (_) =>
+                    sl<PromotionBloc>()..add(PromotionLoadAllRequested()),
+                child: const PromotionListPage(),
+              ),
+            ),
+            GoRoute(
+              path: promotionFeedDetail,
+              builder: (_, s) {
+                final id = s.pathParameters['id'] ?? '';
+                return BlocProvider(
+                  create: (_) =>
+                      sl<PromotionBloc>()..add(PromotionLoadOneRequested(id)),
+                  child: const PromotionDetailPage(),
+                );
+              },
             ),
 
             // ── Conversations ──────────────────────────────
@@ -350,6 +365,17 @@ class AppRouter {
                 create: (_) => sl<CustomerBloc>(),
                 child: const CustomerFormPage(),
               ),
+            ),
+            GoRoute(
+              path: '/customers/:id/edit',
+              builder: (_, s) {
+                final id = s.pathParameters['id'] ?? '';
+                return BlocProvider(
+                  create: (_) =>
+                      sl<CustomerBloc>()..add(CustomerLoadOneRequested(id)),
+                  child: CustomerFormPage(mode: CustomerFormMode.edit, id: id),
+                );
+              },
             ),
             GoRoute(
               path: customerDetail,
@@ -395,7 +421,14 @@ class AppRouter {
               ),
             ),
 
-            // ── Orders ─────────────────────────────────────
+            // ── Orders ─────────────────────────────────────────
+            GoRoute(
+              path: orderCreate,
+              builder: (_, _) => BlocProvider(
+                create: (_) => sl<OrderBloc>(),
+                child: const OrderFormPage(),
+              ),
+            ),
             GoRoute(
               path: orderList,
               builder: (_, _) => BlocProvider(
@@ -447,12 +480,41 @@ class AppRouter {
             ),
             GoRoute(
               path: weeklyPlanCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<WeeklyPlanBloc>(),
+              builder: (_, _) => MultiBlocProvider(
+                providers: [
+                  BlocProvider(create: (_) => sl<WeeklyPlanBloc>()),
+                  BlocProvider(
+                    create: (_) =>
+                        sl<CustomerBloc>()..add(CustomerLoadAllRequested()),
+                  ),
+                ],
                 child: const WeeklyPlanFormPage(
                   mode: WeeklyPlanFormNode.create,
                 ),
               ),
+            ),
+            GoRoute(
+              path: weeklyPlanEdit,
+              builder: (_, s) {
+                final id = s.pathParameters['id'] ?? '';
+                return MultiBlocProvider(
+                  providers: [
+                    BlocProvider(
+                      create: (_) =>
+                          sl<WeeklyPlanBloc>()
+                            ..add(WeeklyPlanLoadOneRequested(id)),
+                    ),
+                    BlocProvider(
+                      create: (_) =>
+                          sl<CustomerBloc>()..add(CustomerLoadAllRequested()),
+                    ),
+                  ],
+                  child: WeeklyPlanFormPage(
+                    mode: WeeklyPlanFormNode.edit,
+                    id: id,
+                  ),
+                );
+              },
             ),
             GoRoute(
               path: weeklyPlanDetail,
@@ -494,8 +556,11 @@ class AppRouter {
             ),
             GoRoute(
               path: dailyReportCreate,
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<DailyReportBloc>(),
+              builder: (_, _) => MultiBlocProvider(
+                providers: [
+                  BlocProvider(create: (_) => sl<DailyReportBloc>()),
+                  BlocProvider(create: (_) => sl<VisitBloc>()),
+                ],
                 child: const DailyReportFormPage(
                   mode: DailyReportFormNode.create,
                 ),
@@ -514,9 +579,9 @@ class AppRouter {
               },
             ),
 
-            // ── Visit ── ADDED ROUTES ─────────────────────
+            // ── Visit ──────────────────────────────────────
             // IMPORTANT: visitCreate ('/visits/new') MUST come before
-            // visitDetail ('/visits/:id') so go_router matches 'new'
+            // visitDetail ('/visits/:id') so GoRouter matches 'new'
             // as a literal path, not as an :id parameter.
             GoRoute(
               path: visitList,
@@ -526,14 +591,20 @@ class AppRouter {
               ),
             ),
             GoRoute(
-              path: visitCreate, // '/visits/new' — check-in form
-              builder: (_, _) => BlocProvider(
-                create: (_) => sl<VisitBloc>(),
+              path: visitCreate,
+              builder: (_, _) => MultiBlocProvider(
+                providers: [
+                  BlocProvider(create: (_) => sl<VisitBloc>()),
+                  BlocProvider(
+                    create: (_) =>
+                        sl<CustomerBloc>()..add(CustomerLoadAllRequested()),
+                  ),
+                ],
                 child: const VisitFormPage(mode: VisitFormNode.create),
               ),
             ),
             GoRoute(
-              path: visitDetail, // '/visits/:id' — detail + check-out
+              path: visitDetail,
               builder: (_, s) {
                 final id = s.pathParameters['id'] ?? '';
                 return BlocProvider(
@@ -552,18 +623,38 @@ class AppRouter {
     );
   }
 
-  static const _authRoutes = {login, register, accountPicker};
-
   static String? _redirect(AuthState authState, String location) {
-    final isAuthRoute = _authRoutes.contains(location);
+    const authRoutes = {login, register, accountPicker, wrongApp};
+    final isAuthRoute = authRoutes.contains(location);
     final isShellRoute = !isAuthRoute && location != splash;
 
+    if (authState is AuthAuthenticated) {
+      final hasNoRole =
+          !authState.isAdminAppRole && !authState.isOfficerAppRole;
+      final isAdminInOfficerApp =
+          authState.isAdminAppRole && !authState.isOfficerAppRole;
+
+      if (isShellRoute && hasNoRole && location != pendingActivation) {
+        return pendingActivation;
+      }
+      if (isShellRoute && isAdminInOfficerApp) return wrongApp;
+
+      if ((location == pendingActivation || location == wrongApp) &&
+          !hasNoRole &&
+          !isAdminInOfficerApp) {
+        return home;
+      }
+
+      if (location == splash) return home;
+      return null;
+    }
+
+    final isAuthRoute2 = {login, register, accountPicker}.contains(location);
     return switch (authState) {
       AuthInitial() => location == splash ? null : splash,
       AuthLoading() => isShellRoute ? splash : null,
-      AuthAuthenticated() => location == splash ? productCatalogList : null,
-      AuthAccountsUpdated() => location == splash ? productCatalogList : null,
-      AuthNeedsAccountPicker() => isAuthRoute ? null : accountPicker,
+      AuthAccountsUpdated() => location == splash ? home : null,
+      AuthNeedsAccountPicker() => isAuthRoute2 ? null : accountPicker,
       AuthUnauthenticated() =>
         isShellRoute || location == splash ? login : null,
       AuthSwitching() => null,

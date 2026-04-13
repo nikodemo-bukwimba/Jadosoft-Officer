@@ -7,8 +7,7 @@ String _fmtDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
 class WeeklyPlanCardTile extends StatelessWidget {
   final WeeklyPlanEntity item;
   final VoidCallback onTap;
-  const WeeklyPlanCardTile(
-      {super.key, required this.item, required this.onTap});
+  const WeeklyPlanCardTile({super.key, required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -28,13 +27,12 @@ class WeeklyPlanCardTile extends StatelessWidget {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: st.color.withValues(alpha: 0.15),
-                  child:
-                      Icon(Icons.calendar_month, color: st.color, size: 20),
+                  child: Icon(Icons.calendar_month, color: st.color, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    '${_fmtDate(item.weekStart)} – ${_fmtDate(item.weekEnd)}',
+                    '${_fmtDate(item.weekStartDate)} – ${_fmtDate(item.weekEndDate)}',
                     style: Theme.of(context)
                         .textTheme
                         .titleSmall
@@ -42,13 +40,11 @@ class WeeklyPlanCardTile extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: st.color.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
-                    border:
-                        Border.all(color: st.color.withValues(alpha: 0.4)),
+                    border: Border.all(color: st.color.withValues(alpha: 0.4)),
                   ),
                   child: Text(st.displayName,
                       style: TextStyle(
@@ -57,11 +53,10 @@ class WeeklyPlanCardTile extends StatelessWidget {
                           fontWeight: FontWeight.w600)),
                 ),
               ]),
-              if (item.plannedActivities != null &&
-                  item.plannedActivities!.isNotEmpty) ...[
+              if (item.objectives != null && item.objectives!.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(
-                  item.plannedActivities!,
+                  item.objectives!,
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
@@ -70,14 +65,13 @@ class WeeklyPlanCardTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
-              if (item.plannedCustomerIds != null &&
-                  item.plannedCustomerIds!.isNotEmpty) ...[
+              if (item.items.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Row(children: [
                   Icon(Icons.store, size: 14, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
-                    '${item.plannedCustomerIds!.length} customer(s) planned',
+                    '${item.items.length} visit(s) planned',
                     style: Theme.of(context)
                         .textTheme
                         .labelSmall
@@ -96,8 +90,8 @@ class WeeklyPlanCardTile extends StatelessWidget {
 class WeeklyPlanListRow extends StatelessWidget {
   final WeeklyPlanEntity item;
   final VoidCallback onTap;
-  const WeeklyPlanListRow(
-      {super.key, required this.item, required this.onTap});
+  const WeeklyPlanListRow({super.key, required this.item, required this.onTap});
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -108,14 +102,12 @@ class WeeklyPlanListRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding:
-              const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
           child: Row(children: [
             CircleAvatar(
               radius: 18,
               backgroundColor: st.color.withValues(alpha: 0.15),
-              child:
-                  Icon(Icons.calendar_month, color: st.color, size: 18),
+              child: Icon(Icons.calendar_month, color: st.color, size: 18),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -123,14 +115,14 @@ class WeeklyPlanListRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${_fmtDate(item.weekStart)} – ${_fmtDate(item.weekEnd)}',
+                    '${_fmtDate(item.weekStartDate)} – ${_fmtDate(item.weekEndDate)}',
                     style: Theme.of(context)
                         .textTheme
                         .bodyMedium
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   Text(
-                    '${item.plannedCustomerIds?.length ?? 0} customer(s)',
+                    '${item.items.length} visit(s)',
                     style: Theme.of(context)
                         .textTheme
                         .bodySmall
@@ -140,8 +132,7 @@ class WeeklyPlanListRow extends StatelessWidget {
               ),
             ),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: st.color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
@@ -164,10 +155,8 @@ class WeeklyPlanTableRow extends StatelessWidget {
   final bool isLast;
   final VoidCallback onTap;
   const WeeklyPlanTableRow(
-      {super.key,
-      required this.item,
-      required this.isLast,
-      required this.onTap});
+      {super.key, required this.item, required this.isLast, required this.onTap});
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -175,8 +164,7 @@ class WeeklyPlanTableRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           border: Border(
             bottom: isLast
@@ -189,14 +177,13 @@ class WeeklyPlanTableRow extends StatelessWidget {
           CircleAvatar(
             radius: 14,
             backgroundColor: st.color.withValues(alpha: 0.15),
-            child:
-                Icon(Icons.calendar_month, color: st.color, size: 14),
+            child: Icon(Icons.calendar_month, color: st.color, size: 14),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
             child: Text(
-              '${_fmtDate(item.weekStart)} – ${_fmtDate(item.weekEnd)}',
+              '${_fmtDate(item.weekStartDate)} – ${_fmtDate(item.weekEndDate)}',
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
@@ -206,7 +193,7 @@ class WeeklyPlanTableRow extends StatelessWidget {
           Expanded(
             flex: 1,
             child: Text(
-              '${item.plannedCustomerIds?.length ?? 0}',
+              '${item.items.length}',
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
@@ -214,8 +201,7 @@ class WeeklyPlanTableRow extends StatelessWidget {
           Expanded(
             flex: 1,
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: st.color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),

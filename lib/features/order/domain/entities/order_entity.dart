@@ -1,7 +1,8 @@
-// order_entity.dart
+// order_entity.dart — Officer App
 // ─────────────────────────────────────────────────────────────
 // Matches Nexora Commerce API order structure.
-// Orders are created via basket checkout, not direct POST.
+// Orders are created via POST /commerce/orgs/{orgId}/orders/admin
+// on behalf of a customer (buyer pharmacy).
 // ─────────────────────────────────────────────────────────────
 
 import 'package:equatable/equatable.dart';
@@ -34,9 +35,15 @@ class OrderItemEntity extends Equatable {
 class OrderEntity extends Equatable {
   final String id;
   final String orderNumber;
+
+  // Nexora actor IDs
   final String buyerActorId;
   final String sellerActorId;
   final String orgId;
+
+  // For admin-style creation: customerId = the pharmacy customer's entity id
+  final String customerId;
+
   final List<OrderItemEntity> items;
   final double subtotal;
   final double shippingAmount;
@@ -44,28 +51,71 @@ class OrderEntity extends Equatable {
   final String currency;
   final String status;
   final String? notes;
+  final String? paymentRef;
   final DateTime createdAt;
   final DateTime? confirmedAt;
   final DateTime? cancelledAt;
 
   const OrderEntity({
     required this.id,
-    required this.orderNumber,
-    required this.buyerActorId,
-    required this.sellerActorId,
-    required this.orgId,
+    this.orderNumber = '',
+    this.buyerActorId = '',
+    this.sellerActorId = '',
+    this.orgId = '',
+    this.customerId = '',
     required this.items,
-    required this.subtotal,
-    required this.shippingAmount,
+    this.subtotal = 0,
+    this.shippingAmount = 0,
     required this.total,
-    required this.currency,
+    this.currency = 'TZS',
     required this.status,
     this.notes,
+    this.paymentRef,
     required this.createdAt,
     this.confirmedAt,
     this.cancelledAt,
   });
 
+  OrderEntity copyWith({
+    String? id,
+    String? orderNumber,
+    String? buyerActorId,
+    String? sellerActorId,
+    String? orgId,
+    String? customerId,
+    List<OrderItemEntity>? items,
+    double? subtotal,
+    double? shippingAmount,
+    double? total,
+    String? currency,
+    String? status,
+    String? notes,
+    String? paymentRef,
+    DateTime? createdAt,
+    DateTime? confirmedAt,
+    DateTime? cancelledAt,
+  }) {
+    return OrderEntity(
+      id: id ?? this.id,
+      orderNumber: orderNumber ?? this.orderNumber,
+      buyerActorId: buyerActorId ?? this.buyerActorId,
+      sellerActorId: sellerActorId ?? this.sellerActorId,
+      orgId: orgId ?? this.orgId,
+      customerId: customerId ?? this.customerId,
+      items: items ?? this.items,
+      subtotal: subtotal ?? this.subtotal,
+      shippingAmount: shippingAmount ?? this.shippingAmount,
+      total: total ?? this.total,
+      currency: currency ?? this.currency,
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      paymentRef: paymentRef ?? this.paymentRef,
+      createdAt: createdAt ?? this.createdAt,
+      confirmedAt: confirmedAt ?? this.confirmedAt,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+    );
+  }
+
   @override
-  List<Object?> get props => [id, orderNumber, status];
+  List<Object?> get props => [id, orderNumber, status, customerId];
 }

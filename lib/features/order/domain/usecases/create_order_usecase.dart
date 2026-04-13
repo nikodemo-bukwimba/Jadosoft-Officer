@@ -1,10 +1,8 @@
-﻿// create_order_usecase.dart
+﻿// create_order_usecase.dart — Officer App
 // ─────────────────────────────────────────────────────────────
-// In the Nexora Commerce API, orders are created via basket:
-//   1. POST /commerce/basket/items  (add items)
-//   2. POST /commerce/basket/checkout  (creates orders)
-//
-// This use case wraps the checkout step.
+// Officer creates an order on behalf of a customer pharmacy via
+// POST /commerce/orgs/{orgId}/orders/admin.
+// Nexora handles inventory deduction server-side — no local deduct.
 // ─────────────────────────────────────────────────────────────
 
 import 'package:dartz/dartz.dart';
@@ -14,33 +12,47 @@ import '../entities/order_entity.dart';
 import '../repositories/order_repository.dart';
 
 class CreateOrderParams {
-  final String variantId;
-  final int quantity;
-  final String? notes;
+  final String customerId;
+  final List<Map<String, dynamic>> items;
+  final double total;
+  final String? paymentRef;
 
   const CreateOrderParams({
-    required this.variantId,
-    required this.quantity,
-    this.notes,
+    required this.customerId,
+    required this.items,
+    required this.total,
+    this.paymentRef,
   });
 }
 
-class CreateOrderUseCase implements UseCase<List<OrderEntity>, CreateOrderParams> {
+class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
   final OrderRepository repository;
-  CreateOrderUseCase(this.repository);
+
+  CreateOrderUseCase({required this.repository});
 
   @override
-  Future<Either<Failure, List<OrderEntity>>> call(CreateOrderParams p) async {
-    if (p.variantId.trim().isEmpty) {
-      return const Left(ValidationFailure('Product variant is required'));
+  Future<Either<Failure, OrderEntity>> call(CreateOrderParams p) async {
+    if (p.customerId.trim().isEmpty) {
+      return const Left(ValidationFailure('Customer is required'));
     }
-    if (p.quantity < 1) {
-      return const Left(ValidationFailure('Quantity must be at least 1'));
+    if (p.items.isEmpty) {
+      return const Left(ValidationFailure('Add at least one product'));
     }
-    return repository.placeOrder(
-      variantId: p.variantId,
-      quantity: p.quantity,
-      notes: p.notes,
+    if (p.total < 0.01) {
+      return const Left(ValidationFailure('Total must be positive'));
+    }
+
+    // Nexora handles inventory deduction server-side on order creation.
+    return repository.create(
+      OrderEntity(
+        id: '',
+        customerId: p.customerId.trim(),
+        items: const [],
+        total: p.total,
+        paymentRef: p.paymentRef?.trim(),
+        status: '',
+        createdAt: DateTime.now(),
+      ),
     );
   }
 }

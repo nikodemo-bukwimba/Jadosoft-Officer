@@ -5,18 +5,16 @@ import '../entities/weekly_plan_entity.dart';
 import '../repositories/weekly_plan_repository.dart';
 
 class CreateWeeklyPlanParams {
-  final DateTime weekStart;
-  final DateTime weekEnd;
-  final List<String>? plannedCustomerIds;
-  final String? plannedActivities;
+  final DateTime weekStartDate;
+  final String? objectives;
   final String? notes;
+  final List<WeeklyPlanItemEntity> items;
 
   const CreateWeeklyPlanParams({
-    required this.weekStart,
-    required this.weekEnd,
-    this.plannedCustomerIds,
-    this.plannedActivities,
+    required this.weekStartDate,
+    this.objectives,
     this.notes,
+    this.items = const [],
   });
 }
 
@@ -31,16 +29,13 @@ class CreateWeeklyPlanUseCase
     return repository.create(
       WeeklyPlanEntity(
         id: '',
-        officerId: '', // injected server-side from auth token
-        weekStart: p.weekStart,
-        weekEnd: p.weekEnd,
-        plannedCustomerIds: p.plannedCustomerIds,
-        plannedActivities: p.plannedActivities?.trim(),
+        officerActorId: '',
+        weekStartDate: p.weekStartDate,
+        weekEndDate: p.weekStartDate.add(const Duration(days: 6)),
+        objectives: p.objectives?.trim(),
         notes: p.notes?.trim(),
-        status: '',
-        submittedAt: null,
-        reviewedAt: null,
-        createdAt: DateTime.now(),
+        status: 'draft',
+        items: p.items,
       ),
     );
   }

@@ -1,4 +1,4 @@
-﻿import '../../domain/entities/customer_entity.dart';
+import '../../domain/entities/customer_entity.dart';
 import '../../domain/usecases/create_customer_usecase.dart';
 
 abstract class CustomerEvent {}

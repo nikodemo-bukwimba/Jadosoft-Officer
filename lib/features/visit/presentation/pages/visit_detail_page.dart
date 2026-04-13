@@ -1,27 +1,25 @@
 // === FILE: lib/features/visit/presentation/pages/visit_detail_page.dart ===
-// Officer App version:
-//   - Admin Actions section (Accept / Flag / Unflag) removed.
-//   - Admin Comments section removed (officers don't write admin comments).
-//   - Check-Out action added for in-progress visits (status = pending).
-//   - Delete button removed.
+// Aligned to the real API. Shows exactly what the API returns.
+// Real statuses: in_progress | completed | cancelled
+// No fake admin review/flag UI — those endpoints don't exist.
+// Officer can: check out (if in_progress), upload photos (if in_progress).
 
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../domain/entities/visit_entity.dart';
 import '../../domain/value_objects/visit_status.dart';
 import '../bloc/visit_bloc.dart';
 import '../bloc/visit_event.dart';
 import '../bloc/visit_state.dart';
 import '../../../../core/utils/map_launcher.dart';
+import '../../domain/usecases/visit_usecases.dart';
 
 class VisitDetailPage extends StatelessWidget {
   final String visitId;
-
-  const VisitDetailPage({
-    super.key,
-    required this.visitId,
-  });
+  const VisitDetailPage({super.key, required this.visitId});
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +37,11 @@ class VisitDetailPage extends StatelessWidget {
               c.pop();
             }
           }
+          if (s is VisitPhotoUploadSuccess) {
+            ScaffoldMessenger.of(c).showSnackBar(
+              const SnackBar(content: Text('Photo uploaded.')),
+            );
+          }
           if (s is VisitFailure) {
             ScaffoldMessenger.of(c).showSnackBar(
               SnackBar(
@@ -47,6 +50,18 @@ class VisitDetailPage extends StatelessWidget {
           }
         },
         builder: (c, s) {
+          if (s is VisitPhotoUploading) {
+            return const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Uploading photo...'),
+                ],
+              ),
+            );
+          }
           if (s is VisitLoading || s is VisitInitial) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -79,9 +94,10 @@ class VisitDetailPage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final st = VisitStatusX.fromString(item.status);
     final isWide = MediaQuery.of(context).size.width >= 600;
-    final hasGps = item.gpsLat != null && item.gpsLng != null;
-    final displayName =
-        item.businessName ?? item.customerName ?? 'Unknown Business';
+    final displayName = item.customerName ?? 'Unknown Customer';
+    final officerDisplay = item.officerName ?? item.officerActorId;
+    final hasCheckInGps =
+        item.checkInLatitude != null && item.checkInLongitude != null;
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
@@ -93,7 +109,7 @@ class VisitDetailPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Header ────────────────────────────────────────────────────
+            // ── Header ──────────────────────────────────────────────────
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(20),
@@ -102,8 +118,7 @@ class VisitDetailPage extends StatelessWidget {
                     CircleAvatar(
                       radius: 28,
                       backgroundColor: st.color.withValues(alpha: 0.15),
-                      child:
-                          Icon(Icons.location_on, color: st.color, size: 28),
+                      child: Icon(st.icon, color: st.color, size: 28),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -117,19 +132,25 @@ class VisitDetailPage extends StatelessWidget {
                                 .titleLarge
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),
-                          if (item.visitType != null) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              item.visitType!
-                                  .replaceAll('_', ' ')
-                                  .toUpperCase(),
-                              style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurfaceVariant,
-                                  letterSpacing: 0.5),
-                            ),
-                          ],
+                          const SizedBox(height: 4),
+                          Text(
+                            'Officer: $officerDisplay',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                    color: scheme.primary,
+                                    fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item.visitType.replaceAll('_', ' ').toUpperCase(),
+                            style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurfaceVariant,
+                                letterSpacing: 0.5),
+                          ),
                           const SizedBox(height: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -157,197 +178,187 @@ class VisitDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // ── Officer Action: Check-Out ───────────────────────────────
-            // Shown only when visit is still in-progress (pending).
-            if (st == VisitStatus.pending) ...[
-              _checkOutCard(context, item),
+            // ── Officer Actions (check-out + add photo) ──────────────────
+            if (st.canCheckOut) ...[
+              _actionsCard(context, item),
               const SizedBox(height: 12),
             ],
 
-            // ── Flag Reason (set by admin — read-only for officer) ─────
-            if (item.flagReason != null && item.flagReason!.isNotEmpty) ...[
-              Card(
-                color: Colors.red.withValues(alpha: 0.06),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.flag, color: Colors.red, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Flagged by Admin',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium
-                                    ?.copyWith(
-                                        color: Colors.red,
-                                        fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 4),
-                            Text(item.flagReason!,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(color: Colors.red.shade700)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            // ── Objective ────────────────────────────────────────────────
+            if (item.objective != null && item.objective!.isNotEmpty) ...[
+              _sectionCard(
+                context,
+                title: 'Objective',
+                child: Text(item.objective!,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(height: 1.5)),
               ),
               const SizedBox(height: 12),
             ],
 
-            // ── Discussion Summary ────────────────────────────────────
+            // ── Discussion Summary ────────────────────────────────────────
             if (item.discussionSummary != null &&
                 item.discussionSummary!.isNotEmpty) ...[
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Discussion Summary',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall
-                              ?.copyWith(
-                                  color: scheme.primary,
-                                  fontWeight: FontWeight.w700)),
-                      const Divider(height: 20),
-                      Text(item.discussionSummary!,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(height: 1.5)),
-                    ],
-                  ),
-                ),
+              _sectionCard(
+                context,
+                title: 'Discussion Summary',
+                child: Text(item.discussionSummary!,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(height: 1.5)),
               ),
               const SizedBox(height: 12),
             ],
 
-            // ── Outcome ───────────────────────────────────────────────
-            if (item.outcome != null || item.outcomeStatus != null) ...[
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Outcome',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall
-                              ?.copyWith(
-                                  color: scheme.primary,
-                                  fontWeight: FontWeight.w700)),
-                      const Divider(height: 20),
-                      if (item.outcome != null)
-                        _row(context, Icons.check_circle_outline, 'Result',
-                            item.outcome!),
-                      if (item.outcomeStatus != null)
-                        _row(context, Icons.mood, 'Status',
-                            item.outcomeStatus!.replaceAll('_', ' ')),
-                      if (item.durationMinutes != null)
-                        _row(context, Icons.timer_outlined, 'Duration',
-                            '${item.durationMinutes} min'),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-
-            // ── Visit Information ─────────────────────────────────────
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
+            // ── Outcome ──────────────────────────────────────────────────
+            if (item.outcome != null ||
+                item.outcomeStatus != null ||
+                item.durationMinutes != null) ...[
+              _sectionCard(
+                context,
+                title: 'Outcome',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Visit Information',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
-                            ?.copyWith(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w700)),
-                    const Divider(height: 24),
-                    _row(context, Icons.store, 'Customer', displayName),
-                    _row(context, Icons.calendar_today, 'Visit Date',
-                        item.visitDate.toIso8601String().split('T').first),
-                    if (item.ownerPhone != null)
-                      _row(context, Icons.phone, 'Owner Phone',
-                          item.ownerPhone!),
-                    if (item.businessPhone != null)
-                      _row(context, Icons.phone_android, 'Business Phone',
-                          item.businessPhone!),
-                    if (hasGps)
-                      _gpsRow(context, item)
-                    else
-                      _row(context, Icons.gps_not_fixed_outlined, 'GPS',
-                          'Not recorded',
-                          muted: true),
-                    if (item.notes != null && item.notes!.isNotEmpty)
-                      _row(context, Icons.notes, 'Notes', item.notes!),
-                    _row(context, Icons.fingerprint, 'ID', item.id),
+                    if (item.outcome != null)
+                      _row(context, Icons.check_circle_outline, 'Result',
+                          item.outcome!),
+                    if (item.outcomeStatus != null)
+                      _row(context, Icons.mood, 'Status',
+                          item.outcomeStatus!.replaceAll('_', ' ')),
+                    if (item.durationMinutes != null)
+                      _row(context, Icons.timer_outlined, 'Duration',
+                          '${item.durationMinutes} min'),
                   ],
                 ),
               ),
-            ),
-
-            // ── Photos ────────────────────────────────────────────────
-            if (item.imageUrls != null && item.imageUrls!.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Photos (${item.imageUrls!.length})',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall
-                              ?.copyWith(
-                                  color: scheme.primary,
-                                  fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 120,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: item.imageUrls!.length,
-                          itemBuilder: (_, i) => Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                item.imageUrls![i],
-                                width: 120,
-                                height: 120,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(
-                                    width: 120,
-                                    height: 120,
-                                    color: scheme.surfaceContainerHighest,
-                                    child: Icon(Icons.broken_image,
-                                        color: scheme.onSurfaceVariant)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+            ],
+
+            // ── Follow-up ─────────────────────────────────────────────────
+            if (item.followUpDate != null || item.followUpNotes != null) ...[
+              _sectionCard(
+                context,
+                title: 'Follow-up',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (item.followUpDate != null)
+                      _row(
+                          context,
+                          Icons.event,
+                          'Date',
+                          '${item.followUpDate!.day}/${item.followUpDate!.month}/${item.followUpDate!.year}'),
+                    if (item.followUpNotes != null &&
+                        item.followUpNotes!.isNotEmpty)
+                      _row(context, Icons.notes, 'Notes',
+                          item.followUpNotes!),
+                  ],
                 ),
               ),
+              const SizedBox(height: 12),
             ],
+
+            // ── Products promoted ─────────────────────────────────────────
+            if (item.products.isNotEmpty) ...[
+              _sectionCard(
+                context,
+                title: 'Products (${item.products.length})',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: item.products.map((p) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.medication_outlined,
+                              size: 18, color: scheme.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(p.productName,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13)),
+                                Row(
+                                  children: [
+                                    _badge(context,
+                                        p.action.replaceAll('_', ' '),
+                                        scheme.primary),
+                                    if (p.samplesGiven != null &&
+                                        p.samplesGiven! > 0) ...[
+                                      const SizedBox(width: 8),
+                                      _badge(context,
+                                          '${p.samplesGiven} samples',
+                                          Colors.teal),
+                                    ],
+                                  ],
+                                ),
+                                if (p.customerFeedback != null &&
+                                    p.customerFeedback!.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(p.customerFeedback!,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                              color:
+                                                  scheme.onSurfaceVariant)),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // ── Visit Information ─────────────────────────────────────────
+            _sectionCard(
+              context,
+              title: 'Visit Information',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _row(context, Icons.store, 'Customer', displayName),
+                  _row(context, Icons.badge, 'Officer', officerDisplay),
+                  _row(
+                    context,
+                    Icons.login,
+                    'Check-in',
+                    _formatDt(item.checkInAt),
+                  ),
+                  if (item.checkOutAt != null)
+                    _row(context, Icons.logout, 'Check-out',
+                        _formatDt(item.checkOutAt!)),
+                  if (hasCheckInGps)
+                    _gpsRow(context, item.checkInLatitude!,
+                        item.checkInLongitude!, displayName, 'Check-in GPS')
+                  else
+                    _row(context, Icons.gps_not_fixed_outlined,
+                        'Check-in GPS', 'Not recorded',
+                        muted: true),
+                  if (item.notes != null && item.notes!.isNotEmpty)
+                    _row(context, Icons.notes, 'Notes', item.notes!),
+                  _row(context, Icons.fingerprint, 'Visit ID', item.id),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // ── Photos ────────────────────────────────────────────────────
+            _photosCard(context, item),
+
             const SizedBox(height: 80),
           ],
         ),
@@ -355,8 +366,9 @@ class VisitDetailPage extends StatelessWidget {
     );
   }
 
-  // ── Check-Out Card ────────────────────────────────────────────────────────
-  Widget _checkOutCard(BuildContext context, VisitEntity item) {
+  // ── Actions card (check-out + add photo) ──────────────────────────────────
+  Widget _actionsCard(BuildContext context, VisitEntity item) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -365,13 +377,23 @@ class VisitDetailPage extends StatelessWidget {
           children: [
             Text('Visit Actions',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w700)),
+                    color: scheme.primary, fontWeight: FontWeight.w700)),
             const Divider(height: 20),
-            FilledButton.icon(
-              onPressed: () => _showCheckOutDialog(context, item),
-              icon: const Icon(Icons.logout, size: 18),
-              label: const Text('Check Out'),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => _showCheckOutDialog(context, item),
+                  icon: const Icon(Icons.logout, size: 18),
+                  label: const Text('Check Out'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _addPhoto(context, item.id),
+                  icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                  label: const Text('Add Photo'),
+                ),
+              ],
             ),
           ],
         ),
@@ -379,10 +401,129 @@ class VisitDetailPage extends StatelessWidget {
     );
   }
 
+  // ── Photos card ───────────────────────────────────────────────────────────
+  Widget _photosCard(BuildContext context, VisitEntity item) {
+    final scheme = Theme.of(context).colorScheme;
+    final photos = item.photoUrls;
+    final canAdd = item.isInProgress;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Photos${photos.isNotEmpty ? ' (${photos.length})' : ''}',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: scheme.primary, fontWeight: FontWeight.w700),
+                ),
+                const Spacer(),
+                if (canAdd)
+                  TextButton.icon(
+                    onPressed: () => _addPhoto(context, item.id),
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+                    label: const Text('Add'),
+                  ),
+              ],
+            ),
+            if (photos.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 120,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: photos.length,
+                  itemBuilder: (_, i) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        photos[i],
+                        width: 120,
+                        height: 120,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 120,
+                          height: 120,
+                          color: scheme.surfaceContainerHighest,
+                          child: Icon(Icons.broken_image,
+                              color: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 8),
+              Text(
+                canAdd
+                    ? 'No photos yet. Tap "Add" to upload.'
+                    : 'No photos were uploaded for this visit.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color:
+                        scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Add photo from detail page ────────────────────────────────────────────
+  Future<void> _addPhoto(BuildContext context, String visitId) async {
+    final picker = ImagePicker();
+    await showModalBottomSheet(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take Photo'),
+              onTap: () async {
+                Navigator.pop(context);
+                final picked = await picker.pickImage(
+                    source: ImageSource.camera, imageQuality: 85);
+                if (picked != null && context.mounted) {
+                  context.read<VisitBloc>().add(VisitUploadPhotoRequested(
+                      visitId: visitId, file: File(picked.path)));
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from Gallery'),
+              onTap: () async {
+                Navigator.pop(context);
+                final picked = await picker.pickImage(
+                    source: ImageSource.gallery, imageQuality: 85);
+                if (picked != null && context.mounted) {
+                  context.read<VisitBloc>().add(VisitUploadPhotoRequested(
+                      visitId: visitId, file: File(picked.path)));
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Check-out dialog ──────────────────────────────────────────────────────
   void _showCheckOutDialog(BuildContext context, VisitEntity item) {
-    final summaryCtrl = TextEditingController();
-    final outcomeCtrl = TextEditingController();
-    String? selectedOutcomeStatus;
+    final summaryCtrl =
+        TextEditingController(text: item.discussionSummary ?? '');
+    final outcomeCtrl =
+        TextEditingController(text: item.outcome ?? '');
+    final followUpCtrl =
+        TextEditingController(text: item.followUpNotes ?? '');
+    String? selectedOutcomeStatus = item.outcomeStatus;
 
     showDialog(
       context: context,
@@ -414,22 +555,33 @@ class VisitDetailPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
+                  initialValue: selectedOutcomeStatus,
                   decoration: const InputDecoration(
                     labelText: 'Outcome Status',
                     border: OutlineInputBorder(),
                   ),
-                  value: selectedOutcomeStatus,
                   items: const [
                     DropdownMenuItem(
                         value: 'positive', child: Text('Positive')),
-                    DropdownMenuItem(value: 'neutral', child: Text('Neutral')),
+                    DropdownMenuItem(
+                        value: 'neutral', child: Text('Neutral')),
                     DropdownMenuItem(
                         value: 'negative', child: Text('Negative')),
                     DropdownMenuItem(
                         value: 'follow_up_needed',
                         child: Text('Follow-up Needed')),
                   ],
-                  onChanged: (v) => setState(() => selectedOutcomeStatus = v),
+                  onChanged: (v) =>
+                      setState(() => selectedOutcomeStatus = v),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: followUpCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Follow-up Notes (optional)',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
                 ),
               ],
             ),
@@ -442,21 +594,27 @@ class VisitDetailPage extends StatelessWidget {
             FilledButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                final updated = item.copyWith(
-                  status: 'reviewed',
-                  discussionSummary: summaryCtrl.text.trim().isNotEmpty
-                      ? summaryCtrl.text.trim()
-                      : null,
-                  outcome: outcomeCtrl.text.trim().isNotEmpty
-                      ? outcomeCtrl.text.trim()
-                      : null,
-                  outcomeStatus: selectedOutcomeStatus,
-                );
-                context
-                    .read<VisitBloc>()
-                    .add(VisitUpdateRequested(updated));
+                context.read<VisitBloc>().add(
+                      VisitCheckOutRequested(
+                        CheckOutParams(
+                          visitId: item.id,
+                          discussionSummary:
+                              summaryCtrl.text.trim().isNotEmpty
+                                  ? summaryCtrl.text.trim()
+                                  : null,
+                          outcome: outcomeCtrl.text.trim().isNotEmpty
+                              ? outcomeCtrl.text.trim()
+                              : null,
+                          outcomeStatus: selectedOutcomeStatus,
+                          followUpNotes:
+                              followUpCtrl.text.trim().isNotEmpty
+                                  ? followUpCtrl.text.trim()
+                                  : null,
+                        ),
+                      ),
+                    );
               },
-              child: const Text('Check Out'),
+              child: const Text('Complete Visit'),
             ),
           ],
         ),
@@ -464,19 +622,56 @@ class VisitDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _gpsRow(BuildContext context, VisitEntity item) {
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  Widget _sectionCard(BuildContext context,
+      {required String title, required Widget child}) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: scheme.primary, fontWeight: FontWeight.w700)),
+            const Divider(height: 20),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _badge(BuildContext context, String label, Color color) =>
+      Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding:
+            const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: color)),
+      );
+
+  Widget _gpsRow(BuildContext context, double lat, double lng,
+      String label, String rowLabel) {
     final scheme = Theme.of(context).colorScheme;
     final coords =
-        '${item.gpsLat!.toStringAsFixed(4)}, ${item.gpsLng!.toStringAsFixed(4)}';
+        '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Tooltip(
         message: 'Open in Map',
         child: InkWell(
-          onTap: () => MapLauncher.open(
-              lat: item.gpsLat!,
-              lng: item.gpsLng!,
-              label: item.businessName ?? 'Visit Location'),
+          onTap: () =>
+              MapLauncher.open(lat: lat, lng: lng, label: label),
           borderRadius: BorderRadius.circular(6),
           child: Row(
             children: [
@@ -484,18 +679,21 @@ class VisitDetailPage extends StatelessWidget {
               const SizedBox(width: 12),
               SizedBox(
                   width: 100,
-                  child: Text('GPS',
+                  child: Text(rowLabel,
                       style: Theme.of(context)
                           .textTheme
                           .bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant))),
               Expanded(
                 child: Text(coords,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: scheme.primary,
-                        decoration: TextDecoration.underline,
-                        decorationColor: scheme.primary)),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: scheme.primary,
+                            decoration: TextDecoration.underline,
+                            decorationColor: scheme.primary)),
               ),
               Icon(Icons.open_in_new, size: 14, color: scheme.primary),
             ],
@@ -521,19 +719,23 @@ class VisitDetailPage extends StatelessWidget {
           SizedBox(
               width: 100,
               child: Text(label,
-                  style: Theme.of(c)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant))),
+                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant))),
           Expanded(
               child: Text(value,
                   style: Theme.of(c).textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w500,
                       color: muted
-                          ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+                          ? scheme.onSurfaceVariant
+                              .withValues(alpha: 0.45)
                           : null))),
         ],
       ),
     );
   }
+
+  String _formatDt(DateTime dt) =>
+      '${dt.day}/${dt.month}/${dt.year}  '
+      '${dt.hour.toString().padLeft(2, '0')}:'
+      '${dt.minute.toString().padLeft(2, '0')}';
 }

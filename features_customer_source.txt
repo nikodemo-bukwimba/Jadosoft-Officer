@@ -1,0 +1,2715 @@
+﻿// ================================================================
+// features_customer_source.txt
+// Generated : 2026-04-13 07:17:40
+// Files     : 22
+// Usage     : Upload to Claude Project documents as reference.
+// ================================================================
+
+// === FILE: lib/features/customer/data/datasources/customer_mock_datasource.dart ===
+import '../../../../core/network/paginated_response.dart';
+import '../models/customer_model.dart';
+import 'customer_remote_datasource.dart';
+
+class CustomerMockDataSource implements CustomerRemoteDataSource {
+  static final List<Map<String, dynamic>> _store = [
+    {
+      'id': 'cust-001',
+      'org_id': 'branch-mbeya',
+      'assigned_officer_id': 'act-001',
+      'name': 'Mbeya City Pharmacy',
+      'code': 'CUST-00001',
+      'customer_type': 'b2b',
+      'category': 'pharmacy',
+      'tier': 'gold',
+      'status': 'active',
+      'address': 'Karume Road, Mbeya CBD',
+      'city': 'Mbeya',
+      'county': 'Mbeya',
+      'country': 'Tanzania',
+      'latitude': -8.9,
+      'longitude': 33.45,
+      'phone': '+255752100001',
+      'receives_whatsapp': true,
+      'receives_sms': true,
+      'receives_in_app': true,
+      'contacts': [
+        {
+          'id': 'ct-001',
+          'name': 'Hassan Mwakyembe',
+          'role': 'owner',
+          'phone': '+255752100001',
+          'is_primary': true,
+        },
+      ],
+      'created_at': '2024-04-10T08:00:00.000Z',
+    },
+    {
+      'id': 'cust-005',
+      'org_id': 'branch-mbeya',
+      'assigned_officer_id': 'act-001',
+      'name': 'Forest Hill Pharmacy',
+      'code': 'CUST-00005',
+      'customer_type': 'b2b',
+      'category': 'pharmacy',
+      'tier': 'platinum',
+      'status': 'active',
+      'address': 'Jacaranda Road, Mbeya',
+      'city': 'Mbeya',
+      'latitude': -8.91,
+      'longitude': 33.46,
+      'phone': '+255745600004',
+      'contacts': [
+        {
+          'id': 'ct-005',
+          'name': 'Joyce Mwakatobe',
+          'role': 'manager',
+          'phone': '+255756700004',
+          'is_primary': true,
+        },
+      ],
+      'created_at': '2024-09-01T07:00:00.000Z',
+    },
+  ];
+  static int _idC = 7;
+  Future<void> _d() => Future.delayed(const Duration(milliseconds: 300));
+
+  @override
+  Future<PaginatedResponse<CustomerModel>> getAll({
+    String? customerType,
+    String? status,
+    String? category,
+    String? tier,
+    String? officerId,
+    String? search,
+    int? perPage,
+    int? page,
+  }) async {
+    await _d();
+    var l = List<Map<String, dynamic>>.from(_store);
+    // Officer app: always filter to the officer's own customers
+    if (officerId != null && officerId.isNotEmpty) {
+      l = l.where((e) => e['assigned_officer_id'] == officerId).toList();
+    }
+    if (customerType != null) {
+      l = l.where((e) => e['customer_type'] == customerType).toList();
+    }
+    if (status != null) l = l.where((e) => e['status'] == status).toList();
+    if (category != null) {
+      l = l.where((e) => e['category'] == category).toList();
+    }
+    if (search != null && search.isNotEmpty) {
+      final q = search.toLowerCase();
+      l = l
+          .where(
+            (e) =>
+                (e['name'] ?? '').toString().toLowerCase().contains(q) ||
+                (e['phone'] ?? '').toString().contains(q) ||
+                (e['code'] ?? '').toString().toLowerCase().contains(q),
+          )
+          .toList();
+    }
+    final items = l.map((e) => CustomerModel.fromJson(e)).toList();
+    return PaginatedResponse(
+      items: items,
+      currentPage: page ?? 1,
+      lastPage: 1,
+      total: items.length,
+      perPage: perPage ?? 25,
+    );
+  }
+
+  @override
+  Future<CustomerModel> getById(String id) async {
+    await _d();
+    return CustomerModel.fromJson(
+      _store.firstWhere(
+        (e) => e['id'] == id,
+        orElse: () => throw Exception('Not found'),
+      ),
+    );
+  }
+
+  @override
+  Future<CustomerModel> create(Map<String, dynamic> data) async {
+    await _d();
+    final id = _idC++;
+    final item = {
+      'id': 'cust-${id.toString().padLeft(3, '0')}',
+      'code': 'CUST-${id.toString().padLeft(5, '0')}',
+      'status': 'active',
+      'tier': 'standard',
+      'created_at': DateTime.now().toIso8601String(),
+      ...data,
+    };
+    _store.add(item);
+    return CustomerModel.fromJson(item);
+  }
+
+  @override
+  Future<CustomerModel> update(String id, Map<String, dynamic> data) async {
+    await _d();
+    final i = _store.indexWhere((e) => e['id'] == id);
+    if (i == -1) throw Exception('Not found');
+    _store[i] = {..._store[i], ...data};
+    return CustomerModel.fromJson(_store[i]);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    await _d();
+    _store.removeWhere((e) => e['id'] == id);
+  }
+
+  @override
+  Future<CustomerModel> assignOfficer(String cId, String oId) async {
+    await _d();
+    final i = _store.indexWhere((e) => e['id'] == cId);
+    if (i == -1) throw Exception('Not found');
+    _store[i]['assigned_officer_id'] = oId;
+    return CustomerModel.fromJson(_store[i]);
+  }
+
+  @override
+  Future<CustomerContactModel> addContact(
+    String cId,
+    Map<String, dynamic> data,
+  ) async {
+    await _d();
+    return CustomerContactModel.fromJson({
+      'id': 'ct-new-${DateTime.now().millisecondsSinceEpoch}',
+      ...data,
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  @override
+  Future<CustomerContactModel> updateContact(
+    String cId,
+    Map<String, dynamic> data,
+  ) async {
+    await _d();
+    return CustomerContactModel.fromJson({'id': cId, ...data});
+  }
+
+  @override
+  Future<void> deleteContact(String cId) async {
+    await _d();
+  }
+}
+
+
+// === FILE: lib/features/customer/data/datasources/customer_remote_datasource.dart ===
+import 'package:dio/dio.dart';
+import '../../../../core/context/org_context.dart';
+import '../../../../core/network/api_paths.dart';
+import '../../../../core/network/base_remote_datasource.dart';
+import '../../../../core/network/paginated_response.dart';
+import '../models/customer_model.dart';
+
+abstract class CustomerRemoteDataSource {
+  Future<PaginatedResponse<CustomerModel>> getAll({String? customerType, String? status, String? category, String? tier, String? officerId, String? search, int? perPage, int? page});
+  Future<CustomerModel> getById(String id);
+  Future<CustomerModel> create(Map<String, dynamic> data);
+  Future<CustomerModel> update(String id, Map<String, dynamic> data);
+  Future<void> delete(String id);
+  Future<CustomerModel> assignOfficer(String customerId, String officerActorId);
+  Future<CustomerContactModel> addContact(String customerId, Map<String, dynamic> data);
+  Future<CustomerContactModel> updateContact(String contactId, Map<String, dynamic> data);
+  Future<void> deleteContact(String contactId);
+}
+
+class CustomerRemoteDataSourceImpl extends BaseRemoteDataSource implements CustomerRemoteDataSource {
+  final OrgContext _orgContext;
+  CustomerRemoteDataSourceImpl({required Dio dio, required OrgContext orgContext}) : _orgContext = orgContext, super(dio: dio);
+
+  @override Future<PaginatedResponse<CustomerModel>> getAll({String? customerType, String? status, String? category, String? tier, String? officerId, String? search, int? perPage, int? page}) {
+    final orgId = _orgContext.effectiveOrgId;
+    final p = <String, dynamic>{if (customerType != null) 'customer_type': customerType, if (status != null) 'status': status,
+      if (category != null) 'category': category, if (tier != null) 'tier': tier, if (officerId != null) 'officer_id': officerId,
+      if (search != null) 'search': search, if (perPage != null) 'per_page': perPage, if (page != null) 'page': page};
+    return fetchPaginatedList(ApiPaths.pharma.customers(orgId), CustomerModel.fromJson, queryParams: p.isNotEmpty ? p : null);
+  }
+  @override Future<CustomerModel> getById(String id) => fetchSingle(ApiPaths.pharma.customer(id), CustomerModel.fromJson, dataKey: 'customer');
+  @override Future<CustomerModel> create(Map<String, dynamic> data) => postAndParse(ApiPaths.pharma.customers(_orgContext.effectiveOrgId), data, CustomerModel.fromJson, dataKey: 'customer');
+  @override Future<CustomerModel> update(String id, Map<String, dynamic> data) => patchAndParse(ApiPaths.pharma.customer(id), data, CustomerModel.fromJson, dataKey: 'customer');
+  @override Future<void> delete(String id) => deleteResource(ApiPaths.pharma.customer(id));
+  @override Future<CustomerModel> assignOfficer(String customerId, String officerActorId) => postAction('${ApiPaths.pharma.customer(customerId)}/assign', CustomerModel.fromJson, data: {'officer_actor_id': officerActorId}, dataKey: 'customer');
+  @override Future<CustomerContactModel> addContact(String customerId, Map<String, dynamic> data) => postAndParse(ApiPaths.pharma.customerContacts(customerId), data, CustomerContactModel.fromJson, dataKey: 'contact');
+  @override Future<CustomerContactModel> updateContact(String contactId, Map<String, dynamic> data) => patchAndParse(ApiPaths.pharma.contact(contactId), data, CustomerContactModel.fromJson, dataKey: 'contact');
+  @override Future<void> deleteContact(String contactId) => deleteResource(ApiPaths.pharma.contact(contactId));
+}
+
+
+// === FILE: lib/features/customer/data/models/customer_model.dart ===
+import '../../domain/entities/customer_entity.dart';
+
+class CustomerContactModel extends CustomerContact {
+  const CustomerContactModel({
+    required super.id,
+    required super.name,
+    super.role,
+    super.phone,
+    super.email,
+    super.whatsappNumber,
+    super.isPrimary,
+    super.createdAt,
+  });
+  factory CustomerContactModel.fromJson(Map<String, dynamic> j) =>
+      CustomerContactModel(
+        id: (j['id'] ?? '').toString(),
+        name: j['name'] as String? ?? '',
+        role: j['role'] as String?,
+        phone: j['phone'] as String?,
+        email: j['email'] as String?,
+        whatsappNumber: j['whatsapp_number'] as String?,
+        isPrimary: j['is_primary'] == true,
+        createdAt: j['created_at'] != null
+            ? DateTime.tryParse(j['created_at'].toString())
+            : null,
+      );
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    if (role != null) 'role': role,
+    if (phone != null) 'phone': phone,
+    if (email != null) 'email': email,
+    if (whatsappNumber != null) 'whatsapp_number': whatsappNumber,
+    'is_primary': isPrimary,
+  };
+}
+
+class CustomerModel extends CustomerEntity {
+  const CustomerModel({
+    required super.id,
+    super.orgId,
+    super.assignedOfficerId,
+    required super.name,
+    super.code,
+    required super.customerType,
+    super.category,
+    super.tier,
+    super.status,
+    super.businessRegistration,
+    super.taxPin,
+    super.address,
+    super.city,
+    super.county,
+    super.country,
+    super.latitude,
+    super.longitude,
+    super.gpsAccuracyMeters,
+    super.phone,
+    super.altPhone,
+    super.email,
+    super.whatsappNumber,
+    super.receivesWhatsapp,
+    super.receivesSms,
+    super.receivesInApp,
+    super.creditLimit,
+    super.currency,
+    super.notes,
+    super.contacts,
+    super.createdAt,
+  });
+
+  factory CustomerModel.fromJson(Map<String, dynamic> j) {
+    final rawC = j['contacts'] as List<dynamic>? ?? [];
+    final contacts = rawC
+        .map((c) => CustomerContactModel.fromJson(c as Map<String, dynamic>))
+        .toList();
+    return CustomerModel(
+      id: (j['id'] ?? '').toString(),
+      orgId: (j['org_id'] ?? '').toString(),
+      assignedOfficerId:
+          j['assigned_officer_id']?.toString() ??
+          j['assigned_officer_actor_id']?.toString() ??
+          j['officer_actor_id']?.toString() ??
+          (j['officer'] is Map
+              ? (j['officer'] as Map)['actor_id']?.toString()
+              : null) ??
+          (j['officer'] is Map
+              ? (j['officer'] as Map)['id']?.toString()
+              : null),
+      name: j['name'] as String? ?? '',
+      code: j['code'] as String?,
+      customerType: j['customer_type'] as String? ?? 'b2b',
+      category: j['category'] as String?,
+      tier: j['tier'] as String? ?? 'standard',
+      status: j['status'] as String? ?? 'active',
+      businessRegistration: j['business_registration'] as String?,
+      taxPin: j['tax_pin'] as String?,
+      address: j['address'] as String?,
+      city: j['city'] as String?,
+      county: j['county'] as String?,
+      country: j['country'] as String?,
+      latitude: j['latitude'] != null
+          ? num.tryParse(j['latitude'].toString())?.toDouble()
+          : null,
+      longitude: j['longitude'] != null
+          ? num.tryParse(j['longitude'].toString())?.toDouble()
+          : null,
+      gpsAccuracyMeters: j['gps_accuracy_meters'] != null
+          ? num.tryParse(j['gps_accuracy_meters'].toString())?.toInt()
+          : null,
+      phone: j['phone'] as String?,
+      altPhone: j['alt_phone'] as String?,
+      email: j['email'] as String?,
+      whatsappNumber: j['whatsapp_number'] as String?,
+      receivesWhatsapp: j['receives_whatsapp'] as bool? ?? true,
+      receivesSms: j['receives_sms'] as bool? ?? true,
+      receivesInApp: j['receives_in_app'] as bool? ?? true,
+      creditLimit: j['credit_limit'] != null
+          ? num.tryParse(j['credit_limit'].toString())?.toDouble()
+          : null,
+      currency: j['currency'] as String?,
+      notes: j['notes'] as String?,
+      contacts: contacts,
+      createdAt: j['created_at'] != null
+          ? DateTime.tryParse(j['created_at'].toString())
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'customer_type': customerType,
+    'category': category,
+    'tier': tier,
+    'status': status,
+    'address': address,
+    'city': city,
+    'county': county,
+    'country': country,
+    'latitude': latitude,
+    'longitude': longitude,
+    'phone': phone,
+    'email': email,
+    'whatsapp_number': whatsappNumber,
+    'receives_whatsapp': receivesWhatsapp,
+    'receives_sms': receivesSms,
+    'receives_in_app': receivesInApp,
+    'credit_limit': creditLimit,
+    'currency': currency,
+    'notes': notes,
+  };
+
+  factory CustomerModel.fromEntity(CustomerEntity e) => CustomerModel(
+    id: e.id,
+    orgId: e.orgId,
+    assignedOfficerId: e.assignedOfficerId,
+    name: e.name,
+    code: e.code,
+    customerType: e.customerType,
+    category: e.category,
+    tier: e.tier,
+    status: e.status,
+    businessRegistration: e.businessRegistration,
+    taxPin: e.taxPin,
+    address: e.address,
+    city: e.city,
+    county: e.county,
+    country: e.country,
+    latitude: e.latitude,
+    longitude: e.longitude,
+    gpsAccuracyMeters: e.gpsAccuracyMeters,
+    phone: e.phone,
+    altPhone: e.altPhone,
+    email: e.email,
+    whatsappNumber: e.whatsappNumber,
+    receivesWhatsapp: e.receivesWhatsapp,
+    receivesSms: e.receivesSms,
+    receivesInApp: e.receivesInApp,
+    creditLimit: e.creditLimit,
+    currency: e.currency,
+    notes: e.notes,
+    contacts: e.contacts,
+    createdAt: e.createdAt,
+  );
+}
+
+
+// === FILE: lib/features/customer/data/repositories/customer_repository_impl.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/network/paginated_response.dart';
+import '../../domain/entities/customer_entity.dart';
+import '../../domain/repositories/customer_repository.dart';
+import '../datasources/customer_remote_datasource.dart';
+
+class CustomerRepositoryImpl implements CustomerRepository {
+  final CustomerRemoteDataSource _remote;
+  CustomerRepositoryImpl({required CustomerRemoteDataSource remoteDataSource}) : _remote = remoteDataSource;
+
+  Future<Either<Failure, T>> _guard<T>(Future<T> Function() call) async {
+    try { return Right(await call());
+    } on AuthException catch (e) { return Left(AuthFailure(e.message));
+    } on ServerException catch (e) { return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) { return Left(NetworkFailure(e.message));
+    } catch (e) { return Left(GenericFailure(e.toString())); }
+  }
+
+  @override Future<Either<Failure, PaginatedResponse<CustomerEntity>>> getAll({String? customerType, String? status, String? category, String? tier, String? officerId, String? search, int? perPage, int? page}) =>
+    _guard(() => _remote.getAll(customerType: customerType, status: status, category: category, tier: tier, officerId: officerId, search: search, perPage: perPage, page: page));
+  @override Future<Either<Failure, CustomerEntity>> getById(String id) => _guard(() => _remote.getById(id));
+  @override Future<Either<Failure, CustomerEntity>> create(Map<String, dynamic> data) => _guard(() => _remote.create(data));
+  @override Future<Either<Failure, CustomerEntity>> update(String id, Map<String, dynamic> data) => _guard(() => _remote.update(id, data));
+  @override Future<Either<Failure, void>> delete(String id) => _guard(() => _remote.delete(id));
+  @override Future<Either<Failure, CustomerEntity>> assignOfficer(String cId, String oId) => _guard(() => _remote.assignOfficer(cId, oId));
+  @override Future<Either<Failure, CustomerContact>> addContact(String cId, Map<String, dynamic> d) => _guard(() => _remote.addContact(cId, d));
+  @override Future<Either<Failure, CustomerContact>> updateContact(String cId, Map<String, dynamic> d) => _guard(() => _remote.updateContact(cId, d));
+  @override Future<Either<Failure, void>> deleteContact(String cId) => _guard(() => _remote.deleteContact(cId));
+}
+
+
+// === FILE: lib/features/customer/domain/entities/customer_entity.dart ===
+import 'package:equatable/equatable.dart';
+
+class CustomerContact extends Equatable {
+  final String id;
+  final String name;
+  final String? role;
+  final String? phone;
+  final String? email;
+  final String? whatsappNumber;
+  final bool isPrimary;
+  final DateTime? createdAt;
+  const CustomerContact({required this.id, required this.name, this.role, this.phone, this.email, this.whatsappNumber, this.isPrimary = false, this.createdAt});
+  @override List<Object?> get props => [id, name, role, phone, email, whatsappNumber, isPrimary];
+}
+
+class CustomerEntity extends Equatable {
+  final String id;
+  final String orgId;
+  final String? assignedOfficerId;
+  final String name;
+  final String? code;
+  final String customerType;
+  final String? category;
+  final String tier;
+  final String status;
+  final String? businessRegistration;
+  final String? taxPin;
+  final String? address;
+  final String? city;
+  final String? county;
+  final String? country;
+  final double? latitude;
+  final double? longitude;
+  final int? gpsAccuracyMeters;
+  final String? phone;
+  final String? altPhone;
+  final String? email;
+  final String? whatsappNumber;
+  final bool receivesWhatsapp;
+  final bool receivesSms;
+  final bool receivesInApp;
+  final double? creditLimit;
+  final String? currency;
+  final String? notes;
+  final List<CustomerContact> contacts;
+  final DateTime? createdAt;
+
+  const CustomerEntity({
+    required this.id, this.orgId = '', this.assignedOfficerId,
+    required this.name, this.code, required this.customerType,
+    this.category, this.tier = 'standard', this.status = 'active',
+    this.businessRegistration, this.taxPin,
+    this.address, this.city, this.county, this.country,
+    this.latitude, this.longitude, this.gpsAccuracyMeters,
+    this.phone, this.altPhone, this.email, this.whatsappNumber,
+    this.receivesWhatsapp = true, this.receivesSms = true, this.receivesInApp = true,
+    this.creditLimit, this.currency, this.notes, this.contacts = const [], this.createdAt,
+  });
+
+  String get displayName => name;
+  bool get hasGps => latitude != null && longitude != null;
+  bool get isB2B => customerType == 'b2b';
+  CustomerContact? get primaryContact => contacts.where((c) => c.isPrimary).firstOrNull ?? contacts.firstOrNull;
+
+  CustomerEntity copyWith({
+    String? id, String? orgId, String? assignedOfficerId, String? name, String? code, String? customerType,
+    String? category, String? tier, String? status, String? businessRegistration, String? taxPin,
+    String? address, String? city, String? county, String? country, double? latitude, double? longitude,
+    int? gpsAccuracyMeters, String? phone, String? altPhone, String? email, String? whatsappNumber,
+    bool? receivesWhatsapp, bool? receivesSms, bool? receivesInApp, double? creditLimit, String? currency,
+    String? notes, List<CustomerContact>? contacts, DateTime? createdAt,
+  }) => CustomerEntity(
+    id: id ?? this.id, orgId: orgId ?? this.orgId, assignedOfficerId: assignedOfficerId ?? this.assignedOfficerId,
+    name: name ?? this.name, code: code ?? this.code, customerType: customerType ?? this.customerType,
+    category: category ?? this.category, tier: tier ?? this.tier, status: status ?? this.status,
+    businessRegistration: businessRegistration ?? this.businessRegistration, taxPin: taxPin ?? this.taxPin,
+    address: address ?? this.address, city: city ?? this.city, county: county ?? this.county, country: country ?? this.country,
+    latitude: latitude ?? this.latitude, longitude: longitude ?? this.longitude, gpsAccuracyMeters: gpsAccuracyMeters ?? this.gpsAccuracyMeters,
+    phone: phone ?? this.phone, altPhone: altPhone ?? this.altPhone, email: email ?? this.email, whatsappNumber: whatsappNumber ?? this.whatsappNumber,
+    receivesWhatsapp: receivesWhatsapp ?? this.receivesWhatsapp, receivesSms: receivesSms ?? this.receivesSms, receivesInApp: receivesInApp ?? this.receivesInApp,
+    creditLimit: creditLimit ?? this.creditLimit, currency: currency ?? this.currency, notes: notes ?? this.notes,
+    contacts: contacts ?? this.contacts, createdAt: createdAt ?? this.createdAt,
+  );
+  @override List<Object?> get props => [id, orgId, assignedOfficerId, name, code, customerType, category, tier, status, address, city, phone, email, latitude, longitude, contacts, createdAt];
+}
+
+
+// === FILE: lib/features/customer/domain/repositories/customer_repository.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/network/paginated_response.dart';
+import '../entities/customer_entity.dart';
+
+abstract class CustomerRepository {
+  Future<Either<Failure, PaginatedResponse<CustomerEntity>>> getAll({String? customerType, String? status, String? category, String? tier, String? officerId, String? search, int? perPage, int? page});
+  Future<Either<Failure, CustomerEntity>> getById(String id);
+  Future<Either<Failure, CustomerEntity>> create(Map<String, dynamic> data);
+  Future<Either<Failure, CustomerEntity>> update(String id, Map<String, dynamic> data);
+  Future<Either<Failure, void>> delete(String id);
+  Future<Either<Failure, CustomerEntity>> assignOfficer(String customerId, String officerActorId);
+  Future<Either<Failure, CustomerContact>> addContact(String customerId, Map<String, dynamic> data);
+  Future<Either<Failure, CustomerContact>> updateContact(String contactId, Map<String, dynamic> data);
+  Future<Either<Failure, void>> deleteContact(String contactId);
+}
+
+
+// === FILE: lib/features/customer/domain/usecases/create_customer_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/customer_entity.dart';
+import '../repositories/customer_repository.dart';
+
+class CreateCustomerParams {
+  final String name;
+  final String customerType;
+  final String? category;
+  final String? tier;
+  final String? phone;
+  final String? email;
+  final String? whatsappNumber;
+  final String? address;
+  final String? city;
+  final String? county;
+  final double? latitude;
+  final double? longitude;
+  final String? notes;
+  final String? contactName;
+  final String? contactRole;
+  final String? contactPhone;
+  // Officer app: officer is always the authenticated actor — no manual assignment.
+  // The backend resolves assigned_officer_id from the auth token.
+
+  const CreateCustomerParams({
+    required this.name,
+    required this.customerType,
+    this.category,
+    this.tier,
+    this.phone,
+    this.email,
+    this.whatsappNumber,
+    this.address,
+    this.city,
+    this.county,
+    this.latitude,
+    this.longitude,
+    this.notes,
+    this.contactName,
+    this.contactRole,
+    this.contactPhone,
+  });
+
+  Map<String, dynamic> toJson() {
+    final data = <String, dynamic>{
+      'name': name.trim(),
+      'customer_type': customerType,
+      if (category != null && category!.isNotEmpty) 'category': category,
+      if (tier != null && tier!.isNotEmpty) 'tier': tier,
+      if (phone != null && phone!.isNotEmpty) 'phone': phone,
+      if (email != null && email!.isNotEmpty) 'email': email,
+      if (whatsappNumber != null && whatsappNumber!.isNotEmpty)
+        'whatsapp_number': whatsappNumber,
+      if (address != null && address!.isNotEmpty) 'address': address,
+      if (city != null && city!.isNotEmpty) 'city': city,
+      if (county != null && county!.isNotEmpty) 'county': county,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (notes != null && notes!.isNotEmpty) 'notes': notes,
+    };
+    if (contactName != null && contactName!.isNotEmpty) {
+      data['contacts'] = [
+        {
+          'name': contactName,
+          if (contactRole != null) 'role': contactRole,
+          if (contactPhone != null) 'phone': contactPhone,
+          'is_primary': true,
+        }
+      ];
+    }
+    return data;
+  }
+}
+
+class CreateCustomerUseCase
+    implements UseCase<CustomerEntity, CreateCustomerParams> {
+  final CustomerRepository repository;
+  CreateCustomerUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, CustomerEntity>> call(
+    CreateCustomerParams p,
+  ) async {
+    if (p.name.trim().isEmpty) {
+      return const Left(ValidationFailure('Customer name is required'));
+    }
+    if (p.name.trim().length < 2) {
+      return const Left(
+        ValidationFailure('Name must be at least 2 characters'),
+      );
+    }
+    if (p.customerType != 'b2b' && p.customerType != 'b2c') {
+      return const Left(ValidationFailure('Type must be b2b or b2c'));
+    }
+    return repository.create(p.toJson());
+  }
+}
+
+
+// === FILE: lib/features/customer/domain/usecases/delete_customer_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../repositories/customer_repository.dart';
+
+class DeleteCustomerParams { final String id; const DeleteCustomerParams({required this.id}); }
+class DeleteCustomerUseCase implements UseCase<void, DeleteCustomerParams> {
+  final CustomerRepository repository;
+  DeleteCustomerUseCase(this.repository);
+  @override Future<Either<Failure, void>> call(DeleteCustomerParams p) => repository.delete(p.id);
+}
+
+
+// === FILE: lib/features/customer/domain/usecases/get_all_customer_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/network/paginated_response.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/customer_entity.dart';
+import '../repositories/customer_repository.dart';
+
+class GetAllCustomerParams {
+  final String? officerId;
+  const GetAllCustomerParams({this.officerId});
+}
+
+class GetAllCustomerUseCase
+    implements UseCase<PaginatedResponse<CustomerEntity>, GetAllCustomerParams> {
+  final CustomerRepository repository;
+  GetAllCustomerUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, PaginatedResponse<CustomerEntity>>> call(
+    GetAllCustomerParams p,
+  ) => repository.getAll(officerId: p.officerId);
+}
+
+
+// === FILE: lib/features/customer/domain/usecases/get_customer_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/customer_entity.dart';
+import '../repositories/customer_repository.dart';
+
+class GetCustomerParams { final String id; const GetCustomerParams({required this.id}); }
+class GetCustomerUseCase implements UseCase<CustomerEntity, GetCustomerParams> {
+  final CustomerRepository repository;
+  GetCustomerUseCase(this.repository);
+  @override Future<Either<Failure, CustomerEntity>> call(GetCustomerParams p) => repository.getById(p.id);
+}
+
+
+// === FILE: lib/features/customer/domain/usecases/update_customer_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/customer_entity.dart';
+import '../repositories/customer_repository.dart';
+
+class UpdateCustomerParams { final CustomerEntity entity; const UpdateCustomerParams({required this.entity}); }
+class UpdateCustomerUseCase implements UseCase<CustomerEntity, UpdateCustomerParams> {
+  final CustomerRepository repository;
+  UpdateCustomerUseCase(this.repository);
+  @override Future<Either<Failure, CustomerEntity>> call(UpdateCustomerParams p) => repository.update(p.entity.id, {
+    'name': p.entity.name, 'category': p.entity.category, 'tier': p.entity.tier,
+    if (p.entity.phone != null) 'phone': p.entity.phone, if (p.entity.email != null) 'email': p.entity.email,
+    if (p.entity.whatsappNumber != null) 'whatsapp_number': p.entity.whatsappNumber,
+    if (p.entity.address != null) 'address': p.entity.address, if (p.entity.city != null) 'city': p.entity.city,
+    if (p.entity.county != null) 'county': p.entity.county,
+    if (p.entity.latitude != null) 'latitude': p.entity.latitude, if (p.entity.longitude != null) 'longitude': p.entity.longitude,
+    if (p.entity.notes != null) 'notes': p.entity.notes,
+    'receives_whatsapp': p.entity.receivesWhatsapp, 'receives_sms': p.entity.receivesSms, 'receives_in_app': p.entity.receivesInApp,
+  });
+}
+
+
+// === FILE: lib/features/customer/presentation/bloc/customer_bloc.dart ===
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/context/org_context.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../../domain/usecases/create_customer_usecase.dart';
+import '../../domain/usecases/delete_customer_usecase.dart';
+import '../../domain/usecases/get_customer_usecase.dart';
+import '../../domain/usecases/get_all_customer_usecase.dart';
+import '../../domain/usecases/update_customer_usecase.dart';
+import 'customer_event.dart';
+import 'customer_state.dart';
+
+class CustomerBloc extends Bloc<CustomerEvent, CustomerState> {
+  final GetAllCustomerUseCase getAllUseCase;
+  final GetCustomerUseCase getUseCase;
+  final CreateCustomerUseCase createUseCase;
+  final UpdateCustomerUseCase updateUseCase;
+  final DeleteCustomerUseCase deleteUseCase;
+  final OrgContext orgContext;
+
+  CustomerBloc({
+    required this.getAllUseCase,
+    required this.getUseCase,
+    required this.createUseCase,
+    required this.updateUseCase,
+    required this.deleteUseCase,
+    required this.orgContext,
+  }) : super(CustomerInitial()) {
+    on<CustomerLoadAllRequested>(_onLoadAll);
+    on<CustomerLoadOneRequested>(_onLoadOne);
+    on<CustomerCreateRequested>(_onCreate);
+    on<CustomerUpdateRequested>(_onUpdate);
+    on<CustomerDeleteRequested>(_onDelete);
+    on<CustomerFormReset>((_, emit) => emit(CustomerInitial()));
+  }
+
+  /// Officer app: always scope the list to the authenticated officer's actorId.
+  Future<void> _onLoadAll(
+    CustomerLoadAllRequested event,
+    Emitter<CustomerState> emit,
+  ) async {
+    emit(CustomerLoading());
+    final officerId = orgContext.actorId;
+    final result = await getAllUseCase(
+      GetAllCustomerParams(officerId: officerId),
+    );
+    result.fold(
+      (f) => emit(CustomerFailure(f.message)),
+      (paginated) => paginated.items.isEmpty
+          ? emit(CustomerEmpty())
+          : emit(CustomerListLoaded(paginated.items)),
+    );
+  }
+
+  Future<void> _onLoadOne(
+    CustomerLoadOneRequested event,
+    Emitter<CustomerState> emit,
+  ) async {
+    emit(CustomerLoading());
+    final result = await getUseCase(GetCustomerParams(id: event.id));
+    result.fold(
+      (f) => emit(CustomerFailure(f.message)),
+      (item) => emit(CustomerDetailLoaded(item)),
+    );
+  }
+
+  Future<void> _onCreate(
+    CustomerCreateRequested event,
+    Emitter<CustomerState> emit,
+  ) async {
+    emit(CustomerLoading());
+    final result = await createUseCase(event.params);
+    result.fold(
+      (f) => emit(CustomerFailure(f.message)),
+      (_) => emit(CustomerOperationSuccess('Customer created')),
+    );
+  }
+
+  Future<void> _onUpdate(
+    CustomerUpdateRequested event,
+    Emitter<CustomerState> emit,
+  ) async {
+    emit(CustomerLoading());
+    final result = await updateUseCase(
+      UpdateCustomerParams(entity: event.entity),
+    );
+    result.fold(
+      (f) => emit(CustomerFailure(f.message)),
+      (_) => emit(CustomerOperationSuccess('Customer updated')),
+    );
+  }
+
+  Future<void> _onDelete(
+    CustomerDeleteRequested event,
+    Emitter<CustomerState> emit,
+  ) async {
+    emit(CustomerLoading());
+    final result = await deleteUseCase(DeleteCustomerParams(id: event.id));
+    result.fold(
+      (f) => emit(CustomerFailure(f.message)),
+      (_) => emit(CustomerOperationSuccess('Customer deleted')),
+    );
+  }
+}
+
+
+// === FILE: lib/features/customer/presentation/bloc/customer_event.dart ===
+import '../../domain/entities/customer_entity.dart';
+import '../../domain/usecases/create_customer_usecase.dart';
+
+abstract class CustomerEvent {}
+
+class CustomerLoadAllRequested extends CustomerEvent {}
+
+class CustomerLoadOneRequested extends CustomerEvent {
+  final String id;
+  CustomerLoadOneRequested(this.id);
+}
+
+class CustomerCreateRequested extends CustomerEvent {
+  final CreateCustomerParams params;
+  CustomerCreateRequested(this.params);
+}
+
+class CustomerUpdateRequested extends CustomerEvent {
+  final CustomerEntity entity;
+  CustomerUpdateRequested(this.entity);
+}
+
+class CustomerDeleteRequested extends CustomerEvent {
+  final String id;
+  CustomerDeleteRequested(this.id);
+}
+
+class CustomerFormReset extends CustomerEvent {}
+
+
+// === FILE: lib/features/customer/presentation/bloc/customer_state.dart ===
+import '../../domain/entities/customer_entity.dart';
+
+abstract class CustomerState {}
+class CustomerInitial extends CustomerState {}
+class CustomerLoading extends CustomerState {}
+class CustomerListLoaded extends CustomerState { final List<CustomerEntity> items; CustomerListLoaded(this.items); }
+class CustomerDetailLoaded extends CustomerState { final CustomerEntity item; CustomerDetailLoaded(this.item); }
+class CustomerOperationSuccess extends CustomerState { final String message; CustomerOperationSuccess(this.message); }
+class CustomerEmpty extends CustomerState {}
+class CustomerFailure extends CustomerState { final String message; CustomerFailure(this.message); }
+
+
+// === FILE: lib/features/customer/presentation/pages/customer_detail_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
+import '../../../../core/utils/map_launcher.dart';
+import '../../domain/entities/customer_entity.dart';
+import '../bloc/customer_bloc.dart';
+import '../bloc/customer_event.dart';
+import '../bloc/customer_state.dart';
+
+class CustomerDetailPage extends StatelessWidget {
+  const CustomerDetailPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Customer Detail'),
+        actions: [
+          BlocBuilder<CustomerBloc, CustomerState>(
+            builder: (context, state) {
+              if (state is CustomerDetailLoaded) {
+                return IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: 'Edit',
+                  onPressed: () =>
+                      context.push(AppRouter.customerEditPath(state.item.id)),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+        ],
+      ),
+      body: BlocConsumer<CustomerBloc, CustomerState>(
+        listener: (context, state) {
+          if (state is CustomerOperationSuccess) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
+            );
+            context.pop();
+          }
+          if (state is CustomerFailure) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: scheme.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is CustomerLoading || state is CustomerInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is CustomerFailure) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 48, color: scheme.error),
+                  const SizedBox(height: 16),
+                  Text(state.message),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => context.pop(),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Go Back'),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (state is CustomerDetailLoaded) {
+            return _buildContent(context, state.item);
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, CustomerEntity item) {
+    final scheme = Theme.of(context).colorScheme;
+    final isWide = MediaQuery.of(context).size.width >= 600;
+    final contact = item.primaryContact;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal:
+            isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
+        vertical: 16,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Header Card ──
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor:
+                          scheme.primaryContainer.withValues(alpha: 0.5),
+                      child: Icon(
+                        item.isB2B ? Icons.store : Icons.person,
+                        color: scheme.primary,
+                        size: 30,
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.name,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              if (item.code != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: scheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    item.code!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              _chip(
+                                context,
+                                item.customerType.toUpperCase(),
+                                scheme.primary,
+                              ),
+                              if (item.category != null)
+                                _chip(context, item.category!, scheme.tertiary),
+                              _chip(
+                                context,
+                                item.tier,
+                                _tierColor(item.tier),
+                              ),
+                              _chip(
+                                context,
+                                item.status,
+                                item.status == 'active'
+                                    ? Colors.green
+                                    : item.status == 'blacklisted'
+                                        ? Colors.red
+                                        : Colors.grey,
+                              ),
+                            ],
+                          ),
+                          if (item.createdAt != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Registered ${item.createdAt!.toIso8601String().split('T').first}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // ── Contact & Communication Card ──
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Contact & Communication',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Divider(height: 24),
+                    if (item.phone != null)
+                      _row(context, Icons.phone, 'Phone', item.phone!),
+                    if (item.email != null)
+                      _row(
+                        context,
+                        Icons.email_outlined,
+                        'Email',
+                        item.email!,
+                      ),
+                    if (item.whatsappNumber != null)
+                      _row(
+                        context,
+                        Icons.chat,
+                        'WhatsApp',
+                        item.whatsappNumber!,
+                      ),
+                    if (contact != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Primary Contact',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      _row(
+                        context,
+                        Icons.person_outline,
+                        'Name',
+                        '${contact.name}${contact.role != null ? ' (${contact.role})' : ''}',
+                      ),
+                      if (contact.phone != null)
+                        _row(
+                          context,
+                          Icons.phone_forwarded_outlined,
+                          'Phone',
+                          contact.phone!,
+                        ),
+                    ],
+                    if (item.contacts.length > 1) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'All Contacts (${item.contacts.length})',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      ...item.contacts.map(
+                        (c) => _row(
+                          context,
+                          Icons.person_pin,
+                          c.role ?? 'contact',
+                          '${c.name}${c.phone != null ? ' · ${c.phone}' : ''}',
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // ── Location Card ── (no assignment section for officer app)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Location',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Divider(height: 24),
+                    if (item.address != null)
+                      _row(
+                        context,
+                        Icons.location_on_outlined,
+                        'Address',
+                        item.address!,
+                      ),
+                    if (item.city != null)
+                      _row(
+                        context,
+                        Icons.location_city,
+                        'City',
+                        '${item.city}${item.county != null ? ', ${item.county}' : ''}',
+                      ),
+                    if (item.hasGps)
+                      _gpsRow(context, item)
+                    else
+                      _row(
+                        context,
+                        Icons.gps_not_fixed_outlined,
+                        'GPS',
+                        'Not recorded',
+                        muted: true,
+                      ),
+                    _row(
+                      context,
+                      Icons.fingerprint,
+                      'Customer ID',
+                      item.id,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 80),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(BuildContext context, String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.15),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: color.withValues(alpha: 0.4)),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        color: color,
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+
+  Color _tierColor(String tier) => switch (tier) {
+    'platinum' => Colors.deepPurple,
+    'gold' => Colors.amber.shade700,
+    'silver' => Colors.blueGrey,
+    _ => Colors.grey,
+  };
+
+  Widget _gpsRow(BuildContext context, CustomerEntity item) {
+    final scheme = Theme.of(context).colorScheme;
+    final coords =
+        '${item.latitude!.toStringAsFixed(4)}, ${item.longitude!.toStringAsFixed(4)}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Tooltip(
+        message: 'Open in Map',
+        child: InkWell(
+          onTap: () => MapLauncher.open(
+            lat: item.latitude!,
+            lng: item.longitude!,
+            label: item.name,
+          ),
+          borderRadius: BorderRadius.circular(6),
+          child: Row(
+            children: [
+              Icon(Icons.gps_fixed, size: 20, color: scheme.primary),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 110,
+                child: Text(
+                  'GPS',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  coords,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: scheme.primary,
+                    decoration: TextDecoration.underline,
+                    decorationColor: scheme.primary,
+                  ),
+                ),
+              ),
+              Icon(Icons.open_in_new, size: 14, color: scheme.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value, {
+    bool muted = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final color =
+        muted ? scheme.onSurfaceVariant.withValues(alpha: 0.45) : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: muted
+                ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
+                : scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/customer/presentation/pages/customer_form_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:location/location.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../bloc/customer_bloc.dart';
+import '../bloc/customer_event.dart';
+import '../bloc/customer_state.dart';
+import '../../domain/usecases/create_customer_usecase.dart';
+
+enum CustomerFormMode { create, edit }
+
+class CustomerFormPage extends StatefulWidget {
+  final CustomerFormMode mode;
+  final String? id;
+  const CustomerFormPage({
+    super.key,
+    this.mode = CustomerFormMode.create,
+    this.id,
+  });
+  @override
+  State<CustomerFormPage> createState() => _CustomerFormPageState();
+}
+
+class _CustomerFormPageState extends State<CustomerFormPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameCtl = TextEditingController();
+  final _phoneCtl = TextEditingController();
+  final _emailCtl = TextEditingController();
+  final _whatsappCtl = TextEditingController();
+  final _addressCtl = TextEditingController();
+  final _cityCtl = TextEditingController();
+  final _countyCtl = TextEditingController();
+  final _gpsLatCtl = TextEditingController();
+  final _gpsLngCtl = TextEditingController();
+  final _notesCtl = TextEditingController();
+  final _contactNameCtl = TextEditingController();
+  final _contactPhoneCtl = TextEditingController();
+
+  String _customerType = 'b2b';
+  String? _category;
+  String? _tier;
+  String? _contactRole;
+
+  bool _isSubmitting = false;
+  bool _fieldsPopulated = false;
+  bool _gpsLoading = false;
+
+  bool get _isEdit => widget.mode == CustomerFormMode.edit;
+  bool get _hasValidGps =>
+      double.tryParse(_gpsLatCtl.text.trim()) != null &&
+      double.tryParse(_gpsLngCtl.text.trim()) != null;
+
+  static const _categories = [
+    'clinic',
+    'hospital',
+    'pharmacy',
+    'wholesaler',
+    'other',
+  ];
+  static const _tiers = ['standard', 'silver', 'gold', 'platinum'];
+  static const _contactRoles = [
+    'owner',
+    'pharmacist',
+    'doctor',
+    'nurse',
+    'procurement',
+    'manager',
+    'other',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_isEdit) _captureGps();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _nameCtl,
+      _phoneCtl,
+      _emailCtl,
+      _whatsappCtl,
+      _addressCtl,
+      _cityCtl,
+      _countyCtl,
+      _gpsLatCtl,
+      _gpsLngCtl,
+      _notesCtl,
+      _contactNameCtl,
+      _contactPhoneCtl,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _populateFields(CustomerState state) {
+    if (_isEdit && !_fieldsPopulated && state is CustomerDetailLoaded) {
+      final item = state.item;
+      _nameCtl.text = item.name;
+      _phoneCtl.text = item.phone ?? '';
+      _emailCtl.text = item.email ?? '';
+      _whatsappCtl.text = item.whatsappNumber ?? '';
+      _addressCtl.text = item.address ?? '';
+      _cityCtl.text = item.city ?? '';
+      _countyCtl.text = item.county ?? '';
+      _gpsLatCtl.text = item.latitude?.toString() ?? '';
+      _gpsLngCtl.text = item.longitude?.toString() ?? '';
+      _notesCtl.text = item.notes ?? '';
+      _customerType = item.customerType;
+      _category = _categories.contains(item.category) ? item.category : null;
+      _tier = _tiers.contains(item.tier) ? item.tier : null;
+      final pc = item.primaryContact;
+      if (pc != null) {
+        _contactNameCtl.text = pc.name;
+        _contactPhoneCtl.text = pc.phone ?? '';
+        _contactRole = pc.role;
+      }
+      _fieldsPopulated = true;
+    }
+  }
+
+  Future<void> _captureGps() async {
+    if (!mounted) return;
+    setState(() => _gpsLoading = true);
+    try {
+      final loc = Location();
+      bool serviceEnabled = await loc.serviceEnabled();
+      if (!serviceEnabled) {
+        serviceEnabled = await loc.requestService();
+      }
+      PermissionStatus permission = await loc.hasPermission();
+      if (permission == PermissionStatus.denied) {
+        permission = await loc.requestPermission();
+      }
+      if (permission != PermissionStatus.granted) {
+        if (mounted) setState(() => _gpsLoading = false);
+        return;
+      }
+      final data = await loc.getLocation();
+      if (mounted) {
+        setState(() {
+          _gpsLatCtl.text = data.latitude?.toStringAsFixed(6) ?? '';
+          _gpsLngCtl.text = data.longitude?.toStringAsFixed(6) ?? '';
+          _gpsLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _gpsLoading = false);
+    }
+  }
+
+  Future<void> _openInMap() async {
+    final lat = double.tryParse(_gpsLatCtl.text.trim());
+    final lng = double.tryParse(_gpsLngCtl.text.trim());
+    if (lat == null || lng == null) return;
+    final gmaps = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+    );
+    if (await canLaunchUrl(gmaps)) {
+      await launchUrl(gmaps, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isWide = MediaQuery.of(context).size.width >= 600;
+    return Scaffold(
+      appBar: AppBar(title: Text(_isEdit ? 'Edit Customer' : 'New Customer')),
+      body: BlocConsumer<CustomerBloc, CustomerState>(
+        listener: (context, state) {
+          if (state is CustomerDetailLoaded) {
+            setState(() => _populateFields(state));
+          }
+          if (state is CustomerOperationSuccess) {
+            setState(() => _isSubmitting = false);
+            Navigator.of(context).pop(true);
+          }
+          if (state is CustomerFailure) {
+            setState(() => _isSubmitting = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: scheme.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (_isEdit && state is CustomerLoading && !_fieldsPopulated) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal:
+                    isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
+                vertical: 16,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── Customer Type + Name ──
+                    _sectionLabel(context, 'Customer Information'),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(
+                          value: 'b2b',
+                          label: Text('B2B'),
+                          icon: Icon(Icons.store),
+                        ),
+                        ButtonSegment(
+                          value: 'b2c',
+                          label: Text('B2C'),
+                          icon: Icon(Icons.person),
+                        ),
+                      ],
+                      selected: {_customerType},
+                      onSelectionChanged: (s) =>
+                          setState(() => _customerType = s.first),
+                    ),
+                    const SizedBox(height: 16),
+                    _field(
+                      _nameCtl,
+                      _customerType == 'b2b' ? 'Business Name' : 'Full Name',
+                      Icons.store,
+                      required: true,
+                    ),
+                    const SizedBox(height: 16),
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_customerType == 'b2b') ...[
+                            Expanded(
+                              child: _dropdown(
+                                'Category',
+                                _categories,
+                                _category,
+                                (v) => setState(() => _category = v),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                          ],
+                          Expanded(
+                            child: _dropdown(
+                              'Tier',
+                              _tiers,
+                              _tier,
+                              (v) => setState(() => _tier = v),
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      if (_customerType == 'b2b') ...[
+                        _dropdown(
+                          'Category',
+                          _categories,
+                          _category,
+                          (v) => setState(() => _category = v),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      _dropdown(
+                        'Tier',
+                        _tiers,
+                        _tier,
+                        (v) => setState(() => _tier = v),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+
+                    // ── Communication ──
+                    _sectionLabel(context, 'Communication'),
+                    const SizedBox(height: 8),
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _field(
+                              _phoneCtl,
+                              'Phone',
+                              Icons.phone,
+                              keyboard: TextInputType.phone,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _field(
+                              _emailCtl,
+                              'Email',
+                              Icons.email_outlined,
+                              keyboard: TextInputType.emailAddress,
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      _field(
+                        _phoneCtl,
+                        'Phone',
+                        Icons.phone,
+                        keyboard: TextInputType.phone,
+                      ),
+                      const SizedBox(height: 16),
+                      _field(
+                        _emailCtl,
+                        'Email',
+                        Icons.email_outlined,
+                        keyboard: TextInputType.emailAddress,
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    _field(
+                      _whatsappCtl,
+                      'WhatsApp Number',
+                      Icons.chat,
+                      keyboard: TextInputType.phone,
+                    ),
+                    const SizedBox(height: 24),
+
+                    // ── Primary Contact Person ──
+                    _sectionLabel(context, 'Primary Contact Person'),
+                    const SizedBox(height: 8),
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _field(
+                              _contactNameCtl,
+                              'Contact Name',
+                              Icons.person_outline,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _dropdown(
+                              'Role',
+                              _contactRoles,
+                              _contactRole,
+                              (v) => setState(() => _contactRole = v),
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      _field(
+                        _contactNameCtl,
+                        'Contact Name',
+                        Icons.person_outline,
+                      ),
+                      const SizedBox(height: 16),
+                      _dropdown(
+                        'Role',
+                        _contactRoles,
+                        _contactRole,
+                        (v) => setState(() => _contactRole = v),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    _field(
+                      _contactPhoneCtl,
+                      'Contact Phone',
+                      Icons.phone_forwarded_outlined,
+                      keyboard: TextInputType.phone,
+                    ),
+                    const SizedBox(height: 24),
+
+                    // ── Location ──
+                    _sectionLabel(context, 'Location'),
+                    const SizedBox(height: 8),
+                    _field(
+                      _addressCtl,
+                      'Address',
+                      Icons.location_on_outlined,
+                      maxLines: 2,
+                    ),
+                    const SizedBox(height: 16),
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _field(
+                              _cityCtl,
+                              'City',
+                              Icons.location_city,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _field(
+                              _countyCtl,
+                              'County / Region',
+                              Icons.map_outlined,
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      _field(_cityCtl, 'City', Icons.location_city),
+                      const SizedBox(height: 16),
+                      _field(
+                        _countyCtl,
+                        'County / Region',
+                        Icons.map_outlined,
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    // GPS header row
+                    Row(
+                      children: [
+                        Text(
+                          'GPS Coordinates',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                        const Spacer(),
+                        if (_gpsLoading)
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else
+                          TextButton.icon(
+                            onPressed: _captureGps,
+                            icon: const Icon(Icons.my_location, size: 16),
+                            label: const Text('Auto-capture'),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(width: 4),
+                        ValueListenableBuilder(
+                          valueListenable: _gpsLatCtl,
+                          builder: (_, __, ___) => ValueListenableBuilder(
+                            valueListenable: _gpsLngCtl,
+                            builder: (_, __, ___) => _hasValidGps
+                                ? TextButton.icon(
+                                    onPressed: _openInMap,
+                                    icon: const Icon(
+                                      Icons.map_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Open in Map'),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _field(
+                              _gpsLatCtl,
+                              'Latitude',
+                              Icons.gps_fixed,
+                              keyboard: const TextInputType.numberWithOptions(
+                                decimal: true,
+                                signed: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _field(
+                              _gpsLngCtl,
+                              'Longitude',
+                              Icons.gps_fixed,
+                              keyboard: const TextInputType.numberWithOptions(
+                                decimal: true,
+                                signed: true,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      _field(
+                        _gpsLatCtl,
+                        'Latitude',
+                        Icons.gps_fixed,
+                        keyboard: const TextInputType.numberWithOptions(
+                          decimal: true,
+                          signed: true,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _field(
+                        _gpsLngCtl,
+                        'Longitude',
+                        Icons.gps_fixed,
+                        keyboard: const TextInputType.numberWithOptions(
+                          decimal: true,
+                          signed: true,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+
+                    // ── Notes ──
+                    _sectionLabel(context, 'Notes'),
+                    const SizedBox(height: 8),
+                    _field(
+                      _notesCtl,
+                      'Internal notes',
+                      Icons.notes,
+                      maxLines: 3,
+                    ),
+                    const SizedBox(height: 32),
+
+                    FilledButton.icon(
+                      onPressed: _isSubmitting ? null : _submit,
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(_isEdit ? Icons.save : Icons.store_outlined),
+                      label: Text(
+                        _isEdit ? 'Save Changes' : 'Create Customer',
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _sectionLabel(BuildContext context, String text) => Text(
+    text,
+    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+      color: Theme.of(context).colorScheme.primary,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+
+  Widget _field(
+    TextEditingController ctl,
+    String label,
+    IconData icon, {
+    bool required = false,
+    TextInputType? keyboard,
+    int maxLines = 1,
+  }) => TextFormField(
+    controller: ctl,
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+      prefixIcon: Icon(icon),
+    ),
+    keyboardType: keyboard,
+    maxLines: maxLines,
+    textCapitalization: keyboard == null
+        ? TextCapitalization.words
+        : TextCapitalization.none,
+    validator: required
+        ? (v) {
+            if (v == null || v.trim().isEmpty) return '$label is required';
+            return null;
+          }
+        : null,
+  );
+
+  Widget _dropdown(
+    String label,
+    List<String> items,
+    String? value,
+    ValueChanged<String?> onChanged,
+  ) => DropdownButtonFormField<String>(
+    value: value,
+    isExpanded: true,
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+      prefixIcon: const Icon(Icons.arrow_drop_down),
+    ),
+    items: items
+        .map(
+          (e) => DropdownMenuItem(
+            value: e,
+            child: Text(e[0].toUpperCase() + e.substring(1)),
+          ),
+        )
+        .toList(),
+    onChanged: onChanged,
+  );
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSubmitting = true);
+    final lat = double.tryParse(_gpsLatCtl.text.trim());
+    final lng = double.tryParse(_gpsLngCtl.text.trim());
+    if (_isEdit) {
+      final s = context.read<CustomerBloc>().state;
+      if (s is CustomerDetailLoaded) {
+        context.read<CustomerBloc>().add(
+          CustomerUpdateRequested(
+            s.item.copyWith(
+              name: _nameCtl.text.trim(),
+              phone: _phoneCtl.text.trim(),
+              email: _emailCtl.text.trim(),
+              whatsappNumber: _whatsappCtl.text.trim(),
+              address: _addressCtl.text.trim(),
+              city: _cityCtl.text.trim(),
+              county: _countyCtl.text.trim(),
+              latitude: lat,
+              longitude: lng,
+              notes: _notesCtl.text.trim(),
+              category: _category,
+              tier: _tier,
+              // assignedOfficerId intentionally not changed by officer
+            ),
+          ),
+        );
+      }
+    } else {
+      context.read<CustomerBloc>().add(
+        CustomerCreateRequested(
+          CreateCustomerParams(
+            name: _nameCtl.text.trim(),
+            customerType: _customerType,
+            category: _category,
+            tier: _tier,
+            phone: _phoneCtl.text.trim(),
+            email: _emailCtl.text.trim(),
+            whatsappNumber: _whatsappCtl.text.trim(),
+            address: _addressCtl.text.trim(),
+            city: _cityCtl.text.trim(),
+            county: _countyCtl.text.trim(),
+            latitude: lat,
+            longitude: lng,
+            notes: _notesCtl.text.trim(),
+            contactName: _contactNameCtl.text.trim(),
+            contactRole: _contactRole,
+            contactPhone: _contactPhoneCtl.text.trim(),
+          ),
+        ),
+      );
+    }
+  }
+}
+
+
+// === FILE: lib/features/customer/presentation/pages/customer_list_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
+import '../../domain/entities/customer_entity.dart';
+import '../bloc/customer_bloc.dart';
+import '../bloc/customer_event.dart';
+import '../bloc/customer_state.dart';
+import '../widgets/customer_card_tile.dart';
+import '../widgets/customer_list_row.dart';
+import '../widgets/customer_table_row.dart';
+
+enum _ViewMode { cards, list, details }
+
+class CustomerListPage extends StatefulWidget {
+  const CustomerListPage({super.key});
+  @override
+  State<CustomerListPage> createState() => _CustomerListPageState();
+}
+
+class _CustomerListPageState extends State<CustomerListPage> {
+  _ViewMode _viewMode = _ViewMode.cards;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<CustomerBloc>().add(CustomerLoadAllRequested());
+  }
+
+  void _navigateToDetail(String id) =>
+      context.push(AppRouter.customerDetailPath(id));
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Customers'),
+        actions: [_buildViewToggle(scheme), const SizedBox(width: 8)],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push(AppRouter.customerCreate),
+        child: const Icon(Icons.store_outlined),
+      ),
+      body: BlocConsumer<CustomerBloc, CustomerState>(
+        listener: (context, state) {
+          if (state is CustomerOperationSuccess) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
+            );
+            context.read<CustomerBloc>().add(CustomerLoadAllRequested());
+          }
+          if (state is CustomerFailure) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: scheme.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is CustomerLoading || state is CustomerInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is CustomerEmpty) return _buildEmpty(context, scheme);
+          if (state is CustomerFailure) {
+            return _buildError(context, scheme, state.message);
+          }
+          if (state is CustomerListLoaded) {
+            return RefreshIndicator(
+              onRefresh: () async =>
+                  context.read<CustomerBloc>().add(CustomerLoadAllRequested()),
+              child: _buildView(state.items),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  Widget _buildViewToggle(ColorScheme scheme) {
+    const modes = [
+      (_ViewMode.cards, Icons.dashboard_outlined, 'Cards'),
+      (_ViewMode.list, Icons.view_list_outlined, 'List'),
+      (_ViewMode.details, Icons.table_rows_outlined, 'Details'),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      padding: const EdgeInsets.all(2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: modes.map((m) {
+          final sel = m.$1 == _viewMode;
+          return Tooltip(
+            message: m.$3,
+            child: GestureDetector(
+              onTap: () => setState(() => _viewMode = m.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: sel ? scheme.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  m.$2,
+                  size: 18,
+                  color: sel ? scheme.onPrimary : scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildView(List<CustomerEntity> items) => switch (_viewMode) {
+    _ViewMode.cards => _buildCardsView(items),
+    _ViewMode.list => _buildListView(items),
+    _ViewMode.details => _buildDetailsView(items),
+  };
+
+  Widget _buildCardsView(List<CustomerEntity> items) {
+    final w = MediaQuery.of(context).size.width;
+    if (w >= 1024) {
+      return GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: w >= 1200 ? 3 : 2,
+          childAspectRatio: 2.2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 0,
+        ),
+        itemCount: items.length,
+        itemBuilder: (_, i) => CustomerCardTile(
+          item: items[i],
+          onTap: () => _navigateToDetail(items[i].id),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: items.length,
+      itemBuilder: (_, i) => CustomerCardTile(
+        item: items[i],
+        onTap: () => _navigateToDetail(items[i].id),
+      ),
+    );
+  }
+
+  Widget _buildListView(List<CustomerEntity> items) => ListView.builder(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    itemCount: items.length,
+    itemBuilder: (_, i) => CustomerListRow(
+      item: items[i],
+      onTap: () => _navigateToDetail(items[i].id),
+    ),
+  );
+
+  Widget _buildDetailsView(List<CustomerEntity> items) {
+    final scheme = Theme.of(context).colorScheme;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: Text('Name', style: _headerStyle),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text('Type', style: _headerStyle),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text('Phone', style: _headerStyle),
+                ),
+              ],
+            ),
+          ),
+          ...items.asMap().entries.map(
+            (e) => CustomerTableRow(
+              item: e.value,
+              isLast: e.key == items.length - 1,
+              onTap: () => _navigateToDetail(e.value.id),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  TextStyle get _headerStyle => TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.5,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+
+  Widget _buildEmpty(BuildContext context, ColorScheme scheme) => Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.store_outlined, size: 64, color: scheme.outlineVariant),
+        const SizedBox(height: 16),
+        Text(
+          'No customers yet.',
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Tap + to add your first customer.',
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium
+              ?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildError(
+    BuildContext context,
+    ColorScheme scheme,
+    String msg,
+  ) => Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.error_outline, size: 48, color: scheme.error),
+        const SizedBox(height: 16),
+        Text(msg, textAlign: TextAlign.center),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () =>
+              context.read<CustomerBloc>().add(CustomerLoadAllRequested()),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Retry'),
+        ),
+      ],
+    ),
+  );
+}
+
+
+// === FILE: lib/features/customer/presentation/widgets/customer_card.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/customer_entity.dart';
+
+class CustomerCard extends StatelessWidget {
+  final CustomerEntity item;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+  const CustomerCard({super.key, required this.item, required this.onTap, required this.onDelete});
+
+  @override Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(margin: const EdgeInsets.only(bottom: 8), child: ListTile(onTap: onTap,
+      title: Text(item.name, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+      subtitle: Text('${item.customerType.toUpperCase()} ${item.category != null ? "· ${item.category}" : ""} · ${item.phone ?? ""}'),
+      trailing: IconButton(icon: Icon(Icons.delete_outline, color: scheme.error), tooltip: 'Delete',
+        onPressed: () async {
+          final ok = await showDialog<bool>(context: context, builder: (_) => AlertDialog(
+            title: const Text('Delete?'), content: Text('Remove "${item.name}"?'),
+            actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+              FilledButton(style: FilledButton.styleFrom(backgroundColor: scheme.error), onPressed: () => Navigator.pop(context, true), child: const Text('Delete'))]));
+          if (ok == true) onDelete();
+        })));
+  }
+}
+
+
+// === FILE: lib/features/customer/presentation/widgets/customer_card_tile.dart ===
+import 'package:flutter/material.dart';
+import '../../../../core/utils/map_launcher.dart';
+import '../../domain/entities/customer_entity.dart';
+
+/// Cards view tile for officer app.
+/// No officer name row (officer is always self).
+/// No delete button (officers do not delete customers from the list).
+class CustomerCardTile extends StatelessWidget {
+  final CustomerEntity item;
+  final VoidCallback onTap;
+
+  const CustomerCardTile({
+    super.key,
+    required this.item,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final contact = item.primaryContact;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor:
+                    scheme.primaryContainer.withValues(alpha: 0.5),
+                child: Icon(
+                  item.isB2B ? Icons.store : Icons.person,
+                  color: scheme.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Name + tier chip ──
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.name,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        _tierChip(context, item.tier),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+
+                    // ── Type + category ──
+                    _infoRow(
+                      context,
+                      Icons.label_outlined,
+                      '${item.customerType.toUpperCase()}${item.category != null ? ' · ${item.category}' : ''}',
+                    ),
+
+                    // ── Primary contact person ──
+                    if (contact != null)
+                      _infoRow(
+                        context,
+                        Icons.person_outline,
+                        '${contact.name}${contact.role != null ? ' (${contact.role})' : ''}',
+                      ),
+
+                    // ── Phone ──
+                    if (item.phone != null)
+                      _infoRow(context, Icons.phone_outlined, item.phone!),
+
+                    // ── Address ──
+                    if (item.address != null && item.address!.isNotEmpty)
+                      _infoRow(
+                        context,
+                        Icons.location_on_outlined,
+                        item.address!,
+                      ),
+
+                    // ── GPS row — tappable when coords exist ──
+                    if (item.hasGps)
+                      _gpsRow(context)
+                    else
+                      _infoRow(
+                        context,
+                        Icons.gps_not_fixed_outlined,
+                        'No GPS',
+                        muted: true,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tierChip(BuildContext context, String tier) {
+    final color = switch (tier) {
+      'platinum' => Colors.deepPurple,
+      'gold' => Colors.amber.shade700,
+      'silver' => Colors.blueGrey,
+      _ => Colors.grey,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        tier,
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _gpsRow(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Tooltip(
+        message: 'Open in Map',
+        child: InkWell(
+          onTap: () => MapLauncher.open(
+            lat: item.latitude!,
+            lng: item.longitude!,
+            label: item.name,
+          ),
+          borderRadius: BorderRadius.circular(4),
+          child: Row(
+            children: [
+              Icon(Icons.gps_fixed, size: 14, color: scheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${item.latitude!.toStringAsFixed(4)}, ${item.longitude!.toStringAsFixed(4)}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.underline,
+                    decorationColor: scheme.primary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(Icons.open_in_new, size: 11, color: scheme.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(
+    BuildContext context,
+    IconData icon,
+    String text, {
+    bool isPrimary = false,
+    bool muted = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = muted
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
+        : isPrimary
+            ? scheme.primary
+            : scheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: color,
+                fontWeight: isPrimary ? FontWeight.w600 : null,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/customer/presentation/widgets/customer_list_row.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/customer_entity.dart';
+
+class CustomerListRow extends StatelessWidget {
+  final CustomerEntity item;
+  final VoidCallback onTap;
+
+  /// [onDelete] is intentionally removed in the officer app.
+  const CustomerListRow({
+    super.key,
+    required this.item,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor:
+                      scheme.primaryContainer.withValues(alpha: 0.5),
+                  child: Icon(
+                    item.isB2B ? Icons.store : Icons.person,
+                    color: scheme.primary,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.name,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        '${item.customerType.toUpperCase()} · ${item.phone ?? ""}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                if (item.hasGps)
+                  Icon(
+                    Icons.gps_fixed,
+                    size: 16,
+                    color: scheme.primary.withValues(alpha: 0.5),
+                  ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/customer/presentation/widgets/customer_list_widgets.dart ===
+// Re-exports for backward compatibility.
+export 'customer_list_row.dart';
+export 'customer_table_row.dart';
+
+
+// === FILE: lib/features/customer/presentation/widgets/customer_table_row.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/customer_entity.dart';
+
+class CustomerTableRow extends StatelessWidget {
+  final CustomerEntity item;
+  final bool isLast;
+  final VoidCallback onTap;
+
+  /// [onDelete] intentionally removed in the officer app.
+  const CustomerTableRow({
+    super.key,
+    required this.item,
+    required this.isLast,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: isLast
+                ? BorderSide.none
+                : BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.3),
+                  ),
+          ),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor:
+                  scheme.primaryContainer.withValues(alpha: 0.5),
+              child: Icon(
+                item.isB2B ? Icons.store : Icons.person,
+                color: scheme.primary,
+                size: 16,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 3,
+              child: Text(
+                item.name,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(
+                '${item.customerType.toUpperCase()}${item.category != null ? " · ${item.category}" : ""}',
+                style: Theme.of(context).textTheme.bodySmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(
+                item.phone ?? '',
+                style: Theme.of(context).textTheme.bodySmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+

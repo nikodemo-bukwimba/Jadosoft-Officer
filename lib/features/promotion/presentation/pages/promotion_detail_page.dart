@@ -1,15 +1,14 @@
 ﻿// promotion_detail_page.dart
 // ─────────────────────────────────────────────────────────────
-// Jado Lite — Customer App
-// Promotion detail — read-only. Shows offer details and
-// promoted products. No admin actions.
+// Officer App — read-only promotion detail.
+// No admin actions. Shows offer details and promoted products.
+// Product IDs are displayed as-is (real Nexora ULIDs).
 // ─────────────────────────────────────────────────────────────
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
-import '../../data/datasources/promotion_mock_datasource.dart';
 import '../../domain/entities/promotion_entity.dart';
 import '../../domain/value_objects/promotion_status.dart';
 import '../bloc/promotion_bloc.dart';
@@ -84,7 +83,6 @@ class _DetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final status = PromotionStatusX.fromString(item.status);
     final isWide = MediaQuery.of(context).size.width > 768;
     final daysLeft = item.endDate.difference(DateTime.now()).inDays;
@@ -249,12 +247,7 @@ class _ProductRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              PromotionMockDataSource.productName(productId),
-              style: theme.textTheme.bodyMedium,
-            ),
-          ),
+          Expanded(child: Text(productId, style: theme.textTheme.bodyMedium)),
         ],
       ),
     );
@@ -351,4 +344,3 @@ class _InfoBlock extends StatelessWidget {
     );
   }
 }
-

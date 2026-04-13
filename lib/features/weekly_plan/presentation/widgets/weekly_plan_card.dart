@@ -18,21 +18,24 @@ class WeeklyPlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         onTap: onTap,
         title: Text(
-          item.officerId,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          '${item.weekStartDate.day}/${item.weekStartDate.month}/${item.weekStartDate.year} – ${item.weekEndDate.day}/${item.weekEndDate.month}/${item.weekEndDate.year}',
+          style: Theme.of(context)
+              .textTheme
+              .bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
-        subtitle: Text(item.weekStart.toString()),        trailing: Row(
+        subtitle: Text(item.officerActorId),
+        trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-           WeeklyPlanStatusBadge(status: WeeklyPlanStatusX.fromString(item.status), compact: true),
+            WeeklyPlanStatusBadge(
+                status: WeeklyPlanStatusX.fromString(item.status),
+                compact: true),
             const SizedBox(width: 8),
             IconButton(
               icon: Icon(Icons.delete_outline, color: scheme.error),
@@ -50,7 +53,7 @@ class WeeklyPlanCard extends StatelessWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Delete?'),
-        content: Text('Remove "${item.officerId}"? This cannot be undone.'),
+        content: const Text('Remove this plan? This cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

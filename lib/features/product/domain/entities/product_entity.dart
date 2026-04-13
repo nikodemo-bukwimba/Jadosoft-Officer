@@ -13,8 +13,12 @@ class ProductEntity extends Equatable {
   final String status;
   final String? imageUrl;
   final DateTime createdAt;
-  /// The default variant ULID — required for basket/checkout API calls.
   final String? defaultVariantId;
+  // ── Pharmacy-specific ──────────────────────────────────────
+  final String? batchNumber;
+  final DateTime? expiryDate;
+  final String? packSize;
+  final int? quantityAvailable;
 
   const ProductEntity({
     required this.id,
@@ -29,6 +33,10 @@ class ProductEntity extends Equatable {
     this.imageUrl,
     required this.createdAt,
     this.defaultVariantId,
+    this.batchNumber,
+    this.expiryDate,
+    this.packSize,
+    this.quantityAvailable,
   });
 
   ProductEntity copyWith({
@@ -44,6 +52,10 @@ class ProductEntity extends Equatable {
     String? imageUrl,
     DateTime? createdAt,
     String? defaultVariantId,
+    String? batchNumber,
+    DateTime? expiryDate,
+    String? packSize,
+    int? quantityAvailable,
   }) {
     return ProductEntity(
       id: id ?? this.id,
@@ -58,6 +70,10 @@ class ProductEntity extends Equatable {
       imageUrl: imageUrl ?? this.imageUrl,
       createdAt: createdAt ?? this.createdAt,
       defaultVariantId: defaultVariantId ?? this.defaultVariantId,
+      batchNumber: batchNumber ?? this.batchNumber,
+      expiryDate: expiryDate ?? this.expiryDate,
+      packSize: packSize ?? this.packSize,
+      quantityAvailable: quantityAvailable ?? this.quantityAvailable,
     );
   }
 
@@ -66,5 +82,6 @@ class ProductEntity extends Equatable {
     id, name, description, price, categoryId,
     isAvailable, isFeatured, isNew, status,
     imageUrl, createdAt, defaultVariantId,
+    batchNumber, expiryDate, packSize, quantityAvailable,
   ];
 }

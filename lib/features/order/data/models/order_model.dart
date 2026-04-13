@@ -1,38 +1,4 @@
-﻿// order_model.dart
-// ─────────────────────────────────────────────────────────────
-// Maps Nexora Commerce API order JSON to OrderEntity.
-//
-// API response shape (GET /commerce/orders/{id}):
-// {
-//   "id": "01KM...",
-//   "order_number": "ORD-2026-000001",
-//   "buyer_actor_id": "...",
-//   "seller_actor_id": "...",
-//   "org_id": "...",
-//   "status": "confirmed",
-//   "subtotal": "37.5000",
-//   "shipping_amount": "0.0000",
-//   "total": "37.5000",
-//   "currency": "TZS",
-//   "notes": null,
-//   "confirmed_at": "...",
-//   "cancelled_at": null,
-//   "created_at": "...",
-//   "items": [
-//     {
-//       "id": "...",
-//       "product_id": "...",
-//       "product_name": "Amoxicillin 500mg",
-//       "variant_id": "...",
-//       "variant_name": "Default",
-//       "quantity": 3,
-//       "unit_price": "12.5000",
-//       "subtotal": "37.5000"
-//     }
-//   ]
-// }
-// ─────────────────────────────────────────────────────────────
-
+﻿// order_model.dart — Officer App
 import '../../domain/entities/order_entity.dart';
 
 class OrderItemModel extends OrderItemEntity {
@@ -75,17 +41,19 @@ class OrderItemModel extends OrderItemEntity {
 class OrderModel extends OrderEntity {
   const OrderModel({
     required super.id,
-    required super.orderNumber,
-    required super.buyerActorId,
-    required super.sellerActorId,
-    required super.orgId,
+    super.orderNumber,
+    super.buyerActorId,
+    super.sellerActorId,
+    super.orgId,
+    super.customerId,
     required super.items,
-    required super.subtotal,
-    required super.shippingAmount,
+    super.subtotal,
+    super.shippingAmount,
     required super.total,
-    required super.currency,
+    super.currency,
     required super.status,
     super.notes,
+    super.paymentRef,
     required super.createdAt,
     super.confirmedAt,
     super.cancelledAt,
@@ -97,20 +65,30 @@ class OrderModel extends OrderEntity {
         .map((e) => OrderItemModel.fromJson(e as Map<String, dynamic>))
         .toList();
 
+    // customerId may come as buyer_org_id or metadata customer_id
+    final customerId =
+        (json['buyer_org_id'] ??
+                json['customer_id'] ??
+                json['metadata']?['customer_id'] ??
+                '')
+            .toString();
+
     return OrderModel(
       id: json['id']?.toString() ?? '',
       orderNumber: json['order_number'] as String? ?? '',
       buyerActorId: json['buyer_actor_id']?.toString() ?? '',
       sellerActorId: json['seller_actor_id']?.toString() ?? '',
       orgId: json['org_id']?.toString() ?? '',
+      customerId: customerId,
       items: items,
       subtotal: double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0,
       shippingAmount:
           double.tryParse(json['shipping_amount']?.toString() ?? '0') ?? 0,
       total: double.tryParse(json['total']?.toString() ?? '0') ?? 0,
       currency: json['currency'] as String? ?? 'TZS',
-      status: json['status'] as String? ?? 'pending',
+      status: json['status'] as String? ?? 'draft',
       notes: json['notes'] as String?,
+      paymentRef: json['payment_ref'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -122,33 +100,4 @@ class OrderModel extends OrderEntity {
           : null,
     );
   }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'order_number': orderNumber,
-    'buyer_actor_id': buyerActorId,
-    'seller_actor_id': sellerActorId,
-    'org_id': orgId,
-    'items': items
-        .map((e) => OrderItemModel(
-              id: e.id,
-              productId: e.productId,
-              productName: e.productName,
-              variantId: e.variantId,
-              variantName: e.variantName,
-              quantity: e.quantity,
-              unitPrice: e.unitPrice,
-              subtotal: e.subtotal,
-            ).toJson())
-        .toList(),
-    'subtotal': subtotal.toString(),
-    'shipping_amount': shippingAmount.toString(),
-    'total': total.toString(),
-    'currency': currency,
-    'status': status,
-    'notes': notes,
-    'created_at': createdAt.toIso8601String(),
-    'confirmed_at': confirmedAt?.toIso8601String(),
-    'cancelled_at': cancelledAt?.toIso8601String(),
-  };
 }

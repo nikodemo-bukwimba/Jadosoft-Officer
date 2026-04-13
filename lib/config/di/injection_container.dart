@@ -56,7 +56,6 @@ import 'package:jadosoft_officer/features/product/presentation/bloc/product_bloc
 
 // Promotions (L3)
 import 'package:jadosoft_officer/features/promotion/data/datasources/promotion_remote_datasource.dart';
-import 'package:jadosoft_officer/features/promotion/data/datasources/promotion_mock_datasource.dart';
 import 'package:jadosoft_officer/features/promotion/data/repositories/promotion_repository_impl.dart';
 import 'package:jadosoft_officer/features/promotion/domain/repositories/promotion_repository.dart';
 import 'package:jadosoft_officer/features/promotion/domain/usecases/get_all_promotion_usecase.dart';
@@ -82,13 +81,11 @@ import 'package:jadosoft_officer/features/conversation/presentation/bloc/convers
 
 // Orders (L3)
 import 'package:jadosoft_officer/features/order/data/datasources/order_remote_datasource.dart';
-import 'package:jadosoft_officer/features/order/data/repositories/order_repository_impl.dart';
-import 'package:jadosoft_officer/features/order/domain/repositories/order_repository.dart';
-import 'package:jadosoft_officer/features/order/domain/usecases/get_all_order_usecase.dart';
-import 'package:jadosoft_officer/features/order/domain/usecases/get_order_usecase.dart';
 import 'package:jadosoft_officer/features/order/domain/usecases/create_order_usecase.dart';
-import 'package:jadosoft_officer/features/order/domain/services/order_domain_service.dart';
 import 'package:jadosoft_officer/features/order/presentation/bloc/order_bloc.dart';
+import 'package:jadosoft_officer/features/order/domain/usecases/update_order_usecase.dart';
+import 'package:jadosoft_officer/features/order/domain/usecases/delete_order_usecase.dart';
+import 'package:jadosoft_officer/features/order/domain/usecases/mark_order_paid_usecase.dart';
 
 // Payments (L1)
 import 'package:jadosoft_officer/features/payment/data/datasources/payment_remote_datasource.dart';
@@ -115,30 +112,6 @@ import 'package:jadosoft_officer/features/notification/domain/usecases/delete_no
 import 'package:jadosoft_officer/features/notification/domain/services/notification_domain_service.dart';
 import 'package:jadosoft_officer/features/notification/domain/guards/notification_transition_guard.dart';
 import 'package:jadosoft_officer/features/notification/presentation/bloc/notification_bloc.dart';
-
-// Add these imports at the top of injection_container.dart
-
-// Product Catalog (L1)
-import 'package:jadosoft_officer/features/product_catalog/data/datasources/product_catalog_remote_datasource.dart';
-import 'package:jadosoft_officer/features/product_catalog/data/repositories/product_catalog_repository_impl.dart';
-import 'package:jadosoft_officer/features/product_catalog/domain/repositories/product_catalog_repository.dart';
-import 'package:jadosoft_officer/features/product_catalog/domain/usecases/get_all_product_catalog_usecase.dart';
-import 'package:jadosoft_officer/features/product_catalog/domain/usecases/get_product_catalog_usecase.dart';
-import 'package:jadosoft_officer/features/product_catalog/domain/usecases/create_product_catalog_usecase.dart';
-import 'package:jadosoft_officer/features/product_catalog/domain/usecases/update_product_catalog_usecase.dart';
-import 'package:jadosoft_officer/features/product_catalog/domain/usecases/delete_product_catalog_usecase.dart';
-import 'package:jadosoft_officer/features/product_catalog/presentation/bloc/product_catalog_bloc.dart';
-
-// Promotion Feed (L1)
-import 'package:jadosoft_officer/features/promotion_feed/data/datasources/promotion_feed_remote_datasource.dart';
-import 'package:jadosoft_officer/features/promotion_feed/data/repositories/promotion_feed_repository_impl.dart';
-import 'package:jadosoft_officer/features/promotion_feed/domain/repositories/promotion_feed_repository.dart';
-import 'package:jadosoft_officer/features/promotion_feed/domain/usecases/get_all_promotion_feed_usecase.dart';
-import 'package:jadosoft_officer/features/promotion_feed/domain/usecases/get_promotion_feed_usecase.dart';
-import 'package:jadosoft_officer/features/promotion_feed/domain/usecases/create_promotion_feed_usecase.dart';
-import 'package:jadosoft_officer/features/promotion_feed/domain/usecases/update_promotion_feed_usecase.dart';
-import 'package:jadosoft_officer/features/promotion_feed/domain/usecases/delete_promotion_feed_usecase.dart';
-import 'package:jadosoft_officer/features/promotion_feed/presentation/bloc/promotion_feed_bloc.dart';
 
 // Customer (L1)
 import 'package:jadosoft_officer/features/customer/data/datasources/customer_remote_datasource.dart';
@@ -175,17 +148,11 @@ import 'package:jadosoft_officer/features/officer_dashboard/domain/usecases/get_
 import 'package:jadosoft_officer/features/officer_dashboard/presentation/cubit/officer_dashboard_cubit.dart';
 
 // Visit (domain only — no bloc yet)
+import 'package:jadosoft_officer/features/visit/data/datasources/visit_pharma_datasource.dart';
 import 'package:jadosoft_officer/features/visit/data/datasources/visit_remote_datasource.dart';
 import 'package:jadosoft_officer/features/visit/data/repositories/visit_repository_impl.dart';
 import 'package:jadosoft_officer/features/visit/domain/repositories/visit_repository.dart';
-import 'package:jadosoft_officer/features/visit/domain/usecases/get_all_visit_usecase.dart';
-import 'package:jadosoft_officer/features/visit/domain/usecases/get_visit_usecase.dart';
-import 'package:jadosoft_officer/features/visit/domain/usecases/create_visit_usecase.dart';
-import 'package:jadosoft_officer/features/visit/domain/usecases/update_visit_usecase.dart';
-
-import 'package:jadosoft_officer/features/visit/domain/guards/visit_transition_guard.dart';
-import 'package:jadosoft_officer/features/visit/domain/services/visit_domain_service.dart';
-import 'package:jadosoft_officer/features/visit/data/datasources/visit_pharma_datasource.dart';
+import 'package:jadosoft_officer/features/visit/domain/usecases/visit_usecases.dart';
 import 'package:jadosoft_officer/features/visit/presentation/bloc/visit_bloc.dart';
 
 // Weekly Plan (domain only — no bloc yet)
@@ -196,7 +163,6 @@ import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/get_all_we
 
 // Daily Report (domain only — no bloc yet)
 import 'package:jadosoft_officer/features/daily_report/data/datasources/daily_report_remote_datasource.dart';
-import 'package:jadosoft_officer/features/daily_report/data/datasources/daily_report_mock_datasource.dart';
 import 'package:jadosoft_officer/features/daily_report/data/repositories/daily_report_repository_impl.dart';
 import 'package:jadosoft_officer/features/daily_report/domain/repositories/daily_report_repository.dart';
 import 'package:jadosoft_officer/features/daily_report/domain/usecases/get_all_daily_report_usecase.dart';
@@ -217,7 +183,6 @@ import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/update_wee
 import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/delete_weekly_plan_usecase.dart';
 import 'package:jadosoft_officer/features/weekly_plan/domain/services/weekly_plan_domain_service.dart';
 import 'package:jadosoft_officer/features/weekly_plan/presentation/bloc/weekly_plan_bloc.dart';
-import 'package:jadosoft_officer/features/weekly_plan/data/datasources/weekly_plan_mock_datasource.dart';
 
 // Cart
 import 'package:jadosoft_officer/features/cart/cart_cubit.dart';
@@ -285,6 +250,7 @@ Future<void> initDependencies() async {
       getActiveSession: sl<GetActiveSessionUseCase>(),
       getSavedAccounts: sl<GetSavedAccountsUseCase>(),
       refreshSession: sl<RefreshSessionUseCase>(),
+      orgContext: sl<OrgContext>(),
     ),
   );
 
@@ -309,7 +275,7 @@ Future<void> initDependencies() async {
 
   // ── 7. Products (L2) ───────────────────────────────────────
   sl.registerLazySingleton<ProductRemoteDataSource>(
-    () => ProductRemoteDataSourceImpl(dio: sl()),
+    () => ProductRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
   sl.registerLazySingleton<ProductRepository>(
     () => ProductRepositoryImpl(remoteDataSource: sl()),
@@ -335,8 +301,11 @@ Future<void> initDependencies() async {
   );
 
   // ── 8. Promotions (L3) ─────────────────────────────────────
+  // sl.registerLazySingleton<PromotionRemoteDataSource>(
+  //   () => PromotionMockDataSource(),
+  // );
   sl.registerLazySingleton<PromotionRemoteDataSource>(
-    () => PromotionMockDataSource(),
+    () => PromotionRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
   sl.registerLazySingleton<PromotionRepository>(
     () => PromotionRepositoryImpl(remoteDataSource: sl()),
@@ -385,22 +354,23 @@ Future<void> initDependencies() async {
 
   // ── 10. Orders (L3) ────────────────────────────────────────
   sl.registerLazySingleton<OrderRemoteDataSource>(
-    () => OrderRemoteDataSourceImpl(dio: sl()),
+    () => OrderRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
-  sl.registerLazySingleton<OrderRepository>(
-    () => OrderRepositoryImpl(remoteDataSource: sl()),
+  sl.registerLazySingleton(
+    () => CreateOrderUseCase(repository: sl()),
   );
-  sl.registerLazySingleton(() => OrderDomainService(repository: sl()));
-  sl.registerLazySingleton(() => GetAllOrderUseCase(sl()));
-  sl.registerLazySingleton(() => GetOrderUseCase(sl()));
-  sl.registerLazySingleton(() => CreateOrderUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateOrderUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteOrderUseCase(sl()));
+  sl.registerLazySingleton(() => MarkOrderPaidUseCase(sl()));
   sl.registerFactory<OrderBloc>(
     () => OrderBloc(
       getAllUseCase: sl(),
       getUseCase: sl(),
       createUseCase: sl(),
+      updateUseCase: sl(),
+      deleteUseCase: sl(),
       domainService: sl(),
-      repository: sl(),
+      markPaidUseCase: sl(),
     ),
   );
 
@@ -453,53 +423,12 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 13. Product Catalog (L1) ───────────────────────────────
-  sl.registerLazySingleton<ProductCatalogRemoteDataSource>(
-    () => ProductCatalogRemoteDataSourceImpl(dio: sl()),
-  );
-  sl.registerLazySingleton<ProductCatalogRepository>(
-    () => ProductCatalogRepositoryImpl(remoteDataSource: sl()),
-  );
-  sl.registerLazySingleton(() => GetAllProductCatalogUseCase(sl()));
-  sl.registerLazySingleton(() => GetProductCatalogUseCase(sl()));
-  sl.registerLazySingleton(() => CreateProductCatalogUseCase(sl()));
-  sl.registerLazySingleton(() => UpdateProductCatalogUseCase(sl()));
-  sl.registerLazySingleton(() => DeleteProductCatalogUseCase(sl()));
-  sl.registerFactory<ProductCatalogBloc>(
-    () => ProductCatalogBloc(
-      getAllUseCase: sl(),
-      getUseCase: sl(),
-      createUseCase: sl(),
-      updateUseCase: sl(),
-      deleteUseCase: sl(),
-    ),
-  );
-
-  // ── 14. Promotion Feed (L1) ────────────────────────────────
-  sl.registerLazySingleton<PromotionFeedRemoteDataSource>(
-    () => PromotionFeedRemoteDataSourceImpl(dio: sl()),
-  );
-  sl.registerLazySingleton<PromotionFeedRepository>(
-    () => PromotionFeedRepositoryImpl(remoteDataSource: sl()),
-  );
-  sl.registerLazySingleton(() => GetAllPromotionFeedUseCase(sl()));
-  sl.registerLazySingleton(() => GetPromotionFeedUseCase(sl()));
-  sl.registerLazySingleton(() => CreatePromotionFeedUseCase(sl()));
-  sl.registerLazySingleton(() => UpdatePromotionFeedUseCase(sl()));
-  sl.registerLazySingleton(() => DeletePromotionFeedUseCase(sl()));
-  sl.registerFactory<PromotionFeedBloc>(
-    () => PromotionFeedBloc(
-      getAllUseCase: sl(),
-      getUseCase: sl(),
-      createUseCase: sl(),
-      updateUseCase: sl(),
-      deleteUseCase: sl(),
-    ),
-  );
-
   // ── 15. Customer (L1) ──────────────────────────────────────
   sl.registerLazySingleton<CustomerRemoteDataSource>(
-    () => CustomerRemoteDataSourceImpl(dio: sl()),
+    () => CustomerRemoteDataSourceImpl(
+      dio: sl<Dio>(),
+      orgContext: sl<OrgContext>(),
+    ),
   );
   sl.registerLazySingleton<CustomerRepository>(
     () => CustomerRepositoryImpl(remoteDataSource: sl()),
@@ -516,6 +445,7 @@ Future<void> initDependencies() async {
       createUseCase: sl(),
       updateUseCase: sl(),
       deleteUseCase: sl(),
+      orgContext: sl(),
     ),
   );
 
@@ -541,41 +471,33 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 17. Visit (L2 — full BLoC) ────────────────────────────────────────────
+  // ── 17. Visit (L2 — production, all 5 endpoints) ──────────────────────────
   sl.registerLazySingleton<VisitRemoteDataSource>(
-    () => VisitPharmaDataSource(
-      dio: sl<Dio>(),
-      storage: sl<SecureStorageService>(),
-      // orgId is read lazily from secure storage on first API call.
-      // Key 'org_id' must match what your AuthLocalDataSourceImpl writes on login.
-    ),
+    () => VisitPharmaDataSource(dio: sl<Dio>(), orgContext: sl<OrgContext>()),
   );
   sl.registerLazySingleton<VisitRepository>(
     () => VisitRepositoryImpl(remoteDataSource: sl()),
   );
-  sl.registerLazySingleton(() => VisitTransitionGuard());
-  sl.registerLazySingleton(
-    () => VisitDomainService(repository: sl(), guard: sl()),
-  );
   sl.registerLazySingleton(() => GetAllVisitUseCase(sl()));
   sl.registerLazySingleton(() => GetVisitUseCase(sl()));
-  sl.registerLazySingleton(() => CreateVisitUseCase(sl())); // → check-in
-  sl.registerLazySingleton(() => UpdateVisitUseCase(sl())); // → check-out
-  // DeleteVisitUseCase — NOT registered. Officers cannot delete visits.
+  sl.registerLazySingleton(() => CheckInVisitUseCase(sl()));
+  sl.registerLazySingleton(() => CheckOutVisitUseCase(sl()));
+  sl.registerLazySingleton(() => UploadVisitAttachmentUseCase(sl()));
   sl.registerFactory<VisitBloc>(
     () => VisitBloc(
       getAllUseCase: sl(),
       getUseCase: sl(),
-      createUseCase: sl(),
-      updateUseCase: sl(),
-      domainService: sl(),
+      checkInUseCase: sl(),
+      checkOutUseCase: sl(),
+      uploadAttachmentUseCase: sl(),
+      dataSource: sl<VisitRemoteDataSource>(),
     ),
   );
 
   // ── 18. Weekly Plan (L2 — officer-scoped, full BLoC) ────────
   // PRODUCTION (real API — confirmed live):
   sl.registerLazySingleton<WeeklyPlanRemoteDataSource>(
-    () => WeeklyPlanRemoteDataSourceImpl(dio: sl()),
+    () => WeeklyPlanRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
   // DEVELOPMENT (mock — uncomment to go offline):
   // sl.registerLazySingleton<WeeklyPlanRemoteDataSource>(

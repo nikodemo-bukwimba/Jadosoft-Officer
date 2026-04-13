@@ -1,4 +1,5 @@
 ﻿import '../../domain/entities/daily_report_entity.dart';
+import '../../../visit/domain/entities/visit_entity.dart';
 
 abstract class DailyReportState {}
 
@@ -26,4 +27,10 @@ class DailyReportEmpty extends DailyReportState {}
 class DailyReportFailure extends DailyReportState {
   final String message;
   DailyReportFailure(this.message);
+}
+
+// Carries imported visits to pre-populate the form
+class DailyReportVisitsImported extends DailyReportState {
+  final List<Map<String, dynamic>> visitedCustomers;
+  DailyReportVisitsImported(this.visitedCustomers);
 }

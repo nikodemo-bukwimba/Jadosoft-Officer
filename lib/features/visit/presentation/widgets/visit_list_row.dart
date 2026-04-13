@@ -13,7 +13,7 @@ class VisitListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final st = VisitStatusX.fromString(item.status);
-    final hasGps = item.gpsLat != null && item.gpsLng != null;
+    final hasGps = item.checkInLatitude != null && item.checkInLongitude != null;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
@@ -35,7 +35,7 @@ class VisitListRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.businessName ?? 'Unknown',
+                      item.customerName ?? 'Unknown',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -43,7 +43,7 @@ class VisitListRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      item.visitDate.toIso8601String().split('T').first,
+                      item.checkInAt.toIso8601String().split('T').first,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -65,9 +65,9 @@ class VisitListRow extends StatelessWidget {
                   ),
                   onPressed: hasGps
                       ? () => MapLauncher.open(
-                          lat: item.gpsLat!,
-                          lng: item.gpsLng!,
-                          label: item.businessName ?? 'Visit Location',
+                          lat: item.checkInLatitude!,
+                          lng: item.checkInLongitude!,
+                          label: item.customerName ?? 'Visit Location',
                         )
                       : null,
                   padding: EdgeInsets.zero,

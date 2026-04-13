@@ -1,7 +1,7 @@
-﻿// order_domain_service.dart
+﻿// order_domain_service.dart — Officer App
 // ─────────────────────────────────────────────────────────────
-// Simplified for Jado Lite — customer only cancels orders.
-// The guard validates that only confirmed orders can be cancelled.
+// Officers can confirm draft orders and cancel draft orders.
+// Shipping and delivery are admin actions.
 // ─────────────────────────────────────────────────────────────
 
 import 'package:dartz/dartz.dart';
@@ -13,9 +13,24 @@ import '../value_objects/order_status.dart';
 class OrderDomainService {
   final OrderRepository repository;
 
-  OrderDomainService({required this.repository, guard}) ;
+  OrderDomainService({required this.repository, guard});
 
-  /// Cancel an order — only allowed when status is confirmed.
+  Future<Either<Failure, OrderEntity>> confirmOrder(String id) async {
+    final loadResult = await repository.getById(id);
+    if (loadResult.isLeft()) return loadResult;
+
+    final entity = loadResult.getOrElse(() => throw StateError('unreachable'));
+    final status = OrderStatusX.fromString(entity.status);
+
+    if (status != OrderStatus.draft) {
+      return const Left(
+        ValidationFailure('Only draft orders can be confirmed'),
+      );
+    }
+
+    return repository.confirm(id);
+  }
+
   Future<Either<Failure, OrderEntity>> cancelOrder(String id) async {
     final loadResult = await repository.getById(id);
     if (loadResult.isLeft()) return loadResult;
@@ -23,9 +38,9 @@ class OrderDomainService {
     final entity = loadResult.getOrElse(() => throw StateError('unreachable'));
     final status = OrderStatusX.fromString(entity.status);
 
-    if (status != OrderStatus.confirmed && status != OrderStatus.draft) {
+    if (status != OrderStatus.draft && status != OrderStatus.confirmed) {
       return const Left(
-        ValidationFailure('Only confirmed orders can be cancelled'),
+        ValidationFailure('Only draft or confirmed orders can be cancelled'),
       );
     }
 

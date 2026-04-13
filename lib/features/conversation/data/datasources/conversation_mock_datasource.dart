@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
-import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
 import 'conversation_remote_datasource.dart';
 

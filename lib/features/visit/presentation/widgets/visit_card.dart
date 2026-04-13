@@ -23,8 +23,8 @@ class VisitCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         onTap: onTap,
-        title: Text(item.businessName ?? ''),
-        subtitle: Text(item.visitDate.toString()),
+        title: Text(item.customerName ?? ''),
+        subtitle: Text(item.checkInAt.toString()),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -49,7 +49,7 @@ class VisitCard extends StatelessWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Delete?'),
-        content: Text('Remove "${item.businessName}"? This cannot be undone.'),
+        content: Text('Remove "${item.customerName}"? This cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

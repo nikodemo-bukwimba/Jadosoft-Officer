@@ -1,6 +1,6 @@
 ﻿import '../../domain/entities/daily_report_entity.dart';
 import '../../domain/usecases/create_daily_report_usecase.dart';
-
+import '../../../visit/domain/entities/visit_entity.dart';
 
 abstract class DailyReportEvent {}
 
@@ -36,4 +36,10 @@ class DailyReportSubmitRequested extends DailyReportEvent {
 class DailyReportResubmitRequested extends DailyReportEvent {
   final String id;
   DailyReportResubmitRequested(this.id);
+}
+
+// Loads today's visits to pre-populate the report form
+class DailyReportImportVisitsRequested extends DailyReportEvent {
+  final List<VisitEntity> visits;
+  DailyReportImportVisitsRequested(this.visits);
 }

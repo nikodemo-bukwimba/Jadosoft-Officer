@@ -34,6 +34,7 @@ class DailyReportBloc extends Bloc<DailyReportEvent, DailyReportState> {
     on<DailyReportFormReset>((_, emit) => emit(DailyReportInitial()));
     on<DailyReportSubmitRequested>(_onSubmit);
     on<DailyReportResubmitRequested>(_onResubmit);
+    on<DailyReportImportVisitsRequested>(_onImportVisits);
   }
 
   Future<void> _onLoadAll(
@@ -141,5 +142,35 @@ class DailyReportBloc extends Bloc<DailyReportEvent, DailyReportState> {
         DailyReportOperationSuccess('Report resubmitted', updatedItem: entity),
       ),
     );
+  }
+
+ Future<void> _onImportVisits(
+    DailyReportImportVisitsRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    final visitedCustomers = event.visits.map((v) {
+      final timeStr =
+          '${v.checkInAt.hour.toString().padLeft(2, '0')}:'
+          '${v.checkInAt.minute.toString().padLeft(2, '0')}';
+      return <String, dynamic>{
+        'customerBusinessName': v.customerName ?? '',
+        'customerOwnerName': v.customerName ?? '',
+        'customerOfficeName': v.customerName ?? '',
+        'customerPhone': '',
+        'customerContactPerson': '',
+        'customerContactPhone': '',
+        'customerAddress': '',
+        'customerGpsLat': v.checkInLatitude?.toString() ?? '',
+        'customerGpsLng': v.checkInLongitude?.toString() ?? '',
+        'visitTime': timeStr,
+        'promotedProducts': v.products.map((p) => p.productName).toList(),
+        'discussionSummary': v.discussionSummary ?? '',
+        'visitNotes': v.notes ?? '',
+        'visitImageUrls': v.photoUrls,
+        'visitDocumentUrls': v.documentUrls,
+      };
+    }).toList();
+
+    emit(DailyReportVisitsImported(visitedCustomers));
   }
 }

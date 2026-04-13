@@ -1,22 +1,24 @@
-﻿import 'package:dartz/dartz.dart';
+﻿// === FILE: lib/features/visit/data/repositories/visit_repository_impl.dart ===
+
+import 'dart:io';
+import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/visit_entity.dart';
 import '../../domain/repositories/visit_repository.dart';
-import '../models/visit_model.dart';
 import '../datasources/visit_remote_datasource.dart';
+import '../models/visit_model.dart';
 
 class VisitRepositoryImpl implements VisitRepository {
-  final VisitRemoteDataSource _remoteDataSource;
-
-  VisitRepositoryImpl({
-    required VisitRemoteDataSource remoteDataSource,
-  })  :         _remoteDataSource = remoteDataSource;
+  final VisitRemoteDataSource _remote;
+  VisitRepositoryImpl({required VisitRemoteDataSource remoteDataSource})
+      : _remote = remoteDataSource;
 
   @override
-  Future<Either<Failure, List<VisitEntity>>> getAll() async {
+  Future<Either<Failure, List<VisitEntity>>> getAll(
+      {String? officerActorId}) async {
     try {
-      final result = await _remoteDataSource.getAll();
+      final result = await _remote.getAll(officerActorId: officerActorId);
       return Right(result);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
@@ -30,8 +32,7 @@ class VisitRepositoryImpl implements VisitRepository {
   @override
   Future<Either<Failure, VisitEntity>> getById(String id) async {
     try {
-      final result = await _remoteDataSource.getById(id);
-      return Right(result);
+      return Right(await _remote.getById(id));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
@@ -40,11 +41,10 @@ class VisitRepositoryImpl implements VisitRepository {
   }
 
   @override
-  Future<Either<Failure, VisitEntity>> create(VisitEntity entity) async {
+  Future<Either<Failure, VisitEntity>> checkIn(VisitEntity entity) async {
     try {
-      final model = VisitModel.fromEntity(entity);
-      final result = await _remoteDataSource.create(model.toJson());
-      return Right(result);
+      final model = entity as VisitModel;
+      return Right(await _remote.checkIn(model.toCheckInJson()));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
@@ -53,11 +53,11 @@ class VisitRepositoryImpl implements VisitRepository {
   }
 
   @override
-  Future<Either<Failure, VisitEntity>> update(VisitEntity entity) async {
+  Future<Either<Failure, VisitEntity>> checkOut(
+      String id, VisitEntity entity) async {
     try {
-      final model = VisitModel.fromEntity(entity);
-      final result = await _remoteDataSource.update(entity.id, model.toJson());
-      return Right(result);
+      final model = entity as VisitModel;
+      return Right(await _remote.checkOut(id, model.toCheckOutJson()));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
@@ -66,10 +66,22 @@ class VisitRepositoryImpl implements VisitRepository {
   }
 
   @override
-  Future<Either<Failure, void>> delete(String id) async {
+  Future<Either<Failure, Map<String, dynamic>>> uploadAttachment({
+    required String visitId,
+    required File file,
+    String? caption,
+    double? latitude,
+    double? longitude,
+  }) async {
     try {
-      await _remoteDataSource.delete(id);
-      return const Right(null);
+      final result = await _remote.uploadAttachment(
+        visitId: visitId,
+        file: file,
+        caption: caption,
+        latitude: latitude,
+        longitude: longitude,
+      );
+      return Right(result);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {

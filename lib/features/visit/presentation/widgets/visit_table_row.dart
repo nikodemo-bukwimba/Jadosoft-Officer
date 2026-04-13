@@ -19,7 +19,7 @@ class VisitTableRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final st = VisitStatusX.fromString(item.status);
-    final hasGps = item.gpsLat != null && item.gpsLng != null;
+    final hasGps = item.checkInLatitude != null && item.checkInLongitude != null;
 
     return InkWell(
       onTap: onTap,
@@ -39,12 +39,12 @@ class VisitTableRow extends StatelessWidget {
           const SizedBox(width: 12),
 
           Expanded(flex: 3,
-            child: Text(item.businessName ?? 'Unknown',
+            child: Text(item.customerName ?? 'Unknown',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               maxLines: 1, overflow: TextOverflow.ellipsis)),
 
           Expanded(flex: 2,
-            child: Text(item.visitDate.toIso8601String().split('T').first,
+            child: Text(item.checkInAt.toIso8601String().split('T').first,
               style: Theme.of(context).textTheme.bodySmall)),
 
           // GPS icon column — tappable when coords exist
@@ -58,9 +58,9 @@ class VisitTableRow extends StatelessWidget {
               ),
               onPressed: hasGps
                   ? () => MapLauncher.open(
-                        lat: item.gpsLat!,
-                        lng: item.gpsLng!,
-                        label: item.businessName ?? 'Visit Location',
+                        lat: item.checkInLatitude!,
+                        lng: item.checkInLongitude!,
+                        label: item.customerName ?? 'Visit Location',
                       )
                   : null,
               padding: EdgeInsets.zero,

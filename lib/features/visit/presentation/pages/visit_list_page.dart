@@ -1,23 +1,18 @@
 ﻿// === FILE: lib/features/visit/presentation/pages/visit_list_page.dart ===
-// Officer App — fixes applied:
-//   1. AppRouter.visitDetailPath() replaced with the officer app's actual route helper.
-//   2. All bare-if statements wrapped in braces (curly_braces_in_flow_control_structures).
-//
-// If your AppRouter uses a different method name (e.g. visitDetail, toVisitDetail),
-// search for _nav() below and update the single call there.
+// Uses real statuses. Loads only officer's own visits via officerActorId filter.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/entities/visit_entity.dart';
+import '../../domain/value_objects/visit_status.dart';
 import '../bloc/visit_bloc.dart';
 import '../bloc/visit_event.dart';
 import '../bloc/visit_state.dart';
-import '../widgets/visit_card_tile.dart';
-import '../widgets/visit_list_row.dart';
-import '../widgets/visit_table_row.dart';
-
-enum _ViewMode { cards, list, details }
+import '../../../../core/utils/map_launcher.dart';
 
 class VisitListPage extends StatefulWidget {
   const VisitListPage({super.key});
@@ -27,51 +22,49 @@ class VisitListPage extends StatefulWidget {
 }
 
 class _VisitListPageState extends State<VisitListPage> {
-  _ViewMode _viewMode = _ViewMode.cards;
-
   @override
   void initState() {
     super.initState();
-    context.read<VisitBloc>().add(VisitLoadAllRequested());
+    // Pass officer's actorId so API filters to this officer's visits only
+    final auth = context.read<AuthBloc>().state;
+    final actorId = auth is AuthAuthenticated
+        ? auth.activeSession.user.actorId
+        : null;
+    context.read<VisitBloc>().add(VisitLoadAllRequested(officerActorId: actorId));
   }
-
-  // ── Navigation ──────────────────────────────────────────────────────────
-  // FIX 1: AppRouter.visitDetailPath() does not exist in the officer app.
-  // Using go_router's context.push with the path directly.
-  // Update the path string to match your AppRouter definition for visit detail.
-  void _nav(String id) => context.push('/visits/$id');
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Visit Monitoring'),
-        actions: [_toggle(scheme), const SizedBox(width: 8)],
-      ),
-      // FAB — officer can start a new check-in
+      appBar: AppBar(title: const Text('My Visits')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/visits/new'),
+        onPressed: () => context.push(AppRouter.visitCreate),
         icon: const Icon(Icons.login),
         label: const Text('Check In'),
       ),
       body: BlocConsumer<VisitBloc, VisitState>(
         listener: (c, s) {
-          // FIX 2: bare-if → braces
           if (s is VisitOperationSuccess) {
             ScaffoldMessenger.of(c)
                 .showSnackBar(SnackBar(content: Text(s.message)));
-            c.read<VisitBloc>().add(VisitLoadAllRequested());
+            final auth = c.read<AuthBloc>().state;
+            final actorId = auth is AuthAuthenticated
+                ? auth.activeSession.user.actorId
+                : null;
+            c.read<VisitBloc>().add(
+                VisitLoadAllRequested(officerActorId: actorId));
           }
           if (s is VisitFailure) {
             ScaffoldMessenger.of(c).showSnackBar(
               SnackBar(
-                  content: Text(s.message), backgroundColor: scheme.error),
+                  content: Text(s.message),
+                  backgroundColor: scheme.error),
             );
           }
         },
         builder: (c, s) {
-          // FIX 3: all bare-if → braces
           if (s is VisitLoading || s is VisitInitial) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -83,13 +76,14 @@ class _VisitListPageState extends State<VisitListPage> {
                   Icon(Icons.location_off_outlined,
                       size: 64, color: scheme.outlineVariant),
                   const SizedBox(height: 16),
-                  Text(
-                    'No visits recorded yet.',
-                    style: Theme.of(c)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
+                  Text('No visits yet.',
+                      style: Theme.of(c).textTheme.titleMedium?.copyWith(
+                          color: scheme.onSurfaceVariant)),
+                  const SizedBox(height: 8),
+                  Text('Tap Check In to start a visit.',
+                      style: Theme.of(c).textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant
+                              .withValues(alpha: 0.7))),
                 ],
               ),
             );
@@ -104,8 +98,14 @@ class _VisitListPageState extends State<VisitListPage> {
                   Text(s.message),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: () =>
-                        c.read<VisitBloc>().add(VisitLoadAllRequested()),
+                    onPressed: () {
+                      final auth = c.read<AuthBloc>().state;
+                      final actorId = auth is AuthAuthenticated
+                          ? auth.activeSession.user.actorId
+                          : null;
+                      c.read<VisitBloc>().add(
+                          VisitLoadAllRequested(officerActorId: actorId));
+                    },
                     icon: const Icon(Icons.refresh),
                     label: const Text('Retry'),
                   ),
@@ -115,9 +115,23 @@ class _VisitListPageState extends State<VisitListPage> {
           }
           if (s is VisitListLoaded) {
             return RefreshIndicator(
-              onRefresh: () async =>
-                  c.read<VisitBloc>().add(VisitLoadAllRequested()),
-              child: _buildView(s.items),
+              onRefresh: () async {
+                final auth = c.read<AuthBloc>().state;
+                final actorId = auth is AuthAuthenticated
+                    ? auth.activeSession.user.actorId
+                    : null;
+                c.read<VisitBloc>().add(
+                    VisitLoadAllRequested(officerActorId: actorId));
+              },
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                itemCount: s.items.length,
+                itemBuilder: (_, i) => _VisitCard(
+                  item: s.items[i],
+                  onTap: () => context
+                      .push(AppRouter.visitDetailPath(s.items[i].id)),
+                ),
+              ),
             );
           }
           return const SizedBox.shrink();
@@ -125,124 +139,173 @@ class _VisitListPageState extends State<VisitListPage> {
       ),
     );
   }
+}
 
-  Widget _toggle(ColorScheme scheme) {
-    const modes = [
-      (_ViewMode.cards, Icons.dashboard_outlined, 'Cards'),
-      (_ViewMode.list, Icons.view_list_outlined, 'List'),
-      (_ViewMode.details, Icons.table_rows_outlined, 'Details'),
-    ];
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      padding: const EdgeInsets.all(2),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: modes.map((e) {
-          final selected = e.$1 == _viewMode;
-          return Tooltip(
-            message: e.$3,
-            child: GestureDetector(
-              onTap: () => setState(() => _viewMode = e.$1),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: selected ? scheme.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(e.$2,
-                    size: 18,
-                    color: selected
-                        ? scheme.onPrimary
-                        : scheme.onSurfaceVariant),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
+class _VisitCard extends StatelessWidget {
+  final VisitEntity item;
+  final VoidCallback onTap;
 
-  Widget _buildView(List<VisitEntity> items) => switch (_viewMode) {
-        _ViewMode.cards => _cards(items),
-        _ViewMode.list => _list(items),
-        _ViewMode.details => _details(items),
-      };
+  const _VisitCard({required this.item, required this.onTap});
 
-  Widget _cards(List<VisitEntity> items) {
-    final w = MediaQuery.of(context).size.width;
-    if (w >= 1024) {
-      return GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: w >= 1200 ? 3 : 2,
-          childAspectRatio: 2.2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 0,
-        ),
-        itemCount: items.length,
-        itemBuilder: (_, i) =>
-            VisitCardTile(item: items[i], onTap: () => _nav(items[i].id)),
-      );
-    }
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: items.length,
-      itemBuilder: (_, i) =>
-          VisitCardTile(item: items[i], onTap: () => _nav(items[i].id)),
-    );
-  }
-
-  Widget _list(List<VisitEntity> items) => ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        itemCount: items.length,
-        itemBuilder: (_, i) =>
-            VisitListRow(item: items[i], onTap: () => _nav(items[i].id)),
-      );
-
-  Widget _details(List<VisitEntity> items) {
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final hdr = TextStyle(
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.5,
-      color: scheme.onSurfaceVariant,
-    );
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(12)),
-            ),
-            child: Row(
-              children: [
-                const SizedBox(width: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                    flex: 3, child: Text('Business', style: hdr)),
-                Expanded(flex: 2, child: Text('Date', style: hdr)),
-                Expanded(flex: 1, child: Text('Status', style: hdr)),
-              ],
-            ),
-          ),
-          ...items.asMap().entries.map(
-                (e) => VisitTableRow(
-                  item: e.value,
-                  isLast: e.key == items.length - 1,
-                  onTap: () => _nav(e.value.id),
-                ),
+    final st = VisitStatusX.fromString(item.status);
+    final hasGps =
+        item.checkInLatitude != null && item.checkInLongitude != null;
+    final name = item.customerName ?? 'Unknown Customer';
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: st.color.withValues(alpha: 0.15),
+                    child: Icon(st.icon, color: st.color, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.visitType.replaceAll('_', ' '),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: st.color.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                          color: st.color.withValues(alpha: 0.4)),
+                    ),
+                    child: Text(st.displayName,
+                        style: TextStyle(
+                            color: st.color,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ],
               ),
-        ],
+              if (item.discussionSummary != null &&
+                  item.discussionSummary!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  item.discussionSummary!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(Icons.schedule, size: 14, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(
+                    _formatDt(item.checkInAt),
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                  if (item.durationMinutes != null) ...[
+                    const SizedBox(width: 12),
+                    Icon(Icons.timer_outlined,
+                        size: 14, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Text('${item.durationMinutes} min',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelSmall
+                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                  if (hasGps) ...[
+                    const SizedBox(width: 12),
+                    Tooltip(
+                      message: 'Open in Map',
+                      child: InkWell(
+                        onTap: () => MapLauncher.open(
+                            lat: item.checkInLatitude!,
+                            lng: item.checkInLongitude!,
+                            label: name),
+                        borderRadius: BorderRadius.circular(4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.gps_fixed,
+                                size: 14, color: scheme.primary),
+                            const SizedBox(width: 4),
+                            Text('GPS',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                        color: scheme.primary,
+                                        fontWeight: FontWeight.w600,
+                                        decoration:
+                                            TextDecoration.underline,
+                                        decorationColor: scheme.primary)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (item.photoUrls.isNotEmpty) ...[
+                    const SizedBox(width: 12),
+                    Icon(Icons.photo_library_outlined,
+                        size: 14, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Text('${item.photoUrls.length}',
+                        style: Theme.of(context).textTheme.labelSmall),
+                  ],
+                  if (item.products.isNotEmpty) ...[
+                    const SizedBox(width: 12),
+                    Icon(Icons.medication_outlined,
+                        size: 14, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Text('${item.products.length}',
+                        style: Theme.of(context).textTheme.labelSmall),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
+
+  String _formatDt(DateTime dt) =>
+      '${dt.day}/${dt.month}/${dt.year}  '
+      '${dt.hour.toString().padLeft(2, '0')}:'
+      '${dt.minute.toString().padLeft(2, '0')}';
 }

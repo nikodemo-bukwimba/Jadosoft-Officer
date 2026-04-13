@@ -15,15 +15,17 @@ class ProductModel extends ProductEntity {
     super.imageUrl,
     required super.createdAt,
     super.defaultVariantId,
+    super.batchNumber,
+    super.expiryDate,
+    super.packSize,
+    super.quantityAvailable,
   });
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
-    // ── Price + defaultVariantId: from first/default variant ──
     double price = 0.0;
     String? defaultVariantId;
     final variants = json['variants'] as List<dynamic>?;
     if (variants != null && variants.isNotEmpty) {
-      // Prefer the variant marked is_default = true
       Map<String, dynamic>? defaultVariant;
       for (final v in variants) {
         final vm = v as Map<String, dynamic>;
@@ -33,14 +35,12 @@ class ProductModel extends ProductEntity {
         }
       }
       defaultVariant ??= variants[0] as Map<String, dynamic>;
-
       defaultVariantId = defaultVariant['id']?.toString();
       final rawPrice = defaultVariant['base_price'];
       if (rawPrice != null) {
         price = double.tryParse(rawPrice.toString()) ?? 0.0;
       }
     }
-    // Fallback flat price field
     if (price == 0.0 && json['price'] != null) {
       price = (json['price'] as num).toDouble();
     }
@@ -74,6 +74,9 @@ class ProductModel extends ProductEntity {
       }
     }
 
+    // ── Pharmacy-specific (may live under metadata) ────────
+    final meta = (json['metadata'] as Map<String, dynamic>?) ?? {};
+
     return ProductModel(
       id: json['id']?.toString() ?? '',
       name: json['name'] as String? ?? '',
@@ -89,6 +92,16 @@ class ProductModel extends ProductEntity {
           ? DateTime.parse(json['created_at'].toString())
           : DateTime.now(),
       defaultVariantId: defaultVariantId,
+      batchNumber: (meta['batch_number'] ?? json['batch_number'])?.toString(),
+      expiryDate: (meta['expiry_date'] ?? json['expiry_date']) != null
+          ? DateTime.tryParse(
+              (meta['expiry_date'] ?? json['expiry_date']).toString())
+          : null,
+      packSize: (meta['pack_size'] ?? json['pack_size'])?.toString(),
+      quantityAvailable: (meta['quantity_available'] ?? json['quantity_available']) != null
+          ? int.tryParse(
+              (meta['quantity_available'] ?? json['quantity_available']).toString())
+          : null,
     );
   }
 
@@ -105,6 +118,10 @@ class ProductModel extends ProductEntity {
     'image_url': imageUrl,
     'created_at': createdAt.toIso8601String(),
     'default_variant_id': defaultVariantId,
+    'batch_number': batchNumber,
+    'expiry_date': expiryDate?.toIso8601String(),
+    'pack_size': packSize,
+    'quantity_available': quantityAvailable,
   };
 
   factory ProductModel.fromEntity(ProductEntity entity) {
@@ -121,6 +138,10 @@ class ProductModel extends ProductEntity {
       imageUrl: entity.imageUrl,
       createdAt: entity.createdAt,
       defaultVariantId: entity.defaultVariantId,
+      batchNumber: entity.batchNumber,
+      expiryDate: entity.expiryDate,
+      packSize: entity.packSize,
+      quantityAvailable: entity.quantityAvailable,
     );
   }
 }

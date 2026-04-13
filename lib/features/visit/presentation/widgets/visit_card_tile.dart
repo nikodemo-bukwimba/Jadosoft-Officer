@@ -16,8 +16,8 @@ class VisitCardTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final st = VisitStatusX.fromString(item.status);
-    final hasGps = item.gpsLat != null && item.gpsLng != null;
-    final officerDisplay = item.officerName ?? item.officerId;
+    final hasGps = item.checkInLatitude != null && item.checkInLongitude != null;
+    final officerDisplay = item.officerName ?? item.officerActorId;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -43,7 +43,7 @@ class VisitCardTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item.businessName ?? 'Unknown Business',
+                          item.customerName ?? 'Unknown Business',
                           style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -82,7 +82,7 @@ class VisitCardTile extends StatelessWidget {
                   Icon(Icons.schedule, size: 14, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
-                    _formatDate(item.visitDate),
+                    _formatDate(item.checkInAt),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
                   ),
 
@@ -91,7 +91,7 @@ class VisitCardTile extends StatelessWidget {
                     Tooltip(
                       message: 'Open in Map',
                       child: InkWell(
-                        onTap: () => MapLauncher.open(lat: item.gpsLat!, lng: item.gpsLng!, label: item.businessName ?? 'Visit Location'),
+                        onTap: () => MapLauncher.open(lat: item.checkInLatitude!, lng: item.checkInLongitude!, label: item.customerName ?? 'Visit Location'),
                         borderRadius: BorderRadius.circular(4),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -105,19 +105,19 @@ class VisitCardTile extends StatelessWidget {
                     ),
                   ],
 
-                  if (item.imageUrls != null && item.imageUrls!.isNotEmpty) ...[
+                  if (item.photoUrls.isNotEmpty) ...[
                     const SizedBox(width: 12),
                     Icon(Icons.photo_library_outlined, size: 14, color: scheme.onSurfaceVariant),
                     const SizedBox(width: 4),
-                    Text('${item.imageUrls!.length}', style: Theme.of(context).textTheme.labelSmall),
+                    Text('${item.photoUrls.length}', style: Theme.of(context).textTheme.labelSmall),
                   ],
 
-                  if (item.adminComments.isNotEmpty) ...[
-                    const SizedBox(width: 12),
-                    Icon(Icons.comment_outlined, size: 14, color: scheme.onSurfaceVariant),
-                    const SizedBox(width: 4),
-                    Text('${item.adminComments.length}', style: Theme.of(context).textTheme.labelSmall),
-                  ],
+                  // if (item.adminComments.isNotEmpty) ...[
+                  //   const SizedBox(width: 12),
+                  //   Icon(Icons.comment_outlined, size: 14, color: scheme.onSurfaceVariant),
+                  //   const SizedBox(width: 4),
+                  //   Text('${item.adminComments.length}', style: Theme.of(context).textTheme.labelSmall),
+                  // ],
                 ],
               ),
             ],

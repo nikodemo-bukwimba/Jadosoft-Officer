@@ -1,15 +1,4 @@
-﻿// auth_bloc.dart
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Key changes:
-//   1. logout emits AuthNeedsAccountPicker when other saved
-//      accounts exist, instead of going straight to login.
-//   2. _ensureActiveIncluded() guarantees the active session is
-//      always present in savedAccounts, regardless of whether
-//      getSavedAccounts() includes it. This fixes the empty list
-//      on the AccountPickerPage when adding a second account.
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-import 'package:flutter_bloc/flutter_bloc.dart';
+﻿import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/account_session.dart';
 import '../../domain/usecases/auth_usecases.dart';
@@ -19,6 +8,8 @@ import '../../domain/usecases/register_usecase.dart';
 import '../../domain/usecases/switch_account_usecase.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
+import '../../../../core/context/org_context.dart';
+import '../../../../core/constants/app_constants.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final LoginUseCase _login;
@@ -29,6 +20,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final GetActiveSessionUseCase _getActiveSession;
   final GetSavedAccountsUseCase _getSavedAccounts;
   final RefreshSessionUseCase _refreshSession;
+  final OrgContext _orgContext;
 
   AuthBloc({
     required LoginUseCase login,
@@ -39,6 +31,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required GetActiveSessionUseCase getActiveSession,
     required GetSavedAccountsUseCase getSavedAccounts,
     required RefreshSessionUseCase refreshSession,
+    required OrgContext orgContext,
   }) : _login = login,
        _register = register,
        _logout = logout,
@@ -47,6 +40,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
        _getActiveSession = getActiveSession,
        _getSavedAccounts = getSavedAccounts,
        _refreshSession = refreshSession,
+       _orgContext = orgContext,
        super(AuthInitial()) {
     on<AuthCheckRequested>(_onCheckRequested);
     on<AuthLoginRequested>(_onLoginRequested);
@@ -58,10 +52,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSessionRefreshRequested>(_onSessionRefreshRequested);
   }
 
-  // â”€â”€ Helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Guarantees [active] is always present in the returned list.
-  // getSavedAccounts() on some backends only returns non-active
-  // sessions, which caused an empty list on AccountPickerPage.
+  Future<void> _applyOrgContext(AccountSession session) async {
+    final slug = session.user.primaryRole?.slug.toLowerCase() ?? '';
+
+    final role = slug == 'branch_manager'
+        ? OrgRole.branchAdmin
+        : slug.contains('officer') || slug == 'junior_officer'
+        ? OrgRole.fieldOfficer
+        : OrgRole.orgAdmin; // owner, admin, super → orgAdmin
+
+    await _orgContext.setRootOrg(
+      id: AppConstants.orgId,
+      name: 'Barick Pharmacy',
+      role: role,
+      actorId: session.user.actorId,
+      actorName: session.user.name,
+    );
+  }
+
   List<AccountSession> _ensureActiveIncluded(
     AccountSession active,
     List<AccountSession> accounts,
@@ -72,20 +80,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return [active, ...accounts];
   }
 
-  // â”€â”€ Startup check â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onCheckRequested(
     AuthCheckRequested event,
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-
     final sessionResult = await _getActiveSession(NoParams());
-
     await sessionResult.fold((_) async => emit(AuthUnauthenticated()), (
       session,
     ) async {
       if (session == null) {
-        // No active session â€” check if any accounts are saved
         final accountsResult = await _getSavedAccounts(NoParams());
         final saved = accountsResult.fold<List<AccountSession>>(
           (_) => <AccountSession>[],
@@ -98,12 +102,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         }
         return;
       }
-
       final accountsResult = await _getSavedAccounts(NoParams());
       final raw = accountsResult.fold<List<AccountSession>>(
         (_) => <AccountSession>[],
         (List<AccountSession> a) => a,
       );
+      await _applyOrgContext(session);
       emit(
         AuthAuthenticated(
           activeSession: session,
@@ -113,17 +117,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     });
   }
 
-  // â”€â”€ Login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onLoginRequested(
     AuthLoginRequested event,
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-
     final result = await _login(
       LoginParams(email: event.email, password: event.password),
     );
-
     await result.fold(
       (failure) async => emit(AuthFailureState(failure.message)),
       (session) async {
@@ -132,6 +133,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -142,17 +144,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // â”€â”€ Register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onRegisterRequested(
     AuthRegisterRequested event,
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-
     final result = await _register(
-      RegisterParams(name: event.name, username: event.username, email: event.email, password: event.password, passwordConfirmation: event.passwordConfirmation,),
+      RegisterParams(
+        name: event.name,
+        username: event.username,
+        email: event.email,
+        password: event.password,
+        passwordConfirmation: event.passwordConfirmation,
+      ),
     );
-
     await result.fold(
       (failure) async => emit(AuthFailureState(failure.message)),
       (session) async {
@@ -161,6 +166,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -171,25 +177,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // â”€â”€ Logout active account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Emits AuthNeedsAccountPicker if other accounts remain.
   Future<void> _onLogoutRequested(
     AuthLogoutRequested event,
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-
     final result = await _logout(NoParams());
-
     await result.fold(
       (failure) async => emit(AuthFailureState(failure.message)),
       (_) async {
+        await _orgContext.clear();
         final accountsResult = await _getSavedAccounts(NoParams());
         final remaining = accountsResult.fold<List<AccountSession>>(
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-
         if (remaining.isEmpty) {
           emit(AuthUnauthenticated());
         } else {
@@ -199,13 +201,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // â”€â”€ Logout specific account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onLogoutAccountRequested(
     AuthLogoutAccountRequested event,
     Emitter<AuthState> emit,
   ) async {
     final result = await _logoutAccount(LogoutAccountParams(event.email));
-
     await result.fold(
       (failure) async => emit(AuthFailureState(failure.message)),
       (_) async {
@@ -214,22 +214,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-
         if (remaining.isEmpty) {
           emit(AuthUnauthenticated());
           return;
         }
-
-        // Check if there is still an active session
         final sessionResult = await _getActiveSession(NoParams());
         sessionResult.fold(
           (_) => emit(AuthNeedsAccountPicker(savedAccounts: remaining)),
           (session) {
             if (session == null) {
-              // The removed account was the active one â€” show picker
               emit(AuthNeedsAccountPicker(savedAccounts: remaining));
             } else {
-              // Active account untouched â€” just update the list
               emit(
                 AuthAccountsUpdated(
                   activeSession: session,
@@ -243,15 +238,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // â”€â”€ Switch account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onSwitchAccountRequested(
     AuthSwitchAccountRequested event,
     Emitter<AuthState> emit,
   ) async {
     emit(AuthSwitching());
-
     final result = await _switchAccount(SwitchAccountParams(event.email));
-
     await result.fold(
       (failure) async {
         final sessionResult = await _getActiveSession(NoParams());
@@ -271,6 +263,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
+        await _applyOrgContext(newSession); // was _populateOrgContext
         emit(
           AuthAuthenticated(
             activeSession: newSession,
@@ -281,14 +274,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  // â”€â”€ Refresh accounts list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onAccountsRefreshRequested(
     AuthAccountsRefreshRequested event,
     Emitter<AuthState> emit,
   ) async {
     final sessionResult = await _getActiveSession(NoParams());
     final accountsResult = await _getSavedAccounts(NoParams());
-
     sessionResult.fold((_) => emit(AuthUnauthenticated()), (session) {
       if (session == null) {
         final saved = accountsResult.fold<List<AccountSession>>(
@@ -302,7 +293,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         }
         return;
       }
-
       final raw = accountsResult.fold<List<AccountSession>>(
         (_) => <AccountSession>[],
         (List<AccountSession> a) => a,
@@ -316,13 +306,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     });
   }
 
-  // â”€â”€ Refresh active session from API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _onSessionRefreshRequested(
     AuthSessionRefreshRequested event,
     Emitter<AuthState> emit,
   ) async {
     final result = await _refreshSession(NoParams());
-
     await result.fold(
       (failure) async => emit(AuthFailureState(failure.message)),
       (session) async {
@@ -331,6 +319,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -341,4 +330,3 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 }
-

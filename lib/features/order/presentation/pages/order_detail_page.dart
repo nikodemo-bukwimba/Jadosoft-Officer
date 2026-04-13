@@ -1,4 +1,9 @@
-﻿// order_detail_page.dart — Jado Lite Customer App
+﻿// order_detail_page.dart — Officer App
+// ─────────────────────────────────────────────────────────────
+// Officers can confirm draft orders and cancel draft/confirmed.
+// Shipping, delivery, and mark-paid are admin-only actions.
+// ─────────────────────────────────────────────────────────────
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -24,11 +29,15 @@ class OrderDetailPage extends StatelessWidget {
         listener: (context, state) {
           if (state is OrderOperationSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.green,
+              ),
             );
-            final reloadId = state.updatedItem?.id;
-            if (reloadId != null) {
-              context.read<OrderBloc>().add(OrderLoadOneRequested(reloadId));
+            // Reload to reflect updated status
+            final id = state.updatedItem?.id;
+            if (id != null) {
+              context.read<OrderBloc>().add(OrderLoadOneRequested(id));
             }
           }
           if (state is OrderFailure) {
@@ -70,188 +79,194 @@ class _OrderBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ── Status banner ──────────────────────────────
           _StatusBanner(status: status, item: item),
           const SizedBox(height: 16),
-          _CustomerActionBar(item: item, status: status),
-          const SizedBox(height: 16),
 
-          // Order Summary
+          // ── Officer action bar ─────────────────────────
+          _OfficerActionBar(item: item, status: status),
+          if (_hasActions(status)) const SizedBox(height: 16),
+
+          // ── Order Summary ──────────────────────────────
           _SectionCard(
             title: 'Order Summary',
             icon: Icons.receipt_long_outlined,
             children: [
-              _Field('Order No.', item.orderNumber.isNotEmpty ? item.orderNumber : item.id),
-              _Field('Subtotal', 'TZS ${item.subtotal.toStringAsFixed(0)}'),
+              _Field(
+                'Order No.',
+                item.orderNumber.isNotEmpty ? item.orderNumber : item.id,
+              ),
+              if (item.customerId.isNotEmpty)
+                _Field('Customer ID', item.customerId),
+              _Field('Subtotal',
+                  'TZS ${item.subtotal.toStringAsFixed(0)}'),
               if (item.shippingAmount > 0)
-                _Field('Shipping', 'TZS ${item.shippingAmount.toStringAsFixed(0)}'),
+                _Field('Shipping',
+                    'TZS ${item.shippingAmount.toStringAsFixed(0)}'),
               _Field('Total', 'TZS ${item.total.toStringAsFixed(0)}'),
               _Field('Currency', item.currency),
               _Field('Status', status.displayName),
               _Field('Placed', _formatDate(item.createdAt)),
               if (item.confirmedAt != null)
                 _Field('Confirmed', _formatDate(item.confirmedAt!)),
+              if (item.cancelledAt != null)
+                _Field('Cancelled', _formatDate(item.cancelledAt!)),
+              if (item.paymentRef != null && item.paymentRef!.isNotEmpty)
+                _Field('Payment Ref', item.paymentRef!),
               if (item.notes != null && item.notes!.isNotEmpty)
                 _Field('Notes', item.notes!),
             ],
           ),
           const SizedBox(height: 16),
 
-          // Order Items
+          // ── Order Items ────────────────────────────────
           _ItemsCard(items: item.items),
-          const SizedBox(height: 16),
-
-          // Payments link
-          OutlinedButton.icon(
-            icon: const Icon(Icons.payments_outlined, size: 18),
-            label: const Text('View Payment History'),
-            onPressed: () => context.push(AppRouter.paymentList),
-          ),
-
           const SizedBox(height: 32),
         ],
       ),
     );
   }
 
+  bool _hasActions(OrderStatus s) =>
+      s == OrderStatus.draft || s == OrderStatus.confirmed;
+
   String _formatDate(DateTime dt) =>
-      '${dt.day}/${dt.month}/${dt.year}  ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+      '${dt.day}/${dt.month}/${dt.year}  '
+      '${dt.hour.toString().padLeft(2, '0')}:'
+      '${dt.minute.toString().padLeft(2, '0')}';
 }
 
-// ── Customer action bar ──────────────────────────────────────
+// ── Officer action bar ───────────────────────────────────────
 
-class _CustomerActionBar extends StatelessWidget {
+class _OfficerActionBar extends StatelessWidget {
   final OrderEntity item;
   final OrderStatus status;
-  const _CustomerActionBar({required this.item, required this.status});
+  const _OfficerActionBar({required this.item, required this.status});
 
   @override
   Widget build(BuildContext context) {
-    if (status == OrderStatus.confirmed) {
-      return const _ConfirmedInfoBanner();
-    }
-    if (status == OrderStatus.shipped) {
-      return _ConfirmDeliveryButton(orderId: item.id);
-    }
-    return const SizedBox.shrink();
-  }
-}
+    final canConfirm = status == OrderStatus.draft;
+    final canCancel =
+        status == OrderStatus.draft || status == OrderStatus.confirmed;
 
-class _ConfirmedInfoBanner extends StatelessWidget {
-  const _ConfirmedInfoBanner();
+    if (!canConfirm && !canCancel) return const SizedBox.shrink();
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.green.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.verified_outlined, color: Colors.green, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Actions',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
-                Text(
-                  'Payment confirmed — order is being prepared',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: Colors.green.shade800,
-                      ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Your order has been paid and is now with our team. '
-                  'You will be notified once it is shipped.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.green.shade700,
-                      ),
-                ),
+                if (canConfirm)
+                  FilledButton.icon(
+                    onPressed: () => _confirmOrder(context),
+                    icon: const Icon(Icons.check_circle_outline, size: 18),
+                    label: const Text('Confirm Order'),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Colors.green),
+                  ),
+                if (canCancel)
+                  OutlinedButton.icon(
+                    onPressed: () => _cancelOrder(context),
+                    icon: const Icon(Icons.cancel_outlined, size: 18),
+                    label: const Text('Cancel Order'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      side: const BorderSide(color: Colors.red),
+                    ),
+                  ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
 
-class _ConfirmDeliveryButton extends StatelessWidget {
-  final String orderId;
-  const _ConfirmDeliveryButton({required this.orderId});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.orange.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.local_shipping_outlined,
-                  size: 16, color: Colors.orange),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Your order has been shipped! Tap below once you have received your items.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.orange.shade800,
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          icon: const Icon(Icons.done_all_outlined, size: 18),
-          label: const Text('Confirm Delivery'),
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.green,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          onPressed: () => _confirmDelivery(context),
-        ),
-      ],
-    );
-  }
-
-  void _confirmDelivery(BuildContext context) {
-    showDialog(
+  void _confirmOrder(BuildContext context) {
+    final bloc = context.read<OrderBloc>();
+    showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Confirm Delivery?'),
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle_outline, color: Colors.green),
+            SizedBox(width: 8),
+            Text('Confirm Order'),
+          ],
+        ),
         content: const Text(
-          'Please confirm that you have received all items in this order.',
+          'This will confirm the order and mark it as ready for processing.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
-            child: const Text('Not Yet'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
           ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: Colors.green),
-            icon: const Icon(Icons.done_all, size: 18),
-            onPressed: () {
-              Navigator.of(context, rootNavigator: true).pop();
-              context.read<OrderBloc>().add(OrderDeliverRequested(orderId));
-            },
-            label: const Text('Yes, Received'),
+          FilledButton(
+            style:
+                FilledButton.styleFrom(backgroundColor: Colors.green),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm'),
           ),
         ],
       ),
-    );
+    ).then((confirmed) {
+      if (confirmed == true) {
+        bloc.add(OrderConfirmRequested(item.id));
+      }
+    });
+  }
+
+  void _cancelOrder(BuildContext context) {
+    final bloc = context.read<OrderBloc>();
+    showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.cancel_outlined, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Cancel Order'),
+          ],
+        ),
+        content: const Text(
+          'This will cancel the order. This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Back'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancel Order'),
+          ),
+        ],
+      ),
+    ).then((confirmed) {
+      if (confirmed == true) {
+        bloc.add(OrderCancelRequested(item.id));
+      }
+    });
   }
 }
 
@@ -267,7 +282,7 @@ class _StatusBanner extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final displayId = item.orderNumber.isNotEmpty
         ? item.orderNumber
-        : '#${item.id.substring(0, 8).toUpperCase()}';
+        : '#${item.id.length >= 8 ? item.id.substring(0, 8).toUpperCase() : item.id.toUpperCase()}';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -285,7 +300,8 @@ class _StatusBanner extends StatelessWidget {
               color: status.color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(_statusIcon(status), color: status.color, size: 22),
+            child: Icon(_statusIcon(status),
+                color: status.color, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -323,10 +339,10 @@ class _StatusBanner extends StatelessWidget {
       };
 
   String _statusMessage(OrderStatus s) => switch (s) {
-        OrderStatus.draft => 'Pending payment',
-        OrderStatus.confirmed => 'Payment received — being prepared',
-        OrderStatus.shipped => 'On the way to you',
-        OrderStatus.delivered => 'Delivered — thank you!',
+        OrderStatus.draft => 'Pending confirmation',
+        OrderStatus.confirmed => 'Confirmed — being prepared',
+        OrderStatus.shipped => 'Shipped — on the way',
+        OrderStatus.delivered => 'Delivered successfully',
         OrderStatus.cancelled => 'Order cancelled',
       };
 }
@@ -393,10 +409,8 @@ class _ItemsCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Text(
-                      'x${item.quantity}',
-                      style: textTheme.bodySmall,
-                    ),
+                    Text('x${item.quantity}',
+                        style: textTheme.bodySmall),
                     const SizedBox(width: 12),
                     Text(
                       'TZS ${item.subtotal.toStringAsFixed(0)}',
@@ -486,14 +500,18 @@ class _Field extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
-            child: Text(label,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant)),
+            width: 110,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
           ),
           Expanded(
-            child: Text(value,
-                style: Theme.of(context).textTheme.bodyMedium),
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
           ),
         ],
       ),

@@ -1,0 +1,2141 @@
+﻿// ================================================================
+// product_cat_promotion_feed_source.txt
+// Generated : 2026-04-11 10:58:54
+// Files     : 34
+// Usage     : Upload to Claude Project documents as reference.
+// ================================================================
+
+// === FILE: lib/features/product_catalog/data/datasources/product_catalog_remote_datasource.dart ===
+import 'package:dio/dio.dart';
+import '../../../../core/error/exceptions.dart';
+import '../models/product_model.dart';
+
+abstract class ProductCatalogRemoteDataSource {
+  Future<List<ProductModel>> getAll();
+  Future<ProductModel>       getById(String id);
+  Future<ProductModel>       create(Map<String, dynamic> data);
+  Future<ProductModel>       update(String id, Map<String, dynamic> data);
+  Future<void>                delete(String id);
+}
+
+class ProductCatalogRemoteDataSourceImpl implements ProductCatalogRemoteDataSource {
+  final Dio _dio;
+  ProductCatalogRemoteDataSourceImpl({required Dio dio}) : _dio = dio;
+
+  @override
+  Future<List<ProductModel>> getAll() async {
+    try {
+      final response = await _dio.get('');
+      final data = response.data as List;
+      return data
+          .map((e) => ProductModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<ProductModel> getById(String id) async {
+    try {
+      final response = await _dio.get('/$id');
+      return ProductModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<ProductModel> create(Map<String, dynamic> data) async {
+    try {
+      final response = await _dio.post('', data: data);
+      return ProductModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<ProductModel> update(String id, Map<String, dynamic> data) async {
+    try {
+      final response = await _dio.put('/$id', data: data);
+      return ProductModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    try {
+      await _dio.delete('/$id');
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  String _msg(DioException e) {
+    final data = e.response?.data;
+    if (data is Map<String, dynamic> && data['message'] is String) {
+      return data['message'] as String;
+    }
+    return 'An error occurred. Please try again.';
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/data/models/product_model.dart ===
+import '../../domain/entities/product_entity.dart';
+
+class ProductModel extends ProductEntity {
+  const ProductModel({
+    required super.id,
+    required super.name,
+    required super.description,
+    required super.sku,
+    required super.price,
+    required super.currency,
+    required super.categoryId,
+    required super.categoryName,
+    required super.imageUrl,
+    required super.isAvailable,
+    required super.isFeatured,
+    required super.createdAt,
+  });
+
+  factory ProductModel.fromJson(Map<String, dynamic> json) {
+    return ProductModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      description: json['description'] as String?,
+      sku: json['sku'] as String?,
+      price: (json['price'] as num).toDouble(),
+      currency: json['currency'] as String?,
+      categoryId: json['category_id'] as String?,
+      categoryName: json['category_name'] as String?,
+      imageUrl: json['image_url'] as String?,
+      isAvailable: json['is_available'] as bool? ?? false,
+      isFeatured: json['is_featured'] as bool? ?? false,
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+      'id': id,
+      'name': name,
+      'description': description,
+      'sku': sku,
+      'price': price,
+      'currency': currency,
+      'category_id': categoryId,
+      'category_name': categoryName,
+      'image_url': imageUrl,
+      'is_available': isAvailable,
+      'is_featured': isFeatured,
+      'created_at': createdAt.toIso8601String(),
+  };
+
+  factory ProductModel.fromEntity(ProductEntity entity) {
+    return ProductModel(
+      id: entity.id,
+      name: entity.name,
+      description: entity.description,
+      sku: entity.sku,
+      price: entity.price,
+      currency: entity.currency,
+      categoryId: entity.categoryId,
+      categoryName: entity.categoryName,
+      imageUrl: entity.imageUrl,
+      isAvailable: entity.isAvailable,
+      isFeatured: entity.isFeatured,
+      createdAt: entity.createdAt,
+    );
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/data/repositories/product_catalog_repository_impl.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../domain/entities/product_entity.dart';
+import '../../domain/repositories/product_catalog_repository.dart';
+import '../models/product_model.dart';
+import '../datasources/product_catalog_remote_datasource.dart';
+
+class ProductCatalogRepositoryImpl implements ProductCatalogRepository {
+  final ProductCatalogRemoteDataSource _remoteDataSource;
+
+  ProductCatalogRepositoryImpl({
+    required ProductCatalogRemoteDataSource remoteDataSource,
+  })  :         _remoteDataSource = remoteDataSource;
+
+  @override
+  Future<Either<Failure, List<ProductEntity>>> getAll() async {
+    try {
+      final result = await _remoteDataSource.getAll();
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, ProductEntity>> getById(String id) async {
+    try {
+      final result = await _remoteDataSource.getById(id);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, ProductEntity>> create(ProductEntity entity) async {
+    try {
+      final model = ProductModel.fromEntity(entity);
+      final result = await _remoteDataSource.create(model.toJson());
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, ProductEntity>> update(ProductEntity entity) async {
+    try {
+      final model = ProductModel.fromEntity(entity);
+      final result = await _remoteDataSource.update(entity.id, model.toJson());
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> delete(String id) async {
+    try {
+      await _remoteDataSource.delete(id);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/domain/entities/product_entity.dart ===
+import 'package:equatable/equatable.dart';
+
+class ProductEntity extends Equatable {
+  final String id;
+  final String name;
+  final String? description;
+  final String? sku;
+  final double price;
+  final String? currency;
+  final String? categoryId;
+  final String? categoryName;
+  final String? imageUrl;
+  final bool isAvailable;
+  final bool isFeatured;
+  final DateTime createdAt;
+
+  const ProductEntity({
+    required this.id,
+    required this.name,
+    this.description,
+    this.sku,
+    required this.price,
+    this.currency,
+    this.categoryId,
+    this.categoryName,
+    this.imageUrl,
+    required this.isAvailable,
+    required this.isFeatured,
+    required this.createdAt,
+  });
+
+  ProductEntity copyWith({
+    String? id,
+    String? name,
+    String? description,
+    String? sku,
+    double? price,
+    String? currency,
+    String? categoryId,
+    String? categoryName,
+    String? imageUrl,
+    bool? isAvailable,
+    bool? isFeatured,
+    DateTime? createdAt,
+  }) {
+    return ProductEntity(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      sku: sku ?? this.sku,
+      price: price ?? this.price,
+      currency: currency ?? this.currency,
+      categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName ?? this.categoryName,
+      imageUrl: imageUrl ?? this.imageUrl,
+      isAvailable: isAvailable ?? this.isAvailable,
+      isFeatured: isFeatured ?? this.isFeatured,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, name, description, sku, price, currency, categoryId, categoryName, imageUrl, isAvailable, isFeatured, createdAt];
+}
+
+
+// === FILE: lib/features/product_catalog/domain/repositories/product_catalog_repository.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/product_entity.dart';
+
+abstract class ProductCatalogRepository {
+  Future<Either<Failure, List<ProductEntity>>> getAll();
+  Future<Either<Failure, ProductEntity>>       getById(String id);
+  Future<Either<Failure, ProductEntity>>       create(ProductEntity entity);
+  Future<Either<Failure, ProductEntity>>       update(ProductEntity entity);
+  Future<Either<Failure, void>>                 delete(String id);
+}
+
+
+// === FILE: lib/features/product_catalog/domain/usecases/create_product_catalog_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/product_entity.dart';
+import '../repositories/product_catalog_repository.dart';
+
+class CreateProductCatalogParams {
+  final String name;
+  final String? description;
+  final String? sku;
+  final double price;
+  final String? currency;
+  final String? categoryId;
+  final String? categoryName;
+  final String? imageUrl;
+  final bool isAvailable;
+  final bool isFeatured;
+
+  const CreateProductCatalogParams({
+    required this.name,
+    this.description,
+    this.sku,
+    required this.price,
+    this.currency,
+    this.categoryId,
+    this.categoryName,
+    this.imageUrl,
+    required this.isAvailable,
+    required this.isFeatured,
+  });
+}
+
+class CreateProductCatalogUseCase
+    implements UseCase<ProductEntity, CreateProductCatalogParams> {
+  final ProductCatalogRepository repository;
+  CreateProductCatalogUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, ProductEntity>> call(
+    CreateProductCatalogParams p,
+  ) async {
+    // -- Validation gate --
+    // No validation rules configured
+
+    return repository.create(
+      ProductEntity(
+        id: '',
+        name: p.name.trim(),
+        price: p.price,
+        description: p.description?.trim(),
+        sku: p.sku?.trim(),
+        currency: p.currency?.trim(),
+        categoryId: p.categoryId?.trim(),
+        categoryName: p.categoryName?.trim(),
+        imageUrl: p.imageUrl?.trim(),
+        isAvailable: p.isAvailable,
+        isFeatured: p.isFeatured,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/domain/usecases/delete_product_catalog_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../repositories/product_catalog_repository.dart';
+
+class DeleteProductCatalogParams {
+  final String id;
+  const DeleteProductCatalogParams({required this.id});
+}
+
+class DeleteProductCatalogUseCase implements UseCase<void, DeleteProductCatalogParams> {
+  final ProductCatalogRepository repository;
+  DeleteProductCatalogUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, void>> call(DeleteProductCatalogParams p) =>
+      repository.delete(p.id);
+}
+
+
+// === FILE: lib/features/product_catalog/domain/usecases/get_all_product_catalog_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/product_entity.dart';
+import '../repositories/product_catalog_repository.dart';
+
+class GetAllProductCatalogUseCase implements UseCase<List<ProductEntity>, NoParams> {
+  final ProductCatalogRepository repository;
+  GetAllProductCatalogUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, List<ProductEntity>>> call(NoParams _) =>
+      repository.getAll();
+}
+
+
+// === FILE: lib/features/product_catalog/domain/usecases/get_product_catalog_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/product_entity.dart';
+import '../repositories/product_catalog_repository.dart';
+
+class GetProductCatalogParams {
+  final String id;
+  const GetProductCatalogParams({required this.id});
+}
+
+class GetProductCatalogUseCase implements UseCase<ProductEntity, GetProductCatalogParams> {
+  final ProductCatalogRepository repository;
+  GetProductCatalogUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, ProductEntity>> call(GetProductCatalogParams p) =>
+      repository.getById(p.id);
+}
+
+
+// === FILE: lib/features/product_catalog/domain/usecases/update_product_catalog_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/product_entity.dart';
+import '../repositories/product_catalog_repository.dart';
+
+class UpdateProductCatalogParams {
+  final ProductEntity entity;
+  const UpdateProductCatalogParams({required this.entity});
+}
+
+class UpdateProductCatalogUseCase implements UseCase<ProductEntity, UpdateProductCatalogParams> {
+  final ProductCatalogRepository repository;
+  UpdateProductCatalogUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, ProductEntity>> call(UpdateProductCatalogParams p) async {
+    return repository.update(p.entity);
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/presentation/bloc/product_catalog_bloc.dart ===
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../../domain/usecases/create_product_catalog_usecase.dart';
+import '../../domain/usecases/delete_product_catalog_usecase.dart';
+import '../../domain/usecases/get_product_catalog_usecase.dart';
+import '../../domain/usecases/get_all_product_catalog_usecase.dart';
+import '../../domain/usecases/update_product_catalog_usecase.dart';
+import 'product_catalog_event.dart';
+import 'product_catalog_state.dart';
+
+class ProductCatalogBloc extends Bloc<ProductCatalogEvent, ProductCatalogState> {
+  final GetAllProductCatalogUseCase  getAllUseCase;
+  final GetProductCatalogUseCase     getUseCase;
+  final CreateProductCatalogUseCase  createUseCase;
+  final UpdateProductCatalogUseCase  updateUseCase;
+  final DeleteProductCatalogUseCase  deleteUseCase;
+
+  ProductCatalogBloc({
+    required this.getAllUseCase,
+    required this.getUseCase,
+    required this.createUseCase,
+    required this.updateUseCase,
+    required this.deleteUseCase,
+  }) : super(ProductCatalogInitial()) {
+    on<ProductCatalogLoadAllRequested>(_onLoadAll);
+    on<ProductCatalogLoadOneRequested>(_onLoadOne);
+    on<ProductCatalogCreateRequested>(_onCreate);
+    on<ProductCatalogUpdateRequested>(_onUpdate);
+    on<ProductCatalogDeleteRequested>(_onDelete);
+    on<ProductCatalogFormReset>((_, emit) => emit(ProductCatalogInitial()));
+  }
+
+  Future<void> _onLoadAll(
+      ProductCatalogLoadAllRequested event, Emitter<ProductCatalogState> emit) async {
+    emit(ProductCatalogLoading());
+    final result = await getAllUseCase(NoParams());
+    result.fold(
+      (f) => emit(ProductCatalogFailure(f.message)),
+      (items) => items.isEmpty
+          ? emit(ProductCatalogEmpty())
+          : emit(ProductCatalogListLoaded(items)),
+    );
+  }
+
+  Future<void> _onLoadOne(
+      ProductCatalogLoadOneRequested event, Emitter<ProductCatalogState> emit) async {
+    emit(ProductCatalogLoading());
+    final result = await getUseCase(GetProductCatalogParams(id: event.id));
+    result.fold(
+      (f) => emit(ProductCatalogFailure(f.message)),
+      (item) => emit(ProductCatalogDetailLoaded(item)),
+    );
+  }
+
+  Future<void> _onCreate(
+      ProductCatalogCreateRequested event, Emitter<ProductCatalogState> emit) async {
+    emit(ProductCatalogLoading());
+    final result = await createUseCase(event.params);
+    result.fold(
+      (f) => emit(ProductCatalogFailure(f.message)),
+      (_) => emit(ProductCatalogOperationSuccess('ProductCatalog created successfully')),
+    );
+  }
+
+  Future<void> _onUpdate(
+      ProductCatalogUpdateRequested event, Emitter<ProductCatalogState> emit) async {
+    emit(ProductCatalogLoading());
+    final result = await updateUseCase(UpdateProductCatalogParams(entity: event.entity));
+    result.fold(
+      (f) => emit(ProductCatalogFailure(f.message)),
+      (_) => emit(ProductCatalogOperationSuccess('ProductCatalog updated successfully')),
+    );
+  }
+
+  Future<void> _onDelete(
+      ProductCatalogDeleteRequested event, Emitter<ProductCatalogState> emit) async {
+    emit(ProductCatalogLoading());
+    final result = await deleteUseCase(DeleteProductCatalogParams(id: event.id));
+    result.fold(
+      (f) => emit(ProductCatalogFailure(f.message)),
+      (_) => emit(ProductCatalogOperationSuccess('ProductCatalog deleted successfully')),
+    );
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/presentation/bloc/product_catalog_event.dart ===
+import '../../domain/entities/product_entity.dart';
+import '../../domain/usecases/create_product_catalog_usecase.dart';
+
+abstract class ProductCatalogEvent {}
+
+class ProductCatalogLoadAllRequested extends ProductCatalogEvent {}
+
+class ProductCatalogLoadOneRequested extends ProductCatalogEvent {
+  final String id;
+  ProductCatalogLoadOneRequested(this.id);
+}
+
+class ProductCatalogCreateRequested extends ProductCatalogEvent {
+  final CreateProductCatalogParams params;
+  ProductCatalogCreateRequested(this.params);
+}
+
+class ProductCatalogUpdateRequested extends ProductCatalogEvent {
+  final ProductEntity entity;
+  ProductCatalogUpdateRequested(this.entity);
+}
+
+class ProductCatalogDeleteRequested extends ProductCatalogEvent {
+  final String id;
+  ProductCatalogDeleteRequested(this.id);
+}
+
+class ProductCatalogFormReset extends ProductCatalogEvent {}
+
+
+// === FILE: lib/features/product_catalog/presentation/bloc/product_catalog_state.dart ===
+import '../../domain/entities/product_entity.dart';
+
+abstract class ProductCatalogState {}
+
+class ProductCatalogInitial          extends ProductCatalogState {}
+class ProductCatalogLoading           extends ProductCatalogState {}
+
+class ProductCatalogListLoaded extends ProductCatalogState {
+  final List<ProductEntity> items;
+  ProductCatalogListLoaded(this.items);
+}
+
+class ProductCatalogDetailLoaded extends ProductCatalogState {
+  final ProductEntity item;
+  ProductCatalogDetailLoaded(this.item);
+}
+
+class ProductCatalogOperationSuccess extends ProductCatalogState {
+  final String message;
+  ProductCatalogOperationSuccess(this.message);
+}
+
+class ProductCatalogEmpty extends ProductCatalogState {}
+
+class ProductCatalogFailure extends ProductCatalogState {
+  final String message;
+  ProductCatalogFailure(this.message);
+}
+
+
+// === FILE: lib/features/product_catalog/presentation/pages/product_catalog_detail_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/product_catalog_bloc.dart';
+import '../bloc/product_catalog_event.dart';
+import '../bloc/product_catalog_state.dart';
+
+class ProductCatalogDetailPage extends StatelessWidget {
+  const ProductCatalogDetailPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Products Detail'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Edit',
+            onPressed: () {
+              final state = context.read<ProductCatalogBloc>().state;
+              if (state is ProductCatalogDetailLoaded) {
+                Navigator.of(context).pushNamed(
+                  '/product_catalogs/edit',
+                  arguments: {'id': state.item.id},
+                );
+              }
+            },
+          ),
+        ],
+      ),
+      body: BlocBuilder<ProductCatalogBloc, ProductCatalogState>(
+        builder: (context, state) {
+          if (state is ProductCatalogLoading || state is ProductCatalogInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is ProductCatalogFailure) {
+            return Center(child: Text(state.message));
+          }
+          if (state is ProductCatalogDetailLoaded) {
+            final item = state.item;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                    _buildField(context, 'Name', item.name),
+                    _buildField(context, 'Description', item.description?.toString() ?? ''),
+                    _buildField(context, 'Sku', item.sku?.toString() ?? ''),
+                    _buildField(context, 'Price', item.price.toStringAsFixed(2)),
+                    _buildField(context, 'Category Name', item.categoryName?.toString() ?? ''),
+                    _buildField(context, 'Is Available', item.isAvailable.toString()),
+                    _buildField(context, 'Is Featured', item.isFeatured.toString()),
+                    _buildField(context, 'Image Url', item.imageUrl?.toString() ?? ''),
+                    _buildField(context, 'Created At', item.createdAt.toIso8601String().split('T').first),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  Widget _buildField(BuildContext context, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/presentation/pages/product_catalog_form_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/product_catalog_bloc.dart';
+import '../bloc/product_catalog_event.dart';
+import '../bloc/product_catalog_state.dart';
+import '../../domain/usecases/create_product_catalog_usecase.dart';
+
+enum ProductCatalogFormMode { create, edit }
+
+class ProductCatalogFormPage extends StatefulWidget {
+  final ProductCatalogFormMode mode;
+  final String? id;
+
+  const ProductCatalogFormPage({
+    super.key,
+    this.mode = ProductCatalogFormMode.create,
+    this.id,
+  });
+
+  @override
+  State<ProductCatalogFormPage> createState() => _ProductCatalogFormPageState();
+}
+
+class _ProductCatalogFormPageState extends State<ProductCatalogFormPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _skuController = TextEditingController();
+  final _priceController = TextEditingController();
+  final _currencyController = TextEditingController();
+  final _categoryIdController = TextEditingController();
+  final _categoryNameController = TextEditingController();
+  final _imageUrlController = TextEditingController();
+  bool _isAvailableValue = false;
+  bool _isFeaturedValue = false;
+
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _skuController.dispose();
+    _priceController.dispose();
+    _currencyController.dispose();
+    _categoryIdController.dispose();
+    _categoryNameController.dispose();
+    _imageUrlController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCreate = widget.mode == ProductCatalogFormMode.create;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(isCreate ? 'New Products' : 'Edit Products'),
+      ),
+      body: BlocListener<ProductCatalogBloc, ProductCatalogState>(
+        listener: (context, state) {
+          if (state is ProductCatalogOperationSuccess) {
+            setState(() => _isSubmitting = false);
+            Navigator.of(context).pop(true);
+          }
+          if (state is ProductCatalogFailure) {
+            setState(() => _isSubmitting = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+            );
+          }
+        },
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Name',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _skuController,
+                  decoration: const InputDecoration(
+                    labelText: 'Sku',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _priceController,
+                  decoration: const InputDecoration(
+                    labelText: 'Price',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _currencyController,
+                  decoration: const InputDecoration(
+                    labelText: 'Currency',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _categoryIdController,
+                  decoration: const InputDecoration(
+                    labelText: 'Category Id',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _categoryNameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Category Name',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _imageUrlController,
+                  decoration: const InputDecoration(
+                    labelText: 'Image Url',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  title: const Text('Is Available'),
+                  value: _isAvailableValue,
+                  onChanged: (v) => setState(() => _isAvailableValue = v),
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  title: const Text('Is Featured'),
+                  value: _isFeaturedValue,
+                  onChanged: (v) => setState(() => _isFeaturedValue = v),
+                ),
+                const SizedBox(height: 16),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _isSubmitting ? null : _submit,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          height: 20, width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(isCreate ? 'Create Products' : 'Save Changes'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSubmitting = true);
+
+    context.read<ProductCatalogBloc>().add(
+      ProductCatalogCreateRequested(
+        CreateProductCatalogParams(
+        name: _nameController.text,
+        description: _descriptionController.text,
+        sku: _skuController.text,
+        price: double.tryParse(_priceController.text) ?? 0.0,
+        currency: _currencyController.text,
+        categoryId: _categoryIdController.text,
+        categoryName: _categoryNameController.text,
+        imageUrl: _imageUrlController.text,
+        isAvailable: _isAvailableValue,
+        isFeatured: _isFeaturedValue,
+        ),
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/presentation/pages/product_catalog_list_page.dart ===
+  import '../../../../core/constants/app_constants.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/product_catalog_bloc.dart';
+import '../bloc/product_catalog_event.dart';
+import '../bloc/product_catalog_state.dart';
+import '../widgets/product_catalog_card.dart';
+
+class ProductCatalogListPage extends StatefulWidget {
+  const ProductCatalogListPage({super.key});
+
+  @override
+  State<ProductCatalogListPage> createState() => _ProductCatalogListPageState();
+}
+
+class _ProductCatalogListPageState extends State<ProductCatalogListPage> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<ProductCatalogBloc>().add(ProductCatalogLoadAllRequested());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Productss')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => Navigator.of(context)
+            .pushNamed('/product_catalogs/create')
+            .then((_) => context.read<ProductCatalogBloc>().add(ProductCatalogLoadAllRequested())),
+        child: const Icon(Icons.add),
+      ),
+      body: BlocConsumer<ProductCatalogBloc, ProductCatalogState>(
+        listener: (context, state) {
+          if (state is ProductCatalogOperationSuccess) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
+            );
+            context.read<ProductCatalogBloc>().add(ProductCatalogLoadAllRequested());
+          }
+          if (state is ProductCatalogFailure) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: scheme.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is ProductCatalogLoading || state is ProductCatalogInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is ProductCatalogEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.inbox_outlined, size: 64, color: scheme.outlineVariant),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No products available.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (state is ProductCatalogFailure) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(state.message),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => context.read<ProductCatalogBloc>().add(ProductCatalogLoadAllRequested()),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (state is ProductCatalogListLoaded) {
+            return RefreshIndicator(
+              onRefresh: () async =>
+                  context.read<ProductCatalogBloc>().add(ProductCatalogLoadAllRequested()),
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: state.items.length,
+                itemBuilder: (_, i) => ProductCatalogCard(
+                  item: state.items[i],
+                  onTap: () => Navigator.of(context)
+                      .pushNamed('/product_catalogs/detail', arguments: {'id': state.items[i].id})
+                      .then((_) => context.read<ProductCatalogBloc>().add(ProductCatalogLoadAllRequested())),
+                  onDelete: () => context.read<ProductCatalogBloc>()
+                      .add(ProductCatalogDeleteRequested(state.items[i].id)),
+                ),
+              ),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/product_catalog/presentation/widgets/product_catalog_card.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/product_entity.dart';
+
+class ProductCatalogCard extends StatelessWidget {
+  final ProductEntity item;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const ProductCatalogCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: onTap,
+        title: Text(
+          item.name,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(item.description?.toString() ?? ''),        trailing: IconButton(
+          icon: Icon(Icons.delete_outline, color: scheme.error),
+          tooltip: 'Delete',
+          onPressed: () => _confirmDelete(context),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete?'),
+        content: Text('Remove "\"? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onDelete();
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/data/datasources/promotion_feed_remote_datasource.dart ===
+import 'package:dio/dio.dart';
+import '../../../../core/error/exceptions.dart';
+import '../models/promotion_model.dart';
+
+abstract class PromotionFeedRemoteDataSource {
+  Future<List<PromotionModel>> getAll();
+  Future<PromotionModel>       getById(String id);
+  Future<PromotionModel>       create(Map<String, dynamic> data);
+  Future<PromotionModel>       update(String id, Map<String, dynamic> data);
+  Future<void>                delete(String id);
+}
+
+class PromotionFeedRemoteDataSourceImpl implements PromotionFeedRemoteDataSource {
+  final Dio _dio;
+  PromotionFeedRemoteDataSourceImpl({required Dio dio}) : _dio = dio;
+
+  @override
+  Future<List<PromotionModel>> getAll() async {
+    try {
+      final response = await _dio.get('');
+      final data = response.data as List;
+      return data
+          .map((e) => PromotionModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<PromotionModel> getById(String id) async {
+    try {
+      final response = await _dio.get('/$id');
+      return PromotionModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<PromotionModel> create(Map<String, dynamic> data) async {
+    try {
+      final response = await _dio.post('', data: data);
+      return PromotionModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<PromotionModel> update(String id, Map<String, dynamic> data) async {
+    try {
+      final response = await _dio.put('/$id', data: data);
+      return PromotionModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    try {
+      await _dio.delete('/$id');
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  String _msg(DioException e) {
+    final data = e.response?.data;
+    if (data is Map<String, dynamic> && data['message'] is String) {
+      return data['message'] as String;
+    }
+    return 'An error occurred. Please try again.';
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/data/models/promotion_model.dart ===
+import '../../domain/entities/promotion_entity.dart';
+
+class PromotionModel extends PromotionEntity {
+  const PromotionModel({
+    required super.id,
+    required super.title,
+    required super.body,
+    required super.updateType,
+    required super.targetSegment,
+    required super.sendInApp,
+    required super.sendWhatsapp,
+    required super.sendSms,
+    required super.status,
+    required super.createdAt,
+  });
+
+  factory PromotionModel.fromJson(Map<String, dynamic> json) {
+    return PromotionModel(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      body: json['body'] as String?,
+      updateType: json['update_type'] as String?,
+      targetSegment: json['target_segment'] as String?,
+      sendInApp: json['send_in_app'] as bool? ?? false,
+      sendWhatsapp: json['send_whatsapp'] as bool? ?? false,
+      sendSms: json['send_sms'] as bool? ?? false,
+      status: json['status'] as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+      'id': id,
+      'title': title,
+      'body': body,
+      'update_type': updateType,
+      'target_segment': targetSegment,
+      'send_in_app': sendInApp,
+      'send_whatsapp': sendWhatsapp,
+      'send_sms': sendSms,
+      'status': status,
+      'created_at': createdAt.toIso8601String(),
+  };
+
+  factory PromotionModel.fromEntity(PromotionEntity entity) {
+    return PromotionModel(
+      id: entity.id,
+      title: entity.title,
+      body: entity.body,
+      updateType: entity.updateType,
+      targetSegment: entity.targetSegment,
+      sendInApp: entity.sendInApp,
+      sendWhatsapp: entity.sendWhatsapp,
+      sendSms: entity.sendSms,
+      status: entity.status,
+      createdAt: entity.createdAt,
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/data/repositories/promotion_feed_repository_impl.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/repositories/promotion_feed_repository.dart';
+import '../models/promotion_model.dart';
+import '../datasources/promotion_feed_remote_datasource.dart';
+
+class PromotionFeedRepositoryImpl implements PromotionFeedRepository {
+  final PromotionFeedRemoteDataSource _remoteDataSource;
+
+  PromotionFeedRepositoryImpl({
+    required PromotionFeedRemoteDataSource remoteDataSource,
+  })  :         _remoteDataSource = remoteDataSource;
+
+  @override
+  Future<Either<Failure, List<PromotionEntity>>> getAll() async {
+    try {
+      final result = await _remoteDataSource.getAll();
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, PromotionEntity>> getById(String id) async {
+    try {
+      final result = await _remoteDataSource.getById(id);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, PromotionEntity>> create(PromotionEntity entity) async {
+    try {
+      final model = PromotionModel.fromEntity(entity);
+      final result = await _remoteDataSource.create(model.toJson());
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, PromotionEntity>> update(PromotionEntity entity) async {
+    try {
+      final model = PromotionModel.fromEntity(entity);
+      final result = await _remoteDataSource.update(entity.id, model.toJson());
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> delete(String id) async {
+    try {
+      await _remoteDataSource.delete(id);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/domain/entities/promotion_entity.dart ===
+import 'package:equatable/equatable.dart';
+
+class PromotionEntity extends Equatable {
+  final String id;
+  final String title;
+  final String? body;
+  final String? updateType;
+  final String? targetSegment;
+  final bool sendInApp;
+  final bool sendWhatsapp;
+  final bool sendSms;
+  final String status;
+  final DateTime createdAt;
+
+  const PromotionEntity({
+    required this.id,
+    required this.title,
+    this.body,
+    this.updateType,
+    this.targetSegment,
+    required this.sendInApp,
+    required this.sendWhatsapp,
+    required this.sendSms,
+    required this.status,
+    required this.createdAt,
+  });
+
+  PromotionEntity copyWith({
+    String? id,
+    String? title,
+    String? body,
+    String? updateType,
+    String? targetSegment,
+    bool? sendInApp,
+    bool? sendWhatsapp,
+    bool? sendSms,
+    String? status,
+    DateTime? createdAt,
+  }) {
+    return PromotionEntity(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      updateType: updateType ?? this.updateType,
+      targetSegment: targetSegment ?? this.targetSegment,
+      sendInApp: sendInApp ?? this.sendInApp,
+      sendWhatsapp: sendWhatsapp ?? this.sendWhatsapp,
+      sendSms: sendSms ?? this.sendSms,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, title, body, updateType, targetSegment, sendInApp, sendWhatsapp, sendSms, status, createdAt];
+}
+
+
+// === FILE: lib/features/promotion_feed/domain/repositories/promotion_feed_repository.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/promotion_entity.dart';
+
+abstract class PromotionFeedRepository {
+  Future<Either<Failure, List<PromotionEntity>>> getAll();
+  Future<Either<Failure, PromotionEntity>>       getById(String id);
+  Future<Either<Failure, PromotionEntity>>       create(PromotionEntity entity);
+  Future<Either<Failure, PromotionEntity>>       update(PromotionEntity entity);
+  Future<Either<Failure, void>>                 delete(String id);
+}
+
+
+// === FILE: lib/features/promotion_feed/domain/usecases/create_promotion_feed_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/promotion_entity.dart';
+import '../repositories/promotion_feed_repository.dart';
+
+class CreatePromotionFeedParams {
+  final String title;
+  final String? body;
+  final String? updateType;
+  final String? targetSegment;
+  final bool sendInApp;
+  final bool sendWhatsapp;
+  final bool sendSms;
+
+  const CreatePromotionFeedParams({
+    required this.title,
+    this.body,
+    this.updateType,
+    this.targetSegment,
+    required this.sendInApp,
+    required this.sendWhatsapp,
+    required this.sendSms,
+  });
+}
+
+class CreatePromotionFeedUseCase
+    implements UseCase<PromotionEntity, CreatePromotionFeedParams> {
+  final PromotionFeedRepository repository;
+  CreatePromotionFeedUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, PromotionEntity>> call(
+    CreatePromotionFeedParams p,
+  ) async {
+    // -- Validation gate --
+    // No validation rules configured
+
+    return repository.create(
+      PromotionEntity(
+        id: '',
+        title: p.title.trim(),
+        body: p.body?.trim(),
+        updateType: p.updateType?.trim(),
+        targetSegment: p.targetSegment?.trim(),
+        sendInApp: p.sendInApp,
+        sendWhatsapp: p.sendWhatsapp,
+        sendSms: p.sendSms,
+        status: '',
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/domain/usecases/delete_promotion_feed_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../repositories/promotion_feed_repository.dart';
+
+class DeletePromotionFeedParams {
+  final String id;
+  const DeletePromotionFeedParams({required this.id});
+}
+
+class DeletePromotionFeedUseCase implements UseCase<void, DeletePromotionFeedParams> {
+  final PromotionFeedRepository repository;
+  DeletePromotionFeedUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, void>> call(DeletePromotionFeedParams p) =>
+      repository.delete(p.id);
+}
+
+
+// === FILE: lib/features/promotion_feed/domain/usecases/get_all_promotion_feed_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/promotion_entity.dart';
+import '../repositories/promotion_feed_repository.dart';
+
+class GetAllPromotionFeedUseCase implements UseCase<List<PromotionEntity>, NoParams> {
+  final PromotionFeedRepository repository;
+  GetAllPromotionFeedUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, List<PromotionEntity>>> call(NoParams _) =>
+      repository.getAll();
+}
+
+
+// === FILE: lib/features/promotion_feed/domain/usecases/get_promotion_feed_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/promotion_entity.dart';
+import '../repositories/promotion_feed_repository.dart';
+
+class GetPromotionFeedParams {
+  final String id;
+  const GetPromotionFeedParams({required this.id});
+}
+
+class GetPromotionFeedUseCase implements UseCase<PromotionEntity, GetPromotionFeedParams> {
+  final PromotionFeedRepository repository;
+  GetPromotionFeedUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, PromotionEntity>> call(GetPromotionFeedParams p) =>
+      repository.getById(p.id);
+}
+
+
+// === FILE: lib/features/promotion_feed/domain/usecases/update_promotion_feed_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/promotion_entity.dart';
+import '../repositories/promotion_feed_repository.dart';
+
+class UpdatePromotionFeedParams {
+  final PromotionEntity entity;
+  const UpdatePromotionFeedParams({required this.entity});
+}
+
+class UpdatePromotionFeedUseCase implements UseCase<PromotionEntity, UpdatePromotionFeedParams> {
+  final PromotionFeedRepository repository;
+  UpdatePromotionFeedUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, PromotionEntity>> call(UpdatePromotionFeedParams p) async {
+    return repository.update(p.entity);
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/presentation/bloc/promotion_feed_bloc.dart ===
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../../domain/usecases/create_promotion_feed_usecase.dart';
+import '../../domain/usecases/delete_promotion_feed_usecase.dart';
+import '../../domain/usecases/get_promotion_feed_usecase.dart';
+import '../../domain/usecases/get_all_promotion_feed_usecase.dart';
+import '../../domain/usecases/update_promotion_feed_usecase.dart';
+import 'promotion_feed_event.dart';
+import 'promotion_feed_state.dart';
+
+class PromotionFeedBloc extends Bloc<PromotionFeedEvent, PromotionFeedState> {
+  final GetAllPromotionFeedUseCase  getAllUseCase;
+  final GetPromotionFeedUseCase     getUseCase;
+  final CreatePromotionFeedUseCase  createUseCase;
+  final UpdatePromotionFeedUseCase  updateUseCase;
+  final DeletePromotionFeedUseCase  deleteUseCase;
+
+  PromotionFeedBloc({
+    required this.getAllUseCase,
+    required this.getUseCase,
+    required this.createUseCase,
+    required this.updateUseCase,
+    required this.deleteUseCase,
+  }) : super(PromotionFeedInitial()) {
+    on<PromotionFeedLoadAllRequested>(_onLoadAll);
+    on<PromotionFeedLoadOneRequested>(_onLoadOne);
+    on<PromotionFeedCreateRequested>(_onCreate);
+    on<PromotionFeedUpdateRequested>(_onUpdate);
+    on<PromotionFeedDeleteRequested>(_onDelete);
+    on<PromotionFeedFormReset>((_, emit) => emit(PromotionFeedInitial()));
+  }
+
+  Future<void> _onLoadAll(
+      PromotionFeedLoadAllRequested event, Emitter<PromotionFeedState> emit) async {
+    emit(PromotionFeedLoading());
+    final result = await getAllUseCase(NoParams());
+    result.fold(
+      (f) => emit(PromotionFeedFailure(f.message)),
+      (items) => items.isEmpty
+          ? emit(PromotionFeedEmpty())
+          : emit(PromotionFeedListLoaded(items)),
+    );
+  }
+
+  Future<void> _onLoadOne(
+      PromotionFeedLoadOneRequested event, Emitter<PromotionFeedState> emit) async {
+    emit(PromotionFeedLoading());
+    final result = await getUseCase(GetPromotionFeedParams(id: event.id));
+    result.fold(
+      (f) => emit(PromotionFeedFailure(f.message)),
+      (item) => emit(PromotionFeedDetailLoaded(item)),
+    );
+  }
+
+  Future<void> _onCreate(
+      PromotionFeedCreateRequested event, Emitter<PromotionFeedState> emit) async {
+    emit(PromotionFeedLoading());
+    final result = await createUseCase(event.params);
+    result.fold(
+      (f) => emit(PromotionFeedFailure(f.message)),
+      (_) => emit(PromotionFeedOperationSuccess('PromotionFeed created successfully')),
+    );
+  }
+
+  Future<void> _onUpdate(
+      PromotionFeedUpdateRequested event, Emitter<PromotionFeedState> emit) async {
+    emit(PromotionFeedLoading());
+    final result = await updateUseCase(UpdatePromotionFeedParams(entity: event.entity));
+    result.fold(
+      (f) => emit(PromotionFeedFailure(f.message)),
+      (_) => emit(PromotionFeedOperationSuccess('PromotionFeed updated successfully')),
+    );
+  }
+
+  Future<void> _onDelete(
+      PromotionFeedDeleteRequested event, Emitter<PromotionFeedState> emit) async {
+    emit(PromotionFeedLoading());
+    final result = await deleteUseCase(DeletePromotionFeedParams(id: event.id));
+    result.fold(
+      (f) => emit(PromotionFeedFailure(f.message)),
+      (_) => emit(PromotionFeedOperationSuccess('PromotionFeed deleted successfully')),
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/presentation/bloc/promotion_feed_event.dart ===
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/usecases/create_promotion_feed_usecase.dart';
+
+abstract class PromotionFeedEvent {}
+
+class PromotionFeedLoadAllRequested extends PromotionFeedEvent {}
+
+class PromotionFeedLoadOneRequested extends PromotionFeedEvent {
+  final String id;
+  PromotionFeedLoadOneRequested(this.id);
+}
+
+class PromotionFeedCreateRequested extends PromotionFeedEvent {
+  final CreatePromotionFeedParams params;
+  PromotionFeedCreateRequested(this.params);
+}
+
+class PromotionFeedUpdateRequested extends PromotionFeedEvent {
+  final PromotionEntity entity;
+  PromotionFeedUpdateRequested(this.entity);
+}
+
+class PromotionFeedDeleteRequested extends PromotionFeedEvent {
+  final String id;
+  PromotionFeedDeleteRequested(this.id);
+}
+
+class PromotionFeedFormReset extends PromotionFeedEvent {}
+
+
+// === FILE: lib/features/promotion_feed/presentation/bloc/promotion_feed_state.dart ===
+import '../../domain/entities/promotion_entity.dart';
+
+abstract class PromotionFeedState {}
+
+class PromotionFeedInitial          extends PromotionFeedState {}
+class PromotionFeedLoading           extends PromotionFeedState {}
+
+class PromotionFeedListLoaded extends PromotionFeedState {
+  final List<PromotionEntity> items;
+  PromotionFeedListLoaded(this.items);
+}
+
+class PromotionFeedDetailLoaded extends PromotionFeedState {
+  final PromotionEntity item;
+  PromotionFeedDetailLoaded(this.item);
+}
+
+class PromotionFeedOperationSuccess extends PromotionFeedState {
+  final String message;
+  PromotionFeedOperationSuccess(this.message);
+}
+
+class PromotionFeedEmpty extends PromotionFeedState {}
+
+class PromotionFeedFailure extends PromotionFeedState {
+  final String message;
+  PromotionFeedFailure(this.message);
+}
+
+
+// === FILE: lib/features/promotion_feed/presentation/pages/promotion_feed_detail_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/promotion_feed_bloc.dart';
+import '../bloc/promotion_feed_event.dart';
+import '../bloc/promotion_feed_state.dart';
+
+class PromotionFeedDetailPage extends StatelessWidget {
+  const PromotionFeedDetailPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Promotions Detail'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Edit',
+            onPressed: () {
+              final state = context.read<PromotionFeedBloc>().state;
+              if (state is PromotionFeedDetailLoaded) {
+                Navigator.of(context).pushNamed(
+                  '/promotion_feeds/edit',
+                  arguments: {'id': state.item.id},
+                );
+              }
+            },
+          ),
+        ],
+      ),
+      body: BlocBuilder<PromotionFeedBloc, PromotionFeedState>(
+        builder: (context, state) {
+          if (state is PromotionFeedLoading || state is PromotionFeedInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is PromotionFeedFailure) {
+            return Center(child: Text(state.message));
+          }
+          if (state is PromotionFeedDetailLoaded) {
+            final item = state.item;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                    _buildField(context, 'Title', item.title),
+                    _buildField(context, 'Body', item.body?.toString() ?? ''),
+                    _buildField(context, 'Update Type', item.updateType?.toString() ?? ''),
+                    _buildField(context, 'Target Segment', item.targetSegment?.toString() ?? ''),
+                    _buildField(context, 'Send In App', item.sendInApp.toString()),
+                    _buildField(context, 'Send Whatsapp', item.sendWhatsapp.toString()),
+                    _buildField(context, 'Send Sms', item.sendSms.toString()),
+                    _buildField(context, 'Status', item.status),
+                    _buildField(context, 'Created At', item.createdAt.toIso8601String().split('T').first),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  Widget _buildField(BuildContext context, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/presentation/pages/promotion_feed_form_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/promotion_feed_bloc.dart';
+import '../bloc/promotion_feed_event.dart';
+import '../bloc/promotion_feed_state.dart';
+import '../../domain/usecases/create_promotion_feed_usecase.dart';
+
+enum PromotionFeedFormMode { create, edit }
+
+class PromotionFeedFormPage extends StatefulWidget {
+  final PromotionFeedFormMode mode;
+  final String? id;
+
+  const PromotionFeedFormPage({
+    super.key,
+    this.mode = PromotionFeedFormMode.create,
+    this.id,
+  });
+
+  @override
+  State<PromotionFeedFormPage> createState() => _PromotionFeedFormPageState();
+}
+
+class _PromotionFeedFormPageState extends State<PromotionFeedFormPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _titleController = TextEditingController();
+  final _bodyController = TextEditingController();
+  final _updateTypeController = TextEditingController();
+  final _targetSegmentController = TextEditingController();
+  bool _sendInAppValue = false;
+  bool _sendWhatsappValue = false;
+  bool _sendSmsValue = false;
+
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _bodyController.dispose();
+    _updateTypeController.dispose();
+    _targetSegmentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCreate = widget.mode == PromotionFeedFormMode.create;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(isCreate ? 'New Promotions' : 'Edit Promotions'),
+      ),
+      body: BlocListener<PromotionFeedBloc, PromotionFeedState>(
+        listener: (context, state) {
+          if (state is PromotionFeedOperationSuccess) {
+            setState(() => _isSubmitting = false);
+            Navigator.of(context).pop(true);
+          }
+          if (state is PromotionFeedFailure) {
+            setState(() => _isSubmitting = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+            );
+          }
+        },
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Title',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _bodyController,
+                  decoration: const InputDecoration(
+                    labelText: 'Body',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _updateTypeController,
+                  decoration: const InputDecoration(
+                    labelText: 'Update Type',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _targetSegmentController,
+                  decoration: const InputDecoration(
+                    labelText: 'Target Segment',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.text,
+
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  title: const Text('Send In App'),
+                  value: _sendInAppValue,
+                  onChanged: (v) => setState(() => _sendInAppValue = v),
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  title: const Text('Send Whatsapp'),
+                  value: _sendWhatsappValue,
+                  onChanged: (v) => setState(() => _sendWhatsappValue = v),
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  title: const Text('Send Sms'),
+                  value: _sendSmsValue,
+                  onChanged: (v) => setState(() => _sendSmsValue = v),
+                ),
+                const SizedBox(height: 16),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _isSubmitting ? null : _submit,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          height: 20, width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(isCreate ? 'Create Promotions' : 'Save Changes'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSubmitting = true);
+
+    context.read<PromotionFeedBloc>().add(
+      PromotionFeedCreateRequested(
+        CreatePromotionFeedParams(
+        title: _titleController.text,
+        body: _bodyController.text,
+        updateType: _updateTypeController.text,
+        targetSegment: _targetSegmentController.text,
+        sendInApp: _sendInAppValue,
+        sendWhatsapp: _sendWhatsappValue,
+        sendSms: _sendSmsValue,
+        ),
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/presentation/pages/promotion_feed_list_page.dart ===
+  import '../../../../core/constants/app_constants.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/promotion_feed_bloc.dart';
+import '../bloc/promotion_feed_event.dart';
+import '../bloc/promotion_feed_state.dart';
+import '../widgets/promotion_feed_card.dart';
+
+class PromotionFeedListPage extends StatefulWidget {
+  const PromotionFeedListPage({super.key});
+
+  @override
+  State<PromotionFeedListPage> createState() => _PromotionFeedListPageState();
+}
+
+class _PromotionFeedListPageState extends State<PromotionFeedListPage> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<PromotionFeedBloc>().add(PromotionFeedLoadAllRequested());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Promotionss')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => Navigator.of(context)
+            .pushNamed('/promotion_feeds/create')
+            .then((_) => context.read<PromotionFeedBloc>().add(PromotionFeedLoadAllRequested())),
+        child: const Icon(Icons.add),
+      ),
+      body: BlocConsumer<PromotionFeedBloc, PromotionFeedState>(
+        listener: (context, state) {
+          if (state is PromotionFeedOperationSuccess) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
+            );
+            context.read<PromotionFeedBloc>().add(PromotionFeedLoadAllRequested());
+          }
+          if (state is PromotionFeedFailure) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: scheme.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is PromotionFeedLoading || state is PromotionFeedInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is PromotionFeedEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.inbox_outlined, size: 64, color: scheme.outlineVariant),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No active promotions.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (state is PromotionFeedFailure) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(state.message),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => context.read<PromotionFeedBloc>().add(PromotionFeedLoadAllRequested()),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (state is PromotionFeedListLoaded) {
+            return RefreshIndicator(
+              onRefresh: () async =>
+                  context.read<PromotionFeedBloc>().add(PromotionFeedLoadAllRequested()),
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: state.items.length,
+                itemBuilder: (_, i) => PromotionFeedCard(
+                  item: state.items[i],
+                  onTap: () => Navigator.of(context)
+                      .pushNamed('/promotion_feeds/detail', arguments: {'id': state.items[i].id})
+                      .then((_) => context.read<PromotionFeedBloc>().add(PromotionFeedLoadAllRequested())),
+                  onDelete: () => context.read<PromotionFeedBloc>()
+                      .add(PromotionFeedDeleteRequested(state.items[i].id)),
+                ),
+              ),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion_feed/presentation/widgets/promotion_feed_card.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/promotion_entity.dart';
+
+class PromotionFeedCard extends StatelessWidget {
+  final PromotionEntity item;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const PromotionFeedCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: onTap,
+        title: Text(
+          item.title,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(item.updateType?.toString() ?? ''),        trailing: IconButton(
+          icon: Icon(Icons.delete_outline, color: scheme.error),
+          tooltip: 'Delete',
+          onPressed: () => _confirmDelete(context),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete?'),
+        content: Text('Remove "\"? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onDelete();
+  }
+}
+
+

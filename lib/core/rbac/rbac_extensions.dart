@@ -1,77 +1,71 @@
 ﻿// rbac_extensions.dart
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Extension methods on AuthAuthenticated.
-//
-// TWO SEPARATE CONCERNS:
-//
-//   1. GATING (show/hide, enable/disable)
-//      â†’ Use can() / canAny() / canAll() with PERMISSION slugs.
-//      Permission slugs match the backend's PlatformPermissionSeeder.
-//      Convention: 'module.action' (e.g. 'dashboard.view')
-//
-//   2. DISPLAY (badge color, label, greeting)
-//      â†’ Use hasRole() / primaryRoleName with ROLE names.
-//      Role names match the backend's platform_roles.name column.
-//
-// Generator integration:
-//   feature.config.json declares "permission": "actor_types"
-//   Generator wires: auth.can('actor_types.view')
-//   No Dart code changes needed when adding features.
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
 import 'package:jadosoft_officer/features/auth/presentation/bloc/auth_state.dart';
+// Officer app: change import package name to jadosoft_officer
 
 extension RbacExtensions on AuthAuthenticated {
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  // GATING â€” permission checks (primary mechanism)
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════
+  // GATING — permission checks (primary mechanism)
+  // ══════════════════════════════════════════════════════════
 
   /// True if the active user has the given permission slug.
-  bool can(String permissionSlug) => true; // TODO: restore when permissions API ready
+  /// Reads from the permissions list fetched from GET /auth/me at login.
+  bool can(String permissionSlug) =>
+      activeSession.permissions.any((p) => p.slug == permissionSlug);
 
-  /// True if the active user has ALL of the given permission slugs.
   bool canAll(List<String> slugs) => slugs.every((slug) => can(slug));
 
-  /// True if the active user has ANY of the given permission slugs.
   bool canAny(List<String> slugs) => slugs.any((slug) => can(slug));
 
-  /// True if user can access the admin dashboard.
-  /// Permission slug 'dashboard.view' is defined in PlatformPermissionSeeder.
   bool get canViewDashboard => can('dashboard.view');
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  // DISPLAY â€” role checks (badge, label, greeting ONLY)
-  //
-  // âš  NEVER use these for show/hide or enable/disable logic.
-  //   Use can() with a permission slug instead.
-  //
-  // Role names below match platform_roles.name from the backend
-  // seeder (super_admin, support_agent, auditor, platform_ops).
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════
+  // APP-TYPE ROUTING — role slug checks
+  // Used ONLY by the router redirect to enforce app boundaries.
+  // Never use these for UI show/hide — always use can() for that.
+  // ══════════════════════════════════════════════════════════
 
-  /// True if the active user has a role with the given name.
-  /// FOR DISPLAY ONLY â€” badge color, role label, greeting text.
+  /// The primary role slug, lowercased. Empty string if no role assigned.
+  String get _primarySlug =>
+      activeSession.user.primaryRole?.slug.toLowerCase() ?? '';
+
+  /// True if this account belongs to an admin-type role.
+  /// Admin roles are allowed in the admin app only.
+  bool get isAdminAppRole =>
+      _primarySlug.contains('admin') ||
+      _primarySlug.contains('super') ||
+      _primarySlug.contains('support') ||
+      _primarySlug.contains('auditor') ||
+      _primarySlug.contains('ops') ||
+      _primarySlug == 'owner' || // ADD
+      _primarySlug == 'branch_manager';
+
+  /// True if this account belongs to an officer-type role.
+  /// Officer roles are allowed in the officer app only.
+  bool get isOfficerAppRole =>
+      _primarySlug.contains('officer') ||
+      _primarySlug == 'junior_officer' || // ADD
+      _primarySlug.contains('field') ||
+      _primarySlug.contains('pharma_rep') ||
+      _primarySlug.contains('sales_rep');
+
+  // ══════════════════════════════════════════════════════════
+  // DISPLAY — role checks (badge, label, greeting ONLY)
+  // ⚠ NEVER use these for show/hide or routing.
+  // ══════════════════════════════════════════════════════════
+
   bool hasRole(String roleName) =>
       activeSession.user.roles.any((r) => r.name == roleName);
 
-  /// True if the active user has ANY of the given role names.
   bool hasAnyRole(List<String> names) => names.any((name) => hasRole(name));
 
-  /// True if user holds the super_admin platform role.
-  /// FOR DISPLAY ONLY â€” e.g. dashboard shows different badge color.
   bool get isSuperAdmin => hasRole('super_admin');
 
-  /// User's display name from active session.
   String get displayName => activeSession.user.displayName;
 
-  /// Primary role name for display (greeting, badge).
   String get primaryRoleName => activeSession.user.primaryRole?.name ?? 'User';
 
-  /// Total permission count â€” useful for debug/profile pages.
   int get permissionCount => activeSession.permissions.length;
 
-  /// All permission slugs as a flat set â€” useful for bulk checks.
   Set<String> get permissionSlugs =>
       activeSession.permissions.map((p) => p.slug).toSet();
 }
-
