@@ -1,7 +1,7 @@
 ﻿// ================================================================
 // lib_all_source.txt
-// Generated : 2026-04-13 08:23:16
-// Files     : 417
+// Generated : 2026-04-13 17:19:13
+// Files     : 419
 // Usage     : Upload to Claude Project documents as reference.
 // ================================================================
 
@@ -111,6 +111,9 @@ import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/account_picker_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/auth/presentation/pages/wrong_app_page.dart';
+import '../../features/auth/presentation/pages/pending_activation_page.dart';
+import '../../core/rbac/rbac_extensions.dart';
 import '../../features/cart/cart_cubit.dart';
 import '../../features/cart/cart_page.dart';
 import '../../features/cart/checkout_page.dart';
@@ -148,7 +151,6 @@ import '../../features/order/presentation/bloc/order_event.dart';
 import '../../features/order/presentation/pages/order_list_page.dart';
 import '../../features/order/presentation/pages/order_detail_page.dart';
 import '../../features/order/presentation/pages/order_form_page.dart';
-
 
 // Payments
 import '../../features/payment/presentation/bloc/payment_bloc.dart';
@@ -197,6 +199,8 @@ class AppRouter {
   static const String login = '/login';
   static const String register = '/register';
   static const String accountPicker = '/account-picker';
+  static const String wrongApp = '/wrong-app';
+  static const String pendingActivation = '/pending-activation';
   static const String home = '/home';
   static const String profile = '/profile';
 
@@ -243,7 +247,6 @@ class AppRouter {
   static const String orderCreate = '/orders/new';
   static const String orderDetail = '/orders/:id';
   static String orderDetailPath(String id) => '/orders/$id';
-  
 
   // Payments
   static const String paymentList = '/payments';
@@ -305,6 +308,14 @@ class AppRouter {
               ),
             );
           },
+        ),
+        GoRoute(
+          path: wrongApp,
+          builder: (_, _) => const WrongAppPage(officerInAdminApp: false),
+        ),
+        GoRoute(
+          path: pendingActivation,
+          builder: (_, _) => const PendingActivationPage(),
         ),
 
         GoRoute(
@@ -706,19 +717,41 @@ class AppRouter {
     );
   }
 
-  static const _authRoutes = {login, register, accountPicker};
-
   static String? _redirect(AuthState authState, String location) {
-    final isAuthRoute = _authRoutes.contains(location);
+    const authRoutes = {login, register, accountPicker, wrongApp};
+    final isAuthRoute = authRoutes.contains(location);
     final isShellRoute = !isAuthRoute && location != splash;
 
+    if (authState is AuthAuthenticated) {
+      final hasNoRole =
+          !authState.isAdminAppRole && !authState.isOfficerAppRole;
+
+      // Only block pure platform admins (owner, super_admin etc)
+      // Branch managers are allowed — they do field work too
+      final isPureAdminInOfficerApp =
+          authState.isAdminAppRole && !authState.isOfficerAppRole;
+
+      if (isShellRoute && hasNoRole && location != pendingActivation) {
+        return pendingActivation;
+      }
+      if (isShellRoute && isPureAdminInOfficerApp) return wrongApp;
+
+      if ((location == pendingActivation || location == wrongApp) &&
+          !hasNoRole &&
+          !isPureAdminInOfficerApp) {
+        return home;
+      }
+
+      if (location == splash) return home;
+      return null;
+    }
+
+    final isAuthRoute2 = {login, register, accountPicker}.contains(location);
     return switch (authState) {
       AuthInitial() => location == splash ? null : splash,
       AuthLoading() => isShellRoute ? splash : null,
-      // FIX: redirect to /products (registered route) after login
-      AuthAuthenticated() => location == splash ? productCatalogList : null,
-      AuthAccountsUpdated() => location == splash ? productCatalogList : null,
-      AuthNeedsAccountPicker() => isAuthRoute ? null : accountPicker,
+      AuthAccountsUpdated() => location == splash ? home : null,
+      AuthNeedsAccountPicker() => isAuthRoute2 ? null : accountPicker,
       AuthUnauthenticated() =>
         isShellRoute || location == splash ? login : null,
       AuthSwitching() => null,
@@ -2724,6 +2757,8 @@ enum OrgRole {
   /// Manages one branch only. Approves plans/reports for branch officers.
   branchAdmin,
 
+  fieldOfficer,
+
   /// Unknown — fallback until /auth/me provides membership data.
   unknown,
 }
@@ -2780,6 +2815,8 @@ class OrgContext {
 
   /// Whether viewing all branches (org admin, no branch filter).
   bool get isViewingAllBranches => isOrgAdmin && !hasBranch;
+
+  bool get isFieldOfficer => _orgRole == OrgRole.fieldOfficer;
 
   String? get actorId => _actorId;
   String? get actorName => _actorName;
@@ -5907,82 +5944,76 @@ class DashboardGuard extends StatelessWidget {
 
 // === FILE: lib/core/rbac/rbac_extensions.dart ===
 // rbac_extensions.dart
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Extension methods on AuthAuthenticated.
-//
-// TWO SEPARATE CONCERNS:
-//
-//   1. GATING (show/hide, enable/disable)
-//      â†’ Use can() / canAny() / canAll() with PERMISSION slugs.
-//      Permission slugs match the backend's PlatformPermissionSeeder.
-//      Convention: 'module.action' (e.g. 'dashboard.view')
-//
-//   2. DISPLAY (badge color, label, greeting)
-//      â†’ Use hasRole() / primaryRoleName with ROLE names.
-//      Role names match the backend's platform_roles.name column.
-//
-// Generator integration:
-//   feature.config.json declares "permission": "actor_types"
-//   Generator wires: auth.can('actor_types.view')
-//   No Dart code changes needed when adding features.
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
 import 'package:jadosoft_officer/features/auth/presentation/bloc/auth_state.dart';
+// Officer app: change import package name to jadosoft_officer
 
 extension RbacExtensions on AuthAuthenticated {
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  // GATING â€” permission checks (primary mechanism)
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════
+  // GATING — permission checks (primary mechanism)
+  // ══════════════════════════════════════════════════════════
 
   /// True if the active user has the given permission slug.
-  bool can(String permissionSlug) => true; // TODO: restore when permissions API ready
+  /// Reads from the permissions list fetched from GET /auth/me at login.
+  bool can(String permissionSlug) =>
+      activeSession.permissions.any((p) => p.slug == permissionSlug);
 
-  /// True if the active user has ALL of the given permission slugs.
   bool canAll(List<String> slugs) => slugs.every((slug) => can(slug));
 
-  /// True if the active user has ANY of the given permission slugs.
   bool canAny(List<String> slugs) => slugs.any((slug) => can(slug));
 
-  /// True if user can access the admin dashboard.
-  /// Permission slug 'dashboard.view' is defined in PlatformPermissionSeeder.
   bool get canViewDashboard => can('dashboard.view');
 
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  // DISPLAY â€” role checks (badge, label, greeting ONLY)
-  //
-  // âš  NEVER use these for show/hide or enable/disable logic.
-  //   Use can() with a permission slug instead.
-  //
-  // Role names below match platform_roles.name from the backend
-  // seeder (super_admin, support_agent, auditor, platform_ops).
-  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══════════════════════════════════════════════════════════
+  // APP-TYPE ROUTING — role slug checks
+  // Used ONLY by the router redirect to enforce app boundaries.
+  // Never use these for UI show/hide — always use can() for that.
+  // ══════════════════════════════════════════════════════════
 
-  /// True if the active user has a role with the given name.
-  /// FOR DISPLAY ONLY â€” badge color, role label, greeting text.
+  /// The primary role slug, lowercased. Empty string if no role assigned.
+  String get _primarySlug =>
+      activeSession.user.primaryRole?.slug.toLowerCase() ?? '';
+
+  /// Allowed in ADMIN app — pure management roles only
+  bool get isAdminAppRole =>
+      _primarySlug == 'owner' ||
+      _primarySlug.contains('super') ||
+      _primarySlug.contains('support') ||
+      _primarySlug.contains('auditor') ||
+      _primarySlug.contains('ops');
+
+  /// Allowed in OFFICER app — anyone who does field work
+  /// Branch managers CAN use officer app — they supervise field officers
+  bool get isOfficerAppRole =>
+      _primarySlug.contains('officer') ||
+      _primarySlug.contains('junior_officer') ||
+      _primarySlug.contains('field') ||
+      _primarySlug.contains(
+        'branch',
+      ) || // branch_manager → allowed in officer app
+      _primarySlug.contains('pharma_rep') ||
+      _primarySlug.contains('sales_rep');
+
+  // ══════════════════════════════════════════════════════════
+  // DISPLAY — role checks (badge, label, greeting ONLY)
+  // ⚠ NEVER use these for show/hide or routing.
+  // ══════════════════════════════════════════════════════════
+
   bool hasRole(String roleName) =>
       activeSession.user.roles.any((r) => r.name == roleName);
 
-  /// True if the active user has ANY of the given role names.
   bool hasAnyRole(List<String> names) => names.any((name) => hasRole(name));
 
-  /// True if user holds the super_admin platform role.
-  /// FOR DISPLAY ONLY â€” e.g. dashboard shows different badge color.
   bool get isSuperAdmin => hasRole('super_admin');
 
-  /// User's display name from active session.
   String get displayName => activeSession.user.displayName;
 
-  /// Primary role name for display (greeting, badge).
   String get primaryRoleName => activeSession.user.primaryRole?.name ?? 'User';
 
-  /// Total permission count â€” useful for debug/profile pages.
   int get permissionCount => activeSession.permissions.length;
 
-  /// All permission slugs as a flat set â€” useful for bulk checks.
   Set<String> get permissionSlugs =>
       activeSession.permissions.map((p) => p.slug).toSet();
 }
-
 
 
 // === FILE: lib/core/storage/secure_storage_service.dart ===
@@ -9465,28 +9496,28 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
 // === FILE: lib/features/auth/data/datasources/auth_remote_datasource.dart ===
 // auth_remote_datasource.dart
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // All calls go through the shared Dio instance.
 //
 // ENDPOINTS:
-//   POST /auth/login    → { user: {...}, token: "..." }
-//   POST /auth/register → { user: {...}, token: "..." }
-//   POST /auth/logout   → 200 { message: "Logged out." }
-//   GET  /auth/me       → { id, username, email, actor_id, status, ... }
+//   POST /auth/login    â†’ { user: {...}, token: "..." }
+//   POST /auth/register â†’ { user: {...}, token: "..." }
+//   POST /auth/logout   â†’ 200 { message: "Logged out." }
+//   GET  /auth/me       â†’ { id, username, email, actor_id, status, ... }
 //
 // REGISTER API CONTRACT (POST /api/v1/auth/register):
-//   username             string  required  3–50 chars, unique
+//   username             string  required  3â€“50 chars, unique
 //   email                string  required  unique
 //   password             string  required  min 8 chars
 //   password_confirmation string required  must match password
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/user_model.dart';
 
-/// Raw data returned from GET /auth/me — contains user, roles,
+/// Raw data returned from GET /auth/me â€” contains user, roles,
 /// and permissions all in one response.
 class AuthMeResponse {
   final UserModel user;
@@ -9521,7 +9552,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio _dio;
   AuthRemoteDataSourceImpl(this._dio);
 
-  // ── POST /auth/login ──────────────────────────────────────
+  // â”€â”€ POST /auth/login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
@@ -9535,7 +9566,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         debugPrint('[AUTH] Login response keys: ${body.keys.toList()}');
         final token = _extractToken(body);
         debugPrint(
-          '[AUTH] Token extracted: ${token != null ? "YES (${token.length} chars)" : "NO — check response shape"}',
+          '[AUTH] Token extracted: ${token != null ? "YES (${token.length} chars)" : "NO â€” check response shape"}',
         );
       }
 
@@ -9545,7 +9576,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // ── POST /auth/register ───────────────────────────────────
+  // â”€â”€ POST /auth/register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Sends exactly what the API requires:
   //   username, email, password, password_confirmation
   @override
@@ -9572,7 +9603,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         debugPrint('[AUTH] Registered as username: $username');
         final token = _extractToken(body);
         debugPrint(
-          '[AUTH] Token extracted: ${token != null ? "YES" : "NO — check response shape"}',
+          '[AUTH] Token extracted: ${token != null ? "YES" : "NO â€” check response shape"}',
         );
       }
 
@@ -9582,7 +9613,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // ── POST /auth/logout ─────────────────────────────────────
+  // â”€â”€ POST /auth/logout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<void> logout() async {
     try {
@@ -9593,7 +9624,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // ── GET /auth/me ──────────────────────────────────────────
+  // â”€â”€ GET /auth/me â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Response shape:
   //   { id, username, email, actor_id, status, last_login_at }
   // OR wrapped:
@@ -9601,33 +9632,34 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<AuthMeResponse> getAuthMe() async {
     try {
-      final response = await _dio.get('/auth/me');
+      final response = await _dio.get(
+        '/auth/me',
+        queryParameters: {'org_id': '01KM3J1485S5T17RXQ6JRWF8JR'},
+      );
       final raw = response.data;
 
       if (raw == null) {
         throw const ServerException('Empty response from /auth/me');
       }
 
-      // Unwrap: may be nested under 'data' or flat
-      final Map<String, dynamic> body;
-      if (raw is Map<String, dynamic>) {
-        body = raw.containsKey('data') && raw['data'] is Map<String, dynamic>
-            ? raw['data'] as Map<String, dynamic>
-            : raw;
-      } else {
-        throw const ServerException(
-          'Unexpected response format from /auth/me',
-        );
+      if (raw is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected response format from /auth/me');
       }
 
-      final user = UserModel.fromJson(body);
+      // NEW: response is { user: {...}, permissions: [...] }
+      // Extract user object and permissions separately
+      final userJson =
+          raw['user'] as Map<String, dynamic>? ??
+          raw; // fallback to flat if no 'user' key
+      final user = UserModel.fromJson(userJson);
 
-      final rawPerms = body['permissions'] as List<dynamic>? ?? [];
+      // Permissions are at TOP LEVEL, not inside user
+      final rawPerms = raw['permissions'] as List<dynamic>? ?? [];
       final permissions = rawPerms
           .map((p) => PermissionModel.fromJson(p as Map<String, dynamic>))
           .toList();
 
-      final rawRoles = body['roles'] as List<dynamic>? ?? [];
+      final rawRoles = userJson['roles'] as List<dynamic>? ?? [];
       final roles = rawRoles
           .map((r) => RoleModel.fromJson(r as Map<String, dynamic>))
           .toList();
@@ -9645,7 +9677,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // ── Token extraction ──────────────────────────────────────
+  // â”€â”€ Token extraction â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   static String? extractToken(Map<String, dynamic> body) => _extractToken(body);
 
   static String? _extractToken(Map<String, dynamic> body) {
@@ -9661,7 +9693,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return null;
   }
 
-  // ── Helpers ───────────────────────────────────────────────
+  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   Map<String, dynamic> _parseBody(Response response) {
     final data = response.data;
@@ -9705,6 +9737,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return ServerException(message, statusCode: statusCode);
   }
 }
+
 
 // === FILE: lib/features/auth/data/models/account_session_model.dart ===
 // account_session_model.dart
@@ -9794,7 +9827,7 @@ class AccountSessionModel extends AccountSession {
 }
 
 // === FILE: lib/features/auth/data/models/user_model.dart ===
-// user_model.dart
+// Officer app user_model.dart
 // ─────────────────────────────────────────────────────────────
 // FIX: RoleModel.id and PermissionModel.id changed from int to
 //      String to match Nexora API ULID format.
@@ -10233,7 +10266,7 @@ class AccountSession {
 
 
 // === FILE: lib/features/auth/domain/entities/user_entity.dart ===
-// user_entity.dart
+//officer app user_entity.dart
 // ─────────────────────────────────────────────────────────────
 // Pure Dart — zero Flutter or Drift imports.
 // Shape mirrors the Laravel API /auth/me response.
@@ -10673,6 +10706,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSessionRefreshRequested>(_onSessionRefreshRequested);
   }
 
+  Future<void> _applyOrgContext(AccountSession session) async {
+    final slug = session.user.primaryRole?.slug.toLowerCase() ?? '';
+
+    final role = slug == 'branch_manager'
+        ? OrgRole.branchAdmin
+        : slug.contains('officer') || slug == 'junior_officer'
+        ? OrgRole.fieldOfficer
+        : OrgRole.orgAdmin; // owner, admin, super → orgAdmin
+
+    await _orgContext.setRootOrg(
+      id: AppConstants.orgId,
+      name: 'Barick Pharmacy',
+      role: role,
+      actorId: session.user.actorId,
+      actorName: session.user.name,
+    );
+  }
+
   List<AccountSession> _ensureActiveIncluded(
     AccountSession active,
     List<AccountSession> accounts,
@@ -10681,16 +10732,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       return accounts;
     }
     return [active, ...accounts];
-  }
-
-  Future<void> _populateOrgContext(AccountSession session) async {
-    await _orgContext.setRootOrg(
-      id: AppConstants.orgId,
-      name: 'Barick Pharmacy',
-      role: OrgRole.unknown,
-      actorId: session.user.actorId,
-      actorName: session.user.name,
-    );
   }
 
   Future<void> _onCheckRequested(
@@ -10720,7 +10761,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         (_) => <AccountSession>[],
         (List<AccountSession> a) => a,
       );
-      await _populateOrgContext(session);
+      await _applyOrgContext(session);
       emit(
         AuthAuthenticated(
           activeSession: session,
@@ -10746,7 +10787,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _populateOrgContext(session);
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -10779,7 +10820,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _populateOrgContext(session);
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -10876,7 +10917,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _populateOrgContext(newSession);
+        await _applyOrgContext(newSession); // was _populateOrgContext
         emit(
           AuthAuthenticated(
             activeSession: newSession,
@@ -10932,7 +10973,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _populateOrgContext(session);
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -10943,6 +10984,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 }
+
 
 // === FILE: lib/features/auth/presentation/bloc/auth_event.dart ===
 // auth_event.dart
@@ -12145,6 +12187,90 @@ class _RegisterLink extends StatelessWidget {
 }
 
 
+// === FILE: lib/features/auth/presentation/pages/pending_activation_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+
+class PendingActivationPage extends StatelessWidget {
+  const PendingActivationPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: scheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Icon(
+                      Icons.hourglass_top_rounded,
+                      size: 40,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'Account Pending Activation',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Your account has been created but has not been '
+                    'assigned a role yet.\n\n'
+                    'Please contact your administrator to activate '
+                    'your account.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Refresh — in case admin just assigned the role
+                  OutlinedButton.icon(
+                    onPressed: () => context
+                        .read<AuthBloc>()
+                        .add(AuthSessionRefreshRequested()),
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Check Again'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: () =>
+                        context.read<AuthBloc>().add(AuthLogoutRequested()),
+                    icon: const Icon(Icons.logout, size: 18),
+                    label: const Text('Sign Out'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.error,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // === FILE: lib/features/auth/presentation/pages/register_page.dart ===
 // register_page.dart
 // ─────────────────────────────────────────────────────────────
@@ -12454,6 +12580,92 @@ class _RegisterPageState extends State<RegisterPage> {
     if (w >= 1024) return 440;
     if (w >= 600) return 480;
     return double.infinity;
+  }
+}
+
+// === FILE: lib/features/auth/presentation/pages/wrong_app_page.dart ===
+// wrong_app_page.dart
+// Shown when a user logs into the wrong app for their role.
+// Admin logging into officer app, or officer logging into admin app.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+
+class WrongAppPage extends StatelessWidget {
+  /// true  → officer/unknown role tried to open the ADMIN app
+  /// false → admin role tried to open the OFFICER app
+  final bool officerInAdminApp;
+
+  const WrongAppPage({super.key, required this.officerInAdminApp});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Icon(
+                      Icons.no_accounts_outlined,
+                      size: 40,
+                      color: scheme.onErrorContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'Access Denied',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    officerInAdminApp
+                        ? 'Your account does not have admin access.\n\n'
+                          'Please use the Officer App to continue.'
+                        : 'Admin accounts cannot log into the Officer App.\n\n'
+                          'Please use the Admin App to continue.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.read<AuthBloc>().add(AuthLogoutRequested()),
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Sign Out'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.error,
+                      foregroundColor: scheme.onError,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -21518,7 +21730,7 @@ class CustomerBloc extends Bloc<CustomerEvent, CustomerState> {
     Emitter<CustomerState> emit,
   ) async {
     emit(CustomerLoading());
-    // Inject the officer's actorId so the API assigns them
+    // actorId is now correctly populated in OrgContext after FILE 3 fix
     final params = event.params.copyWith(assignedOfficerId: orgContext.actorId);
     final result = await createUseCase(params);
     result.fold(
@@ -46183,16 +46395,16 @@ import '../../../../core/error/failures.dart';
 import '../../domain/entities/visit_entity.dart';
 import '../../domain/repositories/visit_repository.dart';
 import '../datasources/visit_remote_datasource.dart';
-import '../models/visit_model.dart';
 
 class VisitRepositoryImpl implements VisitRepository {
   final VisitRemoteDataSource _remote;
   VisitRepositoryImpl({required VisitRemoteDataSource remoteDataSource})
-      : _remote = remoteDataSource;
+    : _remote = remoteDataSource;
 
   @override
-  Future<Either<Failure, List<VisitEntity>>> getAll(
-      {String? officerActorId}) async {
+  Future<Either<Failure, List<VisitEntity>>> getAll({
+    String? officerActorId,
+  }) async {
     try {
       final result = await _remote.getAll(officerActorId: officerActorId);
       return Right(result);
@@ -46219,8 +46431,20 @@ class VisitRepositoryImpl implements VisitRepository {
   @override
   Future<Either<Failure, VisitEntity>> checkIn(VisitEntity entity) async {
     try {
-      final model = entity as VisitModel;
-      return Right(await _remote.checkIn(model.toCheckInJson()));
+      final body = <String, dynamic>{
+        'customer_id': entity.customerId,
+        if (entity.visitType.isNotEmpty) 'visit_type': entity.visitType,
+        if (entity.checkInLatitude != null) 'latitude': entity.checkInLatitude,
+        if (entity.checkInLongitude != null)
+          'longitude': entity.checkInLongitude,
+        if (entity.checkInGpsAccuracyMeters != null)
+          'gps_accuracy': entity.checkInGpsAccuracyMeters,
+        if (entity.objective != null && entity.objective!.isNotEmpty)
+          'objective': entity.objective,
+        if (entity.weeklyPlanItemId != null)
+          'weekly_plan_item_id': entity.weeklyPlanItemId,
+      };
+      return Right(await _remote.checkIn(body));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
@@ -46230,10 +46454,46 @@ class VisitRepositoryImpl implements VisitRepository {
 
   @override
   Future<Either<Failure, VisitEntity>> checkOut(
-      String id, VisitEntity entity) async {
+    String id,
+    VisitEntity entity,
+  ) async {
     try {
-      final model = entity as VisitModel;
-      return Right(await _remote.checkOut(id, model.toCheckOutJson()));
+      final body = <String, dynamic>{
+        if (entity.checkOutLatitude != null)
+          'latitude': entity.checkOutLatitude,
+        if (entity.checkOutLongitude != null)
+          'longitude': entity.checkOutLongitude,
+        if (entity.discussionSummary != null &&
+            entity.discussionSummary!.isNotEmpty)
+          'discussion_summary': entity.discussionSummary,
+        if (entity.outcome != null && entity.outcome!.isNotEmpty)
+          'outcome': entity.outcome,
+        if (entity.outcomeStatus != null)
+          'outcome_status': entity.outcomeStatus,
+        if (entity.followUpNotes != null && entity.followUpNotes!.isNotEmpty)
+          'follow_up_notes': entity.followUpNotes,
+        if (entity.followUpDate != null)
+          'follow_up_date':
+              '${entity.followUpDate!.year}-'
+              '${entity.followUpDate!.month.toString().padLeft(2, '0')}-'
+              '${entity.followUpDate!.day.toString().padLeft(2, '0')}',
+        if (entity.notes != null && entity.notes!.isNotEmpty)
+          'notes': entity.notes,
+        if (entity.products.isNotEmpty)
+          'products': entity.products
+              .map(
+                (p) => {
+                  'product_id': p.productId,
+                  'product_name': p.productName,
+                  'action': p.action,
+                  if (p.samplesGiven != null) 'samples_given': p.samplesGiven,
+                  if (p.customerFeedback != null)
+                    'customer_feedback': p.customerFeedback,
+                },
+              )
+              .toList(),
+      };
+      return Right(await _remote.checkOut(id, body));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
@@ -46265,6 +46525,7 @@ class VisitRepositoryImpl implements VisitRepository {
     }
   }
 }
+
 
 // === FILE: lib/features/visit/domain/entities/visit_entity.dart ===
 // === FILE: lib/features/visit/domain/entities/visit_entity.dart ===

@@ -217,11 +217,11 @@ class AppRouter {
         ),
         GoRoute(
           path: wrongApp,
-          builder: (_, __) => const WrongAppPage(officerInAdminApp: false),
+          builder: (_, _) => const WrongAppPage(officerInAdminApp: false),
         ),
         GoRoute(
           path: pendingActivation,
-          builder: (_, __) => const PendingActivationPage(),
+          builder: (_, _) => const PendingActivationPage(),
         ),
 
         GoRoute(
@@ -631,17 +631,20 @@ class AppRouter {
     if (authState is AuthAuthenticated) {
       final hasNoRole =
           !authState.isAdminAppRole && !authState.isOfficerAppRole;
-      final isAdminInOfficerApp =
+
+      // Only block pure platform admins (owner, super_admin etc)
+      // Branch managers are allowed — they do field work too
+      final isPureAdminInOfficerApp =
           authState.isAdminAppRole && !authState.isOfficerAppRole;
 
       if (isShellRoute && hasNoRole && location != pendingActivation) {
         return pendingActivation;
       }
-      if (isShellRoute && isAdminInOfficerApp) return wrongApp;
+      if (isShellRoute && isPureAdminInOfficerApp) return wrongApp;
 
       if ((location == pendingActivation || location == wrongApp) &&
           !hasNoRole &&
-          !isAdminInOfficerApp) {
+          !isPureAdminInOfficerApp) {
         return home;
       }
 

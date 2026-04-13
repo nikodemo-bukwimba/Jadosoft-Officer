@@ -28,23 +28,23 @@ extension RbacExtensions on AuthAuthenticated {
   String get _primarySlug =>
       activeSession.user.primaryRole?.slug.toLowerCase() ?? '';
 
-  /// True if this account belongs to an admin-type role.
-  /// Admin roles are allowed in the admin app only.
+  /// Allowed in ADMIN app — pure management roles only
   bool get isAdminAppRole =>
-      _primarySlug.contains('admin') ||
+      _primarySlug == 'owner' ||
       _primarySlug.contains('super') ||
       _primarySlug.contains('support') ||
       _primarySlug.contains('auditor') ||
-      _primarySlug.contains('ops') ||
-      _primarySlug == 'owner' || // ADD
-      _primarySlug == 'branch_manager';
+      _primarySlug.contains('ops');
 
-  /// True if this account belongs to an officer-type role.
-  /// Officer roles are allowed in the officer app only.
+  /// Allowed in OFFICER app — anyone who does field work
+  /// Branch managers CAN use officer app — they supervise field officers
   bool get isOfficerAppRole =>
       _primarySlug.contains('officer') ||
-      _primarySlug == 'junior_officer' || // ADD
+      _primarySlug.contains('junior_officer') ||
       _primarySlug.contains('field') ||
+      _primarySlug.contains(
+        'branch',
+      ) || // branch_manager → allowed in officer app
       _primarySlug.contains('pharma_rep') ||
       _primarySlug.contains('sales_rep');
 
