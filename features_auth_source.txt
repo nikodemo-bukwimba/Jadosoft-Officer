@@ -1,8 +1,9 @@
 ﻿// ================================================================
 // features_auth_source.txt
-// Generated : 2026-04-10 16:26:19
-// Files     : 22
-// Usage     : Upload to Claude Project documents as reference.
+// Project Type : Flutter/Dart
+// Generated    : 2026-04-15 11:14:05
+// Files        : 24
+// Usage        : Upload to Claude Project documents as reference.
 // ================================================================
 
 // === FILE: lib/features/auth/data/datasources/auth_local_datasource.dart ===
@@ -159,28 +160,28 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
 // === FILE: lib/features/auth/data/datasources/auth_remote_datasource.dart ===
 // auth_remote_datasource.dart
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // All calls go through the shared Dio instance.
 //
 // ENDPOINTS:
-//   POST /auth/login    → { user: {...}, token: "..." }
-//   POST /auth/register → { user: {...}, token: "..." }
-//   POST /auth/logout   → 200 { message: "Logged out." }
-//   GET  /auth/me       → { id, username, email, actor_id, status, ... }
+//   POST /auth/login    â†’ { user: {...}, token: "..." }
+//   POST /auth/register â†’ { user: {...}, token: "..." }
+//   POST /auth/logout   â†’ 200 { message: "Logged out." }
+//   GET  /auth/me       â†’ { id, username, email, actor_id, status, ... }
 //
 // REGISTER API CONTRACT (POST /api/v1/auth/register):
-//   username             string  required  3–50 chars, unique
+//   username             string  required  3â€“50 chars, unique
 //   email                string  required  unique
 //   password             string  required  min 8 chars
 //   password_confirmation string required  must match password
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/user_model.dart';
 
-/// Raw data returned from GET /auth/me — contains user, roles,
+/// Raw data returned from GET /auth/me â€” contains user, roles,
 /// and permissions all in one response.
 class AuthMeResponse {
   final UserModel user;
@@ -215,7 +216,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio _dio;
   AuthRemoteDataSourceImpl(this._dio);
 
-  // ── POST /auth/login ──────────────────────────────────────
+  // â”€â”€ POST /auth/login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
@@ -229,7 +230,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         debugPrint('[AUTH] Login response keys: ${body.keys.toList()}');
         final token = _extractToken(body);
         debugPrint(
-          '[AUTH] Token extracted: ${token != null ? "YES (${token.length} chars)" : "NO — check response shape"}',
+          '[AUTH] Token extracted: ${token != null ? "YES (${token.length} chars)" : "NO â€” check response shape"}',
         );
       }
 
@@ -239,7 +240,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // ── POST /auth/register ───────────────────────────────────
+  // â”€â”€ POST /auth/register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Sends exactly what the API requires:
   //   username, email, password, password_confirmation
   @override
@@ -266,7 +267,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         debugPrint('[AUTH] Registered as username: $username');
         final token = _extractToken(body);
         debugPrint(
-          '[AUTH] Token extracted: ${token != null ? "YES" : "NO — check response shape"}',
+          '[AUTH] Token extracted: ${token != null ? "YES" : "NO â€” check response shape"}',
         );
       }
 
@@ -276,7 +277,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // ── POST /auth/logout ─────────────────────────────────────
+  // â”€â”€ POST /auth/logout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Future<void> logout() async {
     try {
@@ -287,7 +288,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // ── GET /auth/me ──────────────────────────────────────────
+  // â”€â”€ GET /auth/me â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Response shape:
   //   { id, username, email, actor_id, status, last_login_at }
   // OR wrapped:
@@ -295,33 +296,26 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<AuthMeResponse> getAuthMe() async {
     try {
-      final response = await _dio.get('/auth/me');
+      final response = await _dio.get('/auth/me'); // ← remove queryParameters
       final raw = response.data;
 
       if (raw == null) {
         throw const ServerException('Empty response from /auth/me');
       }
 
-      // Unwrap: may be nested under 'data' or flat
-      final Map<String, dynamic> body;
-      if (raw is Map<String, dynamic>) {
-        body = raw.containsKey('data') && raw['data'] is Map<String, dynamic>
-            ? raw['data'] as Map<String, dynamic>
-            : raw;
-      } else {
-        throw const ServerException(
-          'Unexpected response format from /auth/me',
-        );
+      if (raw is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected response format from /auth/me');
       }
 
-      final user = UserModel.fromJson(body);
+      final userJson = raw['user'] as Map<String, dynamic>? ?? raw;
+      final user = UserModel.fromJson(userJson);
 
-      final rawPerms = body['permissions'] as List<dynamic>? ?? [];
+      final rawPerms = raw['permissions'] as List<dynamic>? ?? [];
       final permissions = rawPerms
           .map((p) => PermissionModel.fromJson(p as Map<String, dynamic>))
           .toList();
 
-      final rawRoles = body['roles'] as List<dynamic>? ?? [];
+      final rawRoles = userJson['roles'] as List<dynamic>? ?? [];
       final roles = rawRoles
           .map((r) => RoleModel.fromJson(r as Map<String, dynamic>))
           .toList();
@@ -339,7 +333,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // ── Token extraction ──────────────────────────────────────
+  // â”€â”€ Token extraction â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   static String? extractToken(Map<String, dynamic> body) => _extractToken(body);
 
   static String? _extractToken(Map<String, dynamic> body) {
@@ -355,7 +349,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return null;
   }
 
-  // ── Helpers ───────────────────────────────────────────────
+  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   Map<String, dynamic> _parseBody(Response response) {
     final data = response.data;
@@ -399,6 +393,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return ServerException(message, statusCode: statusCode);
   }
 }
+
 
 // === FILE: lib/features/auth/data/models/account_session_model.dart ===
 // account_session_model.dart
@@ -488,7 +483,7 @@ class AccountSessionModel extends AccountSession {
 }
 
 // === FILE: lib/features/auth/data/models/user_model.dart ===
-// user_model.dart
+// Officer app user_model.dart
 // ─────────────────────────────────────────────────────────────
 // FIX: RoleModel.id and PermissionModel.id changed from int to
 //      String to match Nexora API ULID format.
@@ -927,7 +922,7 @@ class AccountSession {
 
 
 // === FILE: lib/features/auth/domain/entities/user_entity.dart ===
-// user_entity.dart
+//officer app user_entity.dart
 // ─────────────────────────────────────────────────────────────
 // Pure Dart — zero Flutter or Drift imports.
 // Shape mirrors the Laravel API /auth/me response.
@@ -1367,6 +1362,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSessionRefreshRequested>(_onSessionRefreshRequested);
   }
 
+  Future<void> _applyOrgContext(AccountSession session) async {
+    final slug = session.user.primaryRole?.slug.toLowerCase() ?? '';
+
+    final role = slug == 'branch_manager'
+        ? OrgRole.branchAdmin
+        : slug.contains('officer') || slug == 'junior_officer'
+        ? OrgRole.fieldOfficer
+        : OrgRole.orgAdmin; // owner, admin, super → orgAdmin
+
+    await _orgContext.setRootOrg(
+      id: AppConstants.orgId,
+      name: 'Barick Pharmacy',
+      role: role,
+      actorId: session.user.actorId,
+      actorName: session.user.name,
+    );
+  }
+
   List<AccountSession> _ensureActiveIncluded(
     AccountSession active,
     List<AccountSession> accounts,
@@ -1375,16 +1388,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       return accounts;
     }
     return [active, ...accounts];
-  }
-
-  Future<void> _populateOrgContext(AccountSession session) async {
-    await _orgContext.setRootOrg(
-      id: AppConstants.orgId,
-      name: 'Barick Pharmacy',
-      role: OrgRole.unknown,
-      actorId: session.user.actorId,
-      actorName: session.user.name,
-    );
   }
 
   Future<void> _onCheckRequested(
@@ -1414,7 +1417,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         (_) => <AccountSession>[],
         (List<AccountSession> a) => a,
       );
-      await _populateOrgContext(session);
+      await _applyOrgContext(session);
       emit(
         AuthAuthenticated(
           activeSession: session,
@@ -1440,7 +1443,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _populateOrgContext(session);
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -1473,7 +1476,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _populateOrgContext(session);
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -1570,7 +1573,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _populateOrgContext(newSession);
+        await _applyOrgContext(newSession); // was _populateOrgContext
         emit(
           AuthAuthenticated(
             activeSession: newSession,
@@ -1626,7 +1629,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _populateOrgContext(session);
+        await _applyOrgContext(session);
         emit(
           AuthAuthenticated(
             activeSession: session,
@@ -1637,6 +1640,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 }
+
 
 // === FILE: lib/features/auth/presentation/bloc/auth_event.dart ===
 // auth_event.dart
@@ -2839,6 +2843,90 @@ class _RegisterLink extends StatelessWidget {
 }
 
 
+// === FILE: lib/features/auth/presentation/pages/pending_activation_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+
+class PendingActivationPage extends StatelessWidget {
+  const PendingActivationPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: scheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Icon(
+                      Icons.hourglass_top_rounded,
+                      size: 40,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'Account Pending Activation',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Your account has been created but has not been '
+                    'assigned a role yet.\n\n'
+                    'Please contact your administrator to activate '
+                    'your account.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Refresh — in case admin just assigned the role
+                  OutlinedButton.icon(
+                    onPressed: () => context
+                        .read<AuthBloc>()
+                        .add(AuthSessionRefreshRequested()),
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Check Again'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: () =>
+                        context.read<AuthBloc>().add(AuthLogoutRequested()),
+                    icon: const Icon(Icons.logout, size: 18),
+                    label: const Text('Sign Out'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.error,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // === FILE: lib/features/auth/presentation/pages/register_page.dart ===
 // register_page.dart
 // ─────────────────────────────────────────────────────────────
@@ -3148,6 +3236,92 @@ class _RegisterPageState extends State<RegisterPage> {
     if (w >= 1024) return 440;
     if (w >= 600) return 480;
     return double.infinity;
+  }
+}
+
+// === FILE: lib/features/auth/presentation/pages/wrong_app_page.dart ===
+// wrong_app_page.dart
+// Shown when a user logs into the wrong app for their role.
+// Admin logging into officer app, or officer logging into admin app.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+
+class WrongAppPage extends StatelessWidget {
+  /// true  → officer/unknown role tried to open the ADMIN app
+  /// false → admin role tried to open the OFFICER app
+  final bool officerInAdminApp;
+
+  const WrongAppPage({super.key, required this.officerInAdminApp});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Icon(
+                      Icons.no_accounts_outlined,
+                      size: 40,
+                      color: scheme.onErrorContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'Access Denied',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    officerInAdminApp
+                        ? 'Your account does not have admin access.\n\n'
+                          'Please use the Officer App to continue.'
+                        : 'Admin accounts cannot log into the Officer App.\n\n'
+                          'Please use the Admin App to continue.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.read<AuthBloc>().add(AuthLogoutRequested()),
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Sign Out'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.error,
+                      foregroundColor: scheme.onError,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

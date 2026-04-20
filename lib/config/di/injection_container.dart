@@ -86,6 +86,11 @@ import 'package:jadosoft_officer/features/order/presentation/bloc/order_bloc.dar
 import 'package:jadosoft_officer/features/order/domain/usecases/update_order_usecase.dart';
 import 'package:jadosoft_officer/features/order/domain/usecases/delete_order_usecase.dart';
 import 'package:jadosoft_officer/features/order/domain/usecases/mark_order_paid_usecase.dart';
+import '../../features/order/data/repositories/order_repository_impl.dart';
+import '../../features/order/domain/repositories/order_repository.dart';
+import '../../features/order/domain/usecases/get_all_order_usecase.dart';
+import '../../features/order/domain/usecases/get_order_usecase.dart';
+import '../../features/order/domain/services/order_domain_service.dart';
 
 // Payments (L1)
 import 'package:jadosoft_officer/features/payment/data/datasources/payment_remote_datasource.dart';
@@ -334,6 +339,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<ConversationRemoteDataSource>(
     () => ConversationMockDataSource(),
   );
+  // sl.registerLazySingleton<ConversationRemoteDataSource>(
+  //   () => ConversationRemoteDataSourceImpl(),
+  // );
   sl.registerLazySingleton<ConversationRepository>(
     () => ConversationRepositoryImpl(remoteDataSource: sl()),
   );
@@ -352,16 +360,24 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 10. Orders (L3) ────────────────────────────────────────
+// ── 10. Orders (L3) ────────────────────────────────────────
   sl.registerLazySingleton<OrderRemoteDataSource>(
     () => OrderRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
+  sl.registerLazySingleton<OrderRepository>(
+    () => OrderRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton(() => GetAllOrderUseCase(sl())); // positional
+  sl.registerLazySingleton(() => GetOrderUseCase(sl())); // positional
   sl.registerLazySingleton(
     () => CreateOrderUseCase(repository: sl()),
   );
   sl.registerLazySingleton(() => UpdateOrderUseCase(sl()));
   sl.registerLazySingleton(() => DeleteOrderUseCase(sl()));
   sl.registerLazySingleton(() => MarkOrderPaidUseCase(sl()));
+  sl.registerLazySingleton(
+    () => OrderDomainService(repository: sl()),
+  );
   sl.registerFactory<OrderBloc>(
     () => OrderBloc(
       getAllUseCase: sl(),
@@ -490,7 +506,6 @@ Future<void> initDependencies() async {
       checkInUseCase: sl(),
       checkOutUseCase: sl(),
       uploadAttachmentUseCase: sl(),
-      dataSource: sl<VisitRemoteDataSource>(),
     ),
   );
 

@@ -40,7 +40,6 @@ class _HomeContent extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-
                 _FeatureSection(
                   title: 'Shop',
                   subtitle: 'Browse products and active promotions',
@@ -60,9 +59,7 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 28),
-
                 _FeatureSection(
                   title: 'Field Work',
                   subtitle: 'Visits, weekly plans and daily reports',
@@ -88,9 +85,7 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 28),
-
                 _FeatureSection(
                   title: 'My Customers',
                   subtitle: 'Register and manage customers',
@@ -104,9 +99,27 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 28),
-
+                _FeatureSection(
+                  title: 'Orders',
+                  subtitle: 'Place and manage customer orders',
+                  accentColor: const Color(0xFF5C6BC0),
+                  items: [
+                    _FeatureItem(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'All Orders',
+                      path: AppRouter.orderList,
+                      accent: const Color(0xFF5C6BC0),
+                    ),
+                    _FeatureItem(
+                      icon: Icons.add_shopping_cart_outlined,
+                      label: 'New Order',
+                      path: AppRouter.orderCreate,
+                      accent: const Color(0xFF3949AB),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
                 _FeatureSection(
                   title: 'Communication',
                   subtitle: 'Messages and notifications',
@@ -126,9 +139,7 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 28),
-
                 _FeatureSection(
                   title: 'My Account',
                   subtitle: 'Dashboard and profile',
@@ -148,7 +159,6 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
               ]),
             ),
           ),
@@ -230,8 +240,8 @@ class _GreetingHeader extends StatelessWidget {
                 if (user.primaryRole != null) ...[
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                       color: scheme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
@@ -322,7 +332,11 @@ class _FeatureSection extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final crossAxisCount = width < 400 ? 2 : width < 700 ? 3 : 4;
+            final crossAxisCount = width < 400
+                ? 2
+                : width < 700
+                    ? 3
+                    : 4;
             final childAspectRatio = width < 400 ? 1.15 : 1.2;
             return GridView.count(
               crossAxisCount: crossAxisCount,

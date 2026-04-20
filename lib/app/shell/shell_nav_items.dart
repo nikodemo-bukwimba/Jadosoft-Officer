@@ -39,7 +39,15 @@ abstract class ShellNavItems {
         path: AppRouter.customerList,
       ),
 
-      // 4 — Messages
+      // 4 — Orders  ← ADD THIS
+      NavItem(
+        id: 'orders',
+        label: 'Orders',
+        icon: Icons.receipt_long_outlined,
+        path: AppRouter.orderList,
+      ),
+
+      // 5 — Messages
       NavItem(
         id: 'conversations',
         label: 'Messages',
@@ -47,20 +55,12 @@ abstract class ShellNavItems {
         path: AppRouter.conversationList,
       ),
 
-      // 5 — Notifications
+      // 6 — Notifications
       NavItem(
         id: 'notifications',
         label: 'Alerts',
         icon: Icons.notifications_outlined,
         path: AppRouter.notificationInboxList,
-      ),
-
-      // 6 — Dashboard
-      NavItem(
-        id: 'dashboard',
-        label: 'Dashboard',
-        icon: Icons.dashboard_outlined,
-        path: AppRouter.officerDashboard,
       ),
 
       // 7 — Profile
@@ -71,7 +71,7 @@ abstract class ShellNavItems {
         path: AppRouter.profile,
       ),
 
-      // 8 — More (visits, weekly plans, daily reports — pages not yet generated)
+      // 8 — More
       NavItem(
         id: 'home',
         label: 'More',

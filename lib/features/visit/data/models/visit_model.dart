@@ -3,6 +3,22 @@
 
 import '../../domain/entities/visit_entity.dart';
 
+double? _parseDouble(dynamic v) {
+  if (v == null) return null;
+  if (v is double) return v;
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v);
+  return null;
+}
+
+int? _parseInt(dynamic v) {
+  if (v == null) return null;
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  if (v is String) return int.tryParse(v);
+  return null;
+}
+
 class VisitProductModel extends VisitProduct {
   const VisitProductModel({
     required super.id,
@@ -19,7 +35,7 @@ class VisitProductModel extends VisitProduct {
         productId: j['product_id']?.toString() ?? '',
         productName: j['product_name'] as String? ?? '',
         action: j['action'] as String? ?? 'promoted',
-        samplesGiven: j['samples_given'] as int?,
+        samplesGiven: _parseInt(j['samples_given']), // ← fixed
         customerFeedback: j['customer_feedback'] as String?,
       );
 }
@@ -47,10 +63,10 @@ class VisitAttachmentModel extends VisitAttachment {
         fileName: j['file_name'] as String? ?? '',
         fileUrl: j['file_url'] as String? ?? '',
         mimeType: j['mime_type'] as String?,
-        fileSizeBytes: j['file_size_bytes'] as int?,
+        fileSizeBytes: _parseInt(j['file_size_bytes']), // ← fixed
         caption: j['caption'] as String?,
-        latitude: (j['latitude'] as num?)?.toDouble(),
-        longitude: (j['longitude'] as num?)?.toDouble(),
+        latitude: _parseDouble(j['latitude']), // ← fixed
+        longitude: _parseDouble(j['longitude']), // ← fixed
         createdAt: j['created_at'] != null
             ? DateTime.parse(j['created_at'].toString())
             : DateTime.now(),
@@ -84,26 +100,26 @@ class VisitModel extends VisitEntity {
     super.attachments,
     super.customerName,
     super.officerName,
+    super.adminNotes,
+    super.flagReason,
+    super.adminStatus,
     super.weeklyPlanItemId,
     required super.createdAt,
   });
 
   factory VisitModel.fromJson(Map<String, dynamic> j) {
-    // Products from check-out
     final rawProducts = j['products'] as List? ?? [];
     final products = rawProducts
         .whereType<Map<String, dynamic>>()
         .map((p) => VisitProductModel.fromJson(p))
         .toList();
 
-    // Attachments
     final rawAttachments = j['attachments'] as List? ?? [];
     final attachments = rawAttachments
         .whereType<Map<String, dynamic>>()
         .map((a) => VisitAttachmentModel.fromJson(a))
         .toList();
 
-    // Customer name from nested object
     final customer = j['customer'] as Map<String, dynamic>?;
     final customerName = customer?['name'] as String?;
 
@@ -115,16 +131,19 @@ class VisitModel extends VisitEntity {
       checkInAt: j['check_in_at'] != null
           ? DateTime.parse(j['check_in_at'].toString())
           : DateTime.now(),
-      checkInLatitude: (j['check_in_latitude'] as num?)?.toDouble(),
-      checkInLongitude: (j['check_in_longitude'] as num?)?.toDouble(),
-      checkInGpsAccuracyMeters: j['check_in_gps_accuracy_meters'] as int?,
+      checkInLatitude: _parseDouble(j['check_in_latitude']), // ← fixed
+      checkInLongitude: _parseDouble(j['check_in_longitude']), // ← fixed
+      checkInGpsAccuracyMeters:
+          _parseInt(j['check_in_gps_accuracy_meters']), // ← fixed
       checkOutAt: j['check_out_at'] != null
           ? DateTime.parse(j['check_out_at'].toString())
           : null,
-      checkOutLatitude: (j['check_out_latitude'] as num?)?.toDouble(),
-      checkOutLongitude: (j['check_out_longitude'] as num?)?.toDouble(),
-      durationMinutes: j['duration_minutes'] as int?,
-      status: j['status'] as String? ?? 'in_progress',
+      checkOutLatitude: _parseDouble(j['check_out_latitude']), // ← fixed
+      checkOutLongitude: _parseDouble(j['check_out_longitude']), // ← fixed
+      durationMinutes: _parseInt(j['duration_minutes']), // ← fixed
+      status: j['admin_status'] as String? ??
+          j['status'] as String? ??
+          'in_progress',
       visitType: j['visit_type'] as String? ?? 'routine',
       objective: j['objective'] as String?,
       discussionSummary: j['discussion_summary'] as String?,
@@ -143,7 +162,29 @@ class VisitModel extends VisitEntity {
       createdAt: j['created_at'] != null
           ? DateTime.parse(j['created_at'].toString())
           : DateTime.now(),
+      // In fromJson, add:
+      adminStatus: j['admin_status'] as String?,
+      adminNotes: j['admin_notes'] as String?,
+      flagReason: j['flag_reason'] as String?,
     );
+  }
+
+  /// Safely parse any numeric-like value to double.
+  static double? _parseDouble(dynamic v) {
+    if (v == null) return null;
+    if (v is double) return v;
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v);
+    return null;
+  }
+
+  /// Safely parse any numeric-like value to int.
+  static int? _parseInt(dynamic v) {
+    if (v == null) return null;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v);
+    return null;
   }
 
   Map<String, dynamic> toCheckInJson() => {
@@ -154,8 +195,7 @@ class VisitModel extends VisitEntity {
         if (checkInGpsAccuracyMeters != null)
           'gps_accuracy': checkInGpsAccuracyMeters,
         if (objective != null && objective!.isNotEmpty) 'objective': objective,
-        if (weeklyPlanItemId != null)
-          'weekly_plan_item_id': weeklyPlanItemId,
+        if (weeklyPlanItemId != null) 'weekly_plan_item_id': weeklyPlanItemId,
       };
 
   Map<String, dynamic> toCheckOutJson() => {

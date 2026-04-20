@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:location/location.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../bloc/customer_bloc.dart';
 import '../bloc/customer_event.dart';
@@ -125,27 +125,30 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
 
   Future<void> _captureGps() async {
     if (!mounted) return;
+
     setState(() => _gpsLoading = true);
+
     try {
-      final loc = Location();
-      bool serviceEnabled = await loc.serviceEnabled();
+      // 1. Check if location services are enabled
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        serviceEnabled = await loc.requestService();
-        if (!serviceEnabled) {
-          if (mounted) {
-            setState(() => _gpsLoading = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('GPS service is disabled')),
-            );
-          }
-          return;
+        if (mounted) {
+          setState(() => _gpsLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('GPS service is disabled')),
+          );
         }
+        return;
       }
-      PermissionStatus permission = await loc.hasPermission();
-      if (permission == PermissionStatus.denied) {
-        permission = await loc.requestPermission();
+
+      // 2. Check permission
+      LocationPermission permission = await Geolocator.checkPermission();
+
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
       }
-      if (permission == PermissionStatus.deniedForever) {
+
+      if (permission == LocationPermission.deniedForever) {
         if (mounted) {
           setState(() => _gpsLoading = false);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -158,24 +161,31 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
         }
         return;
       }
-      if (permission != PermissionStatus.granted) {
+
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
         if (mounted) setState(() => _gpsLoading = false);
         return;
       }
-      final data = await loc.getLocation();
+
+      // 3. Get position
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
       if (mounted) {
         setState(() {
-          _gpsLatCtl.text = data.latitude?.toStringAsFixed(6) ?? '';
-          _gpsLngCtl.text = data.longitude?.toStringAsFixed(6) ?? '';
+          _gpsLatCtl.text = position.latitude.toStringAsFixed(6);
+          _gpsLngCtl.text = position.longitude.toStringAsFixed(6);
           _gpsLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() => _gpsLoading = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('GPS error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('GPS error: $e')),
+        );
       }
     }
   }
@@ -225,9 +235,8 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
             key: _formKey,
             child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: isWide
-                    ? MediaQuery.of(context).size.width * 0.1
-                    : 16,
+                horizontal:
+                    isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
                 vertical: 16,
               ),
               child: ConstrainedBox(
@@ -447,7 +456,9 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                       children: [
                         Text(
                           'GPS Coordinates',
-                          style: Theme.of(context).textTheme.bodySmall
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
                               ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                         const Spacer(),
@@ -581,12 +592,12 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
   }
 
   Widget _sectionLabel(BuildContext context, String text) => Text(
-    text,
-    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-      color: Theme.of(context).colorScheme.primary,
-      fontWeight: FontWeight.w700,
-    ),
-  );
+        text,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+      );
 
   Widget _field(
     TextEditingController ctl,
@@ -595,49 +606,51 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     bool required = false,
     TextInputType? keyboard,
     int maxLines = 1,
-  }) => TextFormField(
-    controller: ctl,
-    decoration: InputDecoration(
-      labelText: label,
-      border: const OutlineInputBorder(),
-      prefixIcon: Icon(icon),
-    ),
-    keyboardType: keyboard,
-    maxLines: maxLines,
-    textCapitalization: keyboard == null
-        ? TextCapitalization.words
-        : TextCapitalization.none,
-    validator: required
-        ? (v) {
-            if (v == null || v.trim().isEmpty) return '$label is required';
-            return null;
-          }
-        : null,
-  );
+  }) =>
+      TextFormField(
+        controller: ctl,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          prefixIcon: Icon(icon),
+        ),
+        keyboardType: keyboard,
+        maxLines: maxLines,
+        textCapitalization: keyboard == null
+            ? TextCapitalization.words
+            : TextCapitalization.none,
+        validator: required
+            ? (v) {
+                if (v == null || v.trim().isEmpty) return '$label is required';
+                return null;
+              }
+            : null,
+      );
 
   Widget _dropdown(
     String label,
     List<String> items,
     String? value,
     ValueChanged<String?> onChanged,
-  ) => DropdownButtonFormField<String>(
-    value: value,
-    isExpanded: true,
-    decoration: InputDecoration(
-      labelText: label,
-      border: const OutlineInputBorder(),
-      prefixIcon: const Icon(Icons.arrow_drop_down),
-    ),
-    items: items
-        .map(
-          (e) => DropdownMenuItem(
-            value: e,
-            child: Text(e[0].toUpperCase() + e.substring(1)),
-          ),
-        )
-        .toList(),
-    onChanged: onChanged,
-  );
+  ) =>
+      DropdownButtonFormField<String>(
+        value: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          prefixIcon: const Icon(Icons.arrow_drop_down),
+        ),
+        items: items
+            .map(
+              (e) => DropdownMenuItem(
+                value: e,
+                child: Text(e[0].toUpperCase() + e.substring(1)),
+              ),
+            )
+            .toList(),
+        onChanged: onChanged,
+      );
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
@@ -648,48 +661,48 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       final s = context.read<CustomerBloc>().state;
       if (s is CustomerDetailLoaded) {
         context.read<CustomerBloc>().add(
-          CustomerUpdateRequested(
-            s.item.copyWith(
-              name: _nameCtl.text.trim(),
-              phone: _phoneCtl.text.trim(),
-              email: _emailCtl.text.trim(),
-              whatsappNumber: _whatsappCtl.text.trim(),
-              address: _addressCtl.text.trim(),
-              city: _cityCtl.text.trim(),
-              county: _countyCtl.text.trim(),
-              latitude: lat,
-              longitude: lng,
-              notes: _notesCtl.text.trim(),
-              category: _category,
-              tier: _tier,
-              // assignedOfficerId intentionally not changed by officer
-            ),
-          ),
-        );
+              CustomerUpdateRequested(
+                s.item.copyWith(
+                  name: _nameCtl.text.trim(),
+                  phone: _phoneCtl.text.trim(),
+                  email: _emailCtl.text.trim(),
+                  whatsappNumber: _whatsappCtl.text.trim(),
+                  address: _addressCtl.text.trim(),
+                  city: _cityCtl.text.trim(),
+                  county: _countyCtl.text.trim(),
+                  latitude: lat,
+                  longitude: lng,
+                  notes: _notesCtl.text.trim(),
+                  category: _category,
+                  tier: _tier,
+                  // assignedOfficerId intentionally not changed by officer
+                ),
+              ),
+            );
       }
     } else {
       context.read<CustomerBloc>().add(
-        CustomerCreateRequested(
-          CreateCustomerParams(
-            name: _nameCtl.text.trim(),
-            customerType: _customerType,
-            category: _category,
-            tier: _tier,
-            phone: _phoneCtl.text.trim(),
-            email: _emailCtl.text.trim(),
-            whatsappNumber: _whatsappCtl.text.trim(),
-            address: _addressCtl.text.trim(),
-            city: _cityCtl.text.trim(),
-            county: _countyCtl.text.trim(),
-            latitude: lat,
-            longitude: lng,
-            notes: _notesCtl.text.trim(),
-            contactName: _contactNameCtl.text.trim(),
-            contactRole: _contactRole,
-            contactPhone: _contactPhoneCtl.text.trim(),
-          ),
-        ),
-      );
+            CustomerCreateRequested(
+              CreateCustomerParams(
+                name: _nameCtl.text.trim(),
+                customerType: _customerType,
+                category: _category,
+                tier: _tier,
+                phone: _phoneCtl.text.trim(),
+                email: _emailCtl.text.trim(),
+                whatsappNumber: _whatsappCtl.text.trim(),
+                address: _addressCtl.text.trim(),
+                city: _cityCtl.text.trim(),
+                county: _countyCtl.text.trim(),
+                latitude: lat,
+                longitude: lng,
+                notes: _notesCtl.text.trim(),
+                contactName: _contactNameCtl.text.trim(),
+                contactRole: _contactRole,
+                contactPhone: _contactPhoneCtl.text.trim(),
+              ),
+            ),
+          );
     }
   }
 }

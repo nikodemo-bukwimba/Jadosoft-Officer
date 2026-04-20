@@ -1,0 +1,3632 @@
+﻿// ================================================================
+// features_daily_report_source.txt
+// Project Type : Flutter/Dart
+// Generated    : 2026-04-19 11:38:27
+// Files        : 29
+// Usage        : Upload to Claude Project documents as reference.
+// ================================================================
+
+// === FILE: lib/features/daily_report/data/datasources/daily_report_api_datasource.dart ===
+
+
+// === FILE: lib/features/daily_report/data/datasources/daily_report_mock_datasource.dart ===
+import '../models/daily_report_model.dart';
+import 'daily_report_remote_datasource.dart';
+
+class DailyReportMockDataSource implements DailyReportRemoteDataSource {
+  static int _idCounter = 100;
+
+  // Scoped to the authenticated officer (off-001) — officer app only sees own reports
+  final List<Map<String, dynamic>> _store = [
+    {
+      'id': 'dr-001',
+      'officer_id': 'off-001',
+      'officer_name': 'Amina Juma',
+      'officer_email': 'amina.juma@barick.co.tz',
+      'officer_phone': '+255 712 345 678',
+      'officer_role': 'Senior Marketing Officer',
+      'officer_status': 'active',
+      'report_number': 'RPT-2026-001',
+      'report_date': '2026-03-10',
+      'submitted_at': '2026-03-10T17:30:00.000Z',
+      'reviewed_at': '2026-03-11T09:15:00.000Z',
+      'visited_customers': [
+        {
+          'customerBusinessName': 'Mbeya Dawa Centre',
+          'customerOwnerName': 'Hassan Mwenda',
+          'customerOfficeName': 'Mbeya Dawa Centre Ltd',
+          'customerPhone': '+255 713 111 222',
+          'customerContactPerson': 'Sarah Mwenda',
+          'customerContactPhone': '+255 713 111 333',
+          'customerAddress': 'Mbeya CBD, Kariakoo Street',
+          'customerGpsLat': '-8.9094',
+          'customerGpsLng': '33.4607',
+          'visitTime': '09:30',
+          'promotedProducts': ['Paracetamol 500mg', 'Amoxicillin 250mg'],
+          'discussionSummary':
+              'Discussed new antibiotic range and bulk pricing. Customer expressed interest in monthly supply agreement.',
+          'visitNotes': 'Follow up on pricing proposal by Friday.',
+          'visitImageUrls': [],
+          'visitDocumentUrls': [],
+        },
+      ],
+      'key_outcomes':
+          'Secured 2 potential supply agreements.',
+      'challenges_faced': 'Traffic delays in CBD caused 30 minute delay.',
+      'next_day_plan': 'Visit 3 pharmacies in Uyole area.',
+      'custom_body': null,
+      'is_customized': false,
+      'reviewed_by_name': 'Dr. Joseph Barick',
+      'reviewed_by_role': 'Head Marketing Officer',
+      'admin_feedback':
+          'Excellent work Amina. The supply agreement follow-up is critical.',
+      'review_decision': 'approved',
+      'status': 'approved',
+      'created_at': '2026-03-10T17:00:00.000Z',
+    },
+    {
+      'id': 'dr-004',
+      'officer_id': 'off-001',
+      'officer_name': 'Amina Juma',
+      'officer_email': 'amina.juma@barick.co.tz',
+      'officer_phone': '+255 712 345 678',
+      'officer_role': 'Senior Marketing Officer',
+      'officer_status': 'active',
+      'report_number': 'RPT-2026-004',
+      'report_date': '2026-03-12',
+      'submitted_at': null,
+      'reviewed_at': null,
+      'visited_customers': [],
+      'key_outcomes': null,
+      'challenges_faced': null,
+      'next_day_plan': null,
+      'custom_body': null,
+      'is_customized': false,
+      'reviewed_by_name': null,
+      'reviewed_by_role': null,
+      'admin_feedback': null,
+      'review_decision': null,
+      'status': 'draft',
+      'created_at': '2026-03-12T08:00:00.000Z',
+    },
+  ];
+
+  Future<void> _delay() => Future.delayed(const Duration(milliseconds: 400));
+
+  @override
+  Future<List<DailyReportModel>> getAll() async {
+    await _delay();
+    return _store.map((e) => DailyReportModel.fromJson(Map.from(e))).toList();
+  }
+
+  @override
+  Future<DailyReportModel> getById(String id) async {
+    await _delay();
+    final item = _store.firstWhere(
+      (e) => e['id'] == id,
+      orElse: () => throw Exception('DailyReport not found'),
+    );
+    return DailyReportModel.fromJson(Map.from(item));
+  }
+
+  @override
+  Future<DailyReportModel> create(Map<String, dynamic> data) async {
+    await _delay();
+    final id = 'dr-${_idCounter.toString().padLeft(3, '0')}';
+    _idCounter++;
+    final newItem = {
+      'id': id,
+      'officer_id': data['officer_id'] ?? '',
+      'officer_name': data['officer_name'],
+      'officer_email': data['officer_email'],
+      'officer_phone': data['officer_phone'],
+      'officer_role': data['officer_role'],
+      'officer_status': data['officer_status'],
+      'report_number': 'RPT-2026-${_idCounter.toString().padLeft(3, '0')}',
+      'report_date':
+          data['report_date'] ??
+          DateTime.now().toIso8601String().substring(0, 10),
+      'submitted_at': null,
+      'reviewed_at': null,
+      'visited_customers': data['visited_customers'] ?? [],
+      'key_outcomes': data['key_outcomes'],
+      'challenges_faced': data['challenges_faced'],
+      'next_day_plan': data['next_day_plan'],
+      'custom_body': data['custom_body'],
+      'is_customized': data['is_customized'] ?? false,
+      'reviewed_by_name': null,
+      'reviewed_by_role': null,
+      'admin_feedback': null,
+      'review_decision': null,
+      'status': 'draft',
+      'created_at': DateTime.now().toIso8601String(),
+    };
+    _store.add(newItem);
+    return DailyReportModel.fromJson(newItem);
+  }
+
+  @override
+  Future<DailyReportModel> update(String id, Map<String, dynamic> data) async {
+    await _delay();
+    final index = _store.indexWhere((e) => e['id'] == id);
+    if (index == -1) throw Exception('DailyReport not found');
+    _store[index] = {..._store[index], ...data};
+    return DailyReportModel.fromJson(Map.from(_store[index]));
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    await _delay();
+    _store.removeWhere((e) => e['id'] == id);
+  }
+
+  @override
+  Future<DailyReportModel> submit(String id) async {
+    await _delay();
+    final index = _store.indexWhere((e) => e['id'] == id);
+    if (index == -1) throw Exception('DailyReport not found');
+    _store[index] = {
+      ..._store[index],
+      'status': 'submitted',
+      'submitted_at': DateTime.now().toIso8601String(),
+    };
+    return DailyReportModel.fromJson(Map.from(_store[index]));
+  }
+}
+
+// === FILE: lib/features/daily_report/data/datasources/daily_report_remote_datasource.dart ===
+import 'package:dio/dio.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/context/org_context.dart';
+import '../models/daily_report_model.dart';
+
+abstract class DailyReportRemoteDataSource {
+  Future<List<DailyReportModel>> getAll();
+  Future<DailyReportModel> getById(String id);
+  Future<DailyReportModel> create(Map<String, dynamic> data);
+  Future<DailyReportModel> update(String id, Map<String, dynamic> data);
+  Future<void> delete(String id);
+  Future<DailyReportModel> submit(String id);
+}
+
+class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
+  final Dio _dio;
+  final OrgContext _orgContext;
+
+  DailyReportRemoteDataSourceImpl({
+    required Dio dio,
+    required OrgContext orgContext,
+  })  : _dio = dio,
+        _orgContext = orgContext;
+
+  String get _base => '/pharma/orgs/${_orgContext.effectiveOrgId}/reports';
+
+  @override
+  Future<List<DailyReportModel>> getAll() async {
+    try {
+      final response = await _dio.get(
+        _base,
+        queryParameters: {'officer_id': _orgContext.actorId},
+      );
+      final data = (response.data['data'] ?? response.data) as List;
+      return data
+          .map((e) => DailyReportModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<DailyReportModel> getById(String id) async {
+    try {
+      // Correct route: /pharma/reports/{id} not /pharma/orgs/{orgId}/reports/{id}
+      final response = await _dio.get('/pharma/reports/$id');
+      final data = response.data['data'] ?? response.data;
+      return DailyReportModel.fromJson(data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<DailyReportModel> create(Map<String, dynamic> data) async {
+    try {
+      // Backend uses get-or-create pattern: GET today auto-creates the draft.
+      // We first get/create via today endpoint, then PATCH the content.
+      final todayResponse = await _dio.get(
+        '/pharma/reports/today',
+        queryParameters: {'org_id': _orgContext.effectiveOrgId},
+      );
+      final body = todayResponse.data['data'] ?? todayResponse.data;
+      final report = DailyReportModel.fromJson(body as Map<String, dynamic>);
+
+      // Now patch the content fields onto the created draft
+      final patchData = <String, dynamic>{};
+      if (data['key_outcomes'] != null)
+        patchData['summary'] = data['key_outcomes'];
+      if (data['challenges_faced'] != null)
+        patchData['challenges'] = data['challenges_faced'];
+      if (data['next_day_plan'] != null)
+        patchData['next_day_plan'] = data['next_day_plan'];
+      if (data['custom_body'] != null)
+        patchData['achievements'] = data['custom_body'];
+
+      if (patchData.isNotEmpty) {
+        final patchResponse = await _dio.patch(
+          '/pharma/reports/${report.id}',
+          data: patchData,
+        );
+        final patched = patchResponse.data['data'] ?? patchResponse.data;
+        return DailyReportModel.fromJson(patched as Map<String, dynamic>);
+      }
+
+      return report;
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<DailyReportModel> update(String id, Map<String, dynamic> data) async {
+    try {
+      final response = await _dio.put('$_base/$id', data: data);
+      final body = response.data['data'] ?? response.data;
+      return DailyReportModel.fromJson(body as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    try {
+      await _dio.delete('$_base/$id');
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  @override
+  Future<DailyReportModel> submit(String id) async {
+    try {
+      // BEFORE (wrong): final response = await _dio.post('$_base/$id/submit');
+      // AFTER (correct):
+      final response = await _dio.post('/pharma/reports/$id/submit');
+      final body = response.data['data'] ?? response.data;
+      return DailyReportModel.fromJson(body as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    }
+  }
+
+  String _msg(DioException e) {
+    final data = e.response?.data;
+    if (data is Map<String, dynamic> && data['message'] is String) {
+      return data['message'] as String;
+    }
+    return 'An error occurred. Please try again.';
+  }
+}
+
+
+// === FILE: lib/features/daily_report/data/models/daily_report_model.dart ===
+//Officer-app
+import '../../domain/entities/daily_report_entity.dart';
+
+class DailyReportModel extends DailyReportEntity {
+  const DailyReportModel({
+    required super.id,
+    required super.officerId,
+    super.officerName,
+    super.officerEmail,
+    super.officerPhone,
+    super.officerRole,
+    super.officerStatus,
+    super.reportNumber,
+    required super.reportDate,
+    super.submittedAt,
+    super.reviewedAt,
+    super.visitedCustomers,
+    super.keyOutcomes,
+    super.challengesFaced,
+    super.nextDayPlan,
+    super.customBody,
+    required super.isCustomized,
+    super.reviewedByName,
+    super.reviewedByRole,
+    super.adminFeedback,
+    super.reviewDecision,
+    required super.status,
+    required super.createdAt,
+  });
+
+  factory DailyReportModel.fromJson(Map<String, dynamic> json) {
+    return DailyReportModel(
+      id: json['id'] as String,
+      officerId:
+          (json['officer_id'] ?? json['officer_actor_id'] ?? '') as String,
+      officerName: json['officer_name'] as String?,
+      officerEmail: json['officer_email'] as String?,
+      officerPhone: json['officer_phone'] as String?,
+      officerRole: json['officer_role'] as String?,
+      officerStatus: json['officer_status'] as String?,
+      reportNumber: json['report_number'] as String?,
+      reportDate: DateTime.parse(json['report_date'] as String),
+      submittedAt: json['submitted_at'] != null
+          ? DateTime.parse(json['submitted_at'] as String)
+          : null,
+      reviewedAt: json['reviewed_at'] != null
+          ? DateTime.parse(json['reviewed_at'] as String)
+          : null,
+      visitedCustomers: json['visited_customers'] != null
+          ? List<Map<String, dynamic>>.from(json['visited_customers'])
+          : null,
+      keyOutcomes: (json['key_outcomes'] ?? json['summary']) as String?,
+      challengesFaced:
+          (json['challenges_faced'] ?? json['challenges']) as String?,
+      nextDayPlan: json['next_day_plan'] as String?,
+      customBody: (json['custom_body'] ?? json['achievements']) as String?,
+      isCustomized: json['is_customized'] as bool? ?? false,
+      reviewedByName: json['reviewed_by_name'] as String?,
+      reviewedByRole: json['reviewed_by_role'] as String?,
+      adminFeedback:
+          (json['admin_feedback'] ?? json['review_notes']) as String?,
+      reviewDecision: json['review_decision'] as String?,
+      status: (json['status'] ?? 'draft') as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
+  }
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'officer_id': officerId,
+        'officer_name': officerName,
+        'officer_email': officerEmail,
+        'officer_phone': officerPhone,
+        'officer_role': officerRole,
+        'officer_status': officerStatus,
+        'report_number': reportNumber,
+        'report_date': reportDate.toIso8601String(),
+        'submitted_at': submittedAt?.toIso8601String(),
+        'reviewed_at': reviewedAt?.toIso8601String(),
+        'visited_customers': visitedCustomers,
+        'key_outcomes': keyOutcomes,
+        'challenges_faced': challengesFaced,
+        'next_day_plan': nextDayPlan,
+        'custom_body': customBody,
+        'is_customized': isCustomized,
+        'reviewed_by_name': reviewedByName,
+        'reviewed_by_role': reviewedByRole,
+        'admin_feedback': adminFeedback,
+        'review_decision': reviewDecision,
+        'status': status,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  factory DailyReportModel.fromEntity(DailyReportEntity entity) {
+    return DailyReportModel(
+      id: entity.id,
+      officerId: entity.officerId,
+      officerName: entity.officerName,
+      officerEmail: entity.officerEmail,
+      officerPhone: entity.officerPhone,
+      officerRole: entity.officerRole,
+      officerStatus: entity.officerStatus,
+      reportNumber: entity.reportNumber,
+      reportDate: entity.reportDate,
+      submittedAt: entity.submittedAt,
+      reviewedAt: entity.reviewedAt,
+      visitedCustomers: entity.visitedCustomers,
+      keyOutcomes: entity.keyOutcomes,
+      challengesFaced: entity.challengesFaced,
+      nextDayPlan: entity.nextDayPlan,
+      customBody: entity.customBody,
+      isCustomized: entity.isCustomized,
+      reviewedByName: entity.reviewedByName,
+      reviewedByRole: entity.reviewedByRole,
+      adminFeedback: entity.adminFeedback,
+      reviewDecision: entity.reviewDecision,
+      status: entity.status,
+      createdAt: entity.createdAt,
+    );
+  }
+}
+
+
+// === FILE: lib/features/daily_report/data/repositories/daily_report_repository_impl.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../domain/entities/daily_report_entity.dart';
+import '../../domain/repositories/daily_report_repository.dart';
+import '../models/daily_report_model.dart';
+import '../datasources/daily_report_remote_datasource.dart';
+
+class DailyReportRepositoryImpl implements DailyReportRepository {
+  final DailyReportRemoteDataSource _remoteDataSource;
+
+  DailyReportRepositoryImpl({
+    required DailyReportRemoteDataSource remoteDataSource,
+  }) : _remoteDataSource = remoteDataSource;
+
+  @override
+  Future<Either<Failure, List<DailyReportEntity>>> getAll() async {
+    try {
+      final result = await _remoteDataSource.getAll();
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, DailyReportEntity>> getById(String id) async {
+    try {
+      final result = await _remoteDataSource.getById(id);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, DailyReportEntity>> create(DailyReportEntity entity) async {
+    try {
+      final model = DailyReportModel.fromEntity(entity);
+      final result = await _remoteDataSource.create(model.toJson());
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, DailyReportEntity>> update(DailyReportEntity entity) async {
+    try {
+      final model = DailyReportModel.fromEntity(entity);
+      final result = await _remoteDataSource.update(entity.id, model.toJson());
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> delete(String id) async {
+    try {
+      await _remoteDataSource.delete(id);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, DailyReportEntity>> submit(String id) async {
+    try {
+      return Right(await _remoteDataSource.submit(id));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+}
+
+// === FILE: lib/features/daily_report/domain/entities/daily_report_entity.dart ===
+import 'package:equatable/equatable.dart';
+
+class DailyReportEntity extends Equatable {
+  final String id;
+  final String officerId;
+  final String? officerName;
+  final String? officerEmail;
+  final String? officerPhone;
+  final String? officerRole;
+  final String? officerStatus;
+  final String? reportNumber;
+  final DateTime reportDate;
+  final DateTime? submittedAt;
+  final DateTime? reviewedAt;
+  final List<Map<String, dynamic>>? visitedCustomers;
+  final String? keyOutcomes;
+  final String? challengesFaced;
+  final String? nextDayPlan;
+  final String? customBody;
+  final bool isCustomized;
+  final String? reviewedByName;
+  final String? reviewedByRole;
+  final String? adminFeedback;
+  final String? reviewDecision;
+  final String status;
+  final DateTime createdAt;
+
+  const DailyReportEntity({
+    required this.id,
+    required this.officerId,
+    this.officerName,
+    this.officerEmail,
+    this.officerPhone,
+    this.officerRole,
+    this.officerStatus,
+    this.reportNumber,
+    required this.reportDate,
+    this.submittedAt,
+    this.reviewedAt,
+    this.visitedCustomers,
+    this.keyOutcomes,
+    this.challengesFaced,
+    this.nextDayPlan,
+    this.customBody,
+    required this.isCustomized,
+    this.reviewedByName,
+    this.reviewedByRole,
+    this.adminFeedback,
+    this.reviewDecision,
+    required this.status,
+    required this.createdAt,
+  });
+
+  DailyReportEntity copyWith({
+    String? id,
+    String? officerId,
+    String? officerName,
+    String? officerEmail,
+    String? officerPhone,
+    String? officerRole,
+    String? officerStatus,
+    String? reportNumber,
+    DateTime? reportDate,
+    DateTime? submittedAt,
+    DateTime? reviewedAt,
+    List<Map<String, dynamic>>? visitedCustomers,
+    String? keyOutcomes,
+    String? challengesFaced,
+    String? nextDayPlan,
+    String? customBody,
+    bool? isCustomized,
+    String? reviewedByName,
+    String? reviewedByRole,
+    String? adminFeedback,
+    String? reviewDecision,
+    String? status,
+    DateTime? createdAt,
+  }) {
+    return DailyReportEntity(
+      id: id ?? this.id,
+      officerId: officerId ?? this.officerId,
+      officerName: officerName ?? this.officerName,
+      officerEmail: officerEmail ?? this.officerEmail,
+      officerPhone: officerPhone ?? this.officerPhone,
+      officerRole: officerRole ?? this.officerRole,
+      officerStatus: officerStatus ?? this.officerStatus,
+      reportNumber: reportNumber ?? this.reportNumber,
+      reportDate: reportDate ?? this.reportDate,
+      submittedAt: submittedAt ?? this.submittedAt,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
+      visitedCustomers: visitedCustomers ?? this.visitedCustomers,
+      keyOutcomes: keyOutcomes ?? this.keyOutcomes,
+      challengesFaced: challengesFaced ?? this.challengesFaced,
+      nextDayPlan: nextDayPlan ?? this.nextDayPlan,
+      customBody: customBody ?? this.customBody,
+      isCustomized: isCustomized ?? this.isCustomized,
+      reviewedByName: reviewedByName ?? this.reviewedByName,
+      reviewedByRole: reviewedByRole ?? this.reviewedByRole,
+      adminFeedback: adminFeedback ?? this.adminFeedback,
+      reviewDecision: reviewDecision ?? this.reviewDecision,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, officerId, officerName, officerEmail, officerPhone, officerRole, officerStatus, reportNumber, reportDate, submittedAt, reviewedAt, visitedCustomers, keyOutcomes, challengesFaced, nextDayPlan, customBody, isCustomized, reviewedByName, reviewedByRole, adminFeedback, reviewDecision, status, createdAt];
+}
+
+// === FILE: lib/features/daily_report/domain/events/daily_report_domain_events.dart ===
+import '../entities/daily_report_entity.dart';
+
+/// Base class for all DailyReport domain events.
+abstract class DailyReportDomainEvent {
+  final String entityId;
+  final Map<String, dynamic>? payload;
+  final DateTime occurredAt;
+
+  DailyReportDomainEvent({
+    required this.entityId,
+    this.payload,
+    DateTime? occurredAt,
+  }) : occurredAt = occurredAt ?? DateTime.now();
+
+  String get name;
+
+  Map<String, dynamic> toMap() => {
+    'event':      name,
+    'entityId':   entityId,
+    'occurredAt': occurredAt.toIso8601String(),
+    if (payload != null) 'payload': payload,
+  };
+}
+
+class DailyReportCreatedEvent extends DailyReportDomainEvent {
+  DailyReportCreatedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'daily_report.created';
+}
+
+class DailyReportUpdatedEvent extends DailyReportDomainEvent {
+  DailyReportUpdatedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'daily_report.updated';
+}
+
+class DailyReportStatusChangedEvent extends DailyReportDomainEvent {
+  final String fromStatus;
+  final String toStatus;
+
+  DailyReportStatusChangedEvent({
+    required super.entityId,
+    required this.fromStatus,
+    required this.toStatus,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'daily_report.status_changed';
+
+  @override
+  Map<String, dynamic> toMap() => {
+    ...super.toMap(),
+    'fromStatus': fromStatus,
+    'toStatus':   toStatus,
+  };
+}
+
+class DailyReportDeletedEvent extends DailyReportDomainEvent {
+  DailyReportDeletedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'daily_report.deleted';
+}
+
+class DailyReportNotifyadminonsubmitEvent extends DailyReportDomainEvent {
+  DailyReportNotifyadminonsubmitEvent({
+    required super.entityId,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'notifyAdminOnSubmit';
+}
+
+class DailyReportNotifyofficerapprovedEvent extends DailyReportDomainEvent {
+  DailyReportNotifyofficerapprovedEvent({
+    required super.entityId,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'notifyOfficerApproved';
+}
+
+class DailyReportNotifyofficerrejectedEvent extends DailyReportDomainEvent {
+  DailyReportNotifyofficerrejectedEvent({
+    required super.entityId,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'notifyOfficerRejected';
+}
+
+
+// === FILE: lib/features/daily_report/domain/guards/daily_report_transition_guard.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../value_objects/daily_report_status.dart';
+
+class DailyReportTransitionGuard {
+  /// Validates that the transition from [current] to [target] is allowed.
+  /// Returns Right(target) if valid, Left(Failure) if not.
+  Either<Failure, DailyReportStatus> validate({
+    required DailyReportStatus current,
+    required DailyReportStatus target,
+  }) {
+    if (!current.canTransitionTo(target)) {
+      return Left(ValidationFailure(
+        'Cannot transition from ${current.displayName} to ${target.displayName}',
+      ));
+    }
+
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Add business rule checks here, e.g.:
+    //   if (target == DailyReportStatus.approved && !hasManagerRole) {
+    //     return Left(ValidationFailure('Manager approval required'));
+    //   }
+    // -- END CUSTOMIZATION ZONE --
+
+    return Right(target);
+  }
+}
+
+
+// === FILE: lib/features/daily_report/domain/repositories/daily_report_repository.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/daily_report_entity.dart';
+
+abstract class DailyReportRepository {
+  Future<Either<Failure, List<DailyReportEntity>>> getAll();
+  Future<Either<Failure, DailyReportEntity>>       getById(String id);
+  Future<Either<Failure, DailyReportEntity>>       create(DailyReportEntity entity);
+  Future<Either<Failure, DailyReportEntity>>       update(DailyReportEntity entity);
+  Future<Either<Failure, void>>                    delete(String id);
+  Future<Either<Failure, DailyReportEntity>>       submit(String id);
+}
+
+// === FILE: lib/features/daily_report/domain/services/daily_report_domain_service.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/daily_report_entity.dart';
+import '../guards/daily_report_transition_guard.dart';
+import '../repositories/daily_report_repository.dart';
+import '../value_objects/daily_report_status.dart';
+
+class DailyReportDomainService {
+  final DailyReportRepository repository;
+  final DailyReportTransitionGuard guard;
+
+  DailyReportDomainService({required this.repository, required this.guard});
+
+  Future<Either<Failure, DailyReportEntity>> transition({
+    required String id,
+    required DailyReportStatus targetStatus,
+  }) async {
+    switch (targetStatus) {
+      case DailyReportStatus.submitted:
+        return repository.submit(id);
+
+      default:
+        return const Left(ValidationFailure('Transition not supported'));
+    }
+  }
+}
+
+// === FILE: lib/features/daily_report/domain/usecases/create_daily_report_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/daily_report_entity.dart';
+import '../repositories/daily_report_repository.dart';
+
+class CreateDailyReportParams {
+  final String officerId;
+  final DateTime reportDate;
+  final String? keyOutcomes;
+  final String? challengesFaced;
+  final String? nextDayPlan;
+  final String? customBody;
+  final List<Map<String, dynamic>>? visitedCustomers;
+
+  const CreateDailyReportParams({
+    required this.officerId,
+    required this.reportDate,
+    this.keyOutcomes,
+    this.challengesFaced,
+    this.nextDayPlan,
+    this.customBody,
+    this.visitedCustomers,
+  });
+}
+
+class CreateDailyReportUseCase implements UseCase<DailyReportEntity, CreateDailyReportParams> {
+  final DailyReportRepository repository;
+  CreateDailyReportUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, DailyReportEntity>> call(CreateDailyReportParams p) async {
+    if (p.officerId.trim().isEmpty) {
+      return const Left(ValidationFailure('Officer is required'));
+    }
+
+    return repository.create(
+      DailyReportEntity(
+        id: '',
+        officerId: p.officerId.trim(),
+        officerName: null,
+        officerEmail: null,
+        officerPhone: null,
+        officerRole: null,
+        officerStatus: null,
+        reportNumber: '',
+        reportDate: p.reportDate,
+        submittedAt: null,
+        reviewedAt: null,
+        visitedCustomers: p.visitedCustomers,
+        keyOutcomes: p.keyOutcomes?.trim(),
+        challengesFaced: p.challengesFaced?.trim(),
+        nextDayPlan: p.nextDayPlan?.trim(),
+        customBody: p.customBody?.trim(),
+        isCustomized: p.customBody != null && p.customBody!.trim().isNotEmpty,
+        reviewedByName: null,
+        reviewedByRole: null,
+        adminFeedback: null,
+        reviewDecision: null,
+        status: '',
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/daily_report/domain/usecases/delete_daily_report_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../repositories/daily_report_repository.dart';
+
+class DeleteDailyReportParams {
+  final String id;
+  const DeleteDailyReportParams({required this.id});
+}
+
+class DeleteDailyReportUseCase implements UseCase<void, DeleteDailyReportParams> {
+  final DailyReportRepository repository;
+  DeleteDailyReportUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, void>> call(DeleteDailyReportParams p) =>
+      repository.delete(p.id);
+}
+
+
+// === FILE: lib/features/daily_report/domain/usecases/get_all_daily_report_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/daily_report_entity.dart';
+import '../repositories/daily_report_repository.dart';
+
+class GetAllDailyReportUseCase implements UseCase<List<DailyReportEntity>, NoParams> {
+  final DailyReportRepository repository;
+  GetAllDailyReportUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, List<DailyReportEntity>>> call(NoParams _) =>
+      repository.getAll();
+}
+
+
+// === FILE: lib/features/daily_report/domain/usecases/get_daily_report_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/daily_report_entity.dart';
+import '../repositories/daily_report_repository.dart';
+
+class GetDailyReportParams {
+  final String id;
+  const GetDailyReportParams({required this.id});
+}
+
+class GetDailyReportUseCase implements UseCase<DailyReportEntity, GetDailyReportParams> {
+  final DailyReportRepository repository;
+  GetDailyReportUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, DailyReportEntity>> call(GetDailyReportParams p) =>
+      repository.getById(p.id);
+}
+
+
+// === FILE: lib/features/daily_report/domain/usecases/update_daily_report_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/daily_report_entity.dart';
+import '../repositories/daily_report_repository.dart';
+
+class UpdateDailyReportParams {
+  final DailyReportEntity entity;
+  const UpdateDailyReportParams({required this.entity});
+}
+
+class UpdateDailyReportUseCase implements UseCase<DailyReportEntity, UpdateDailyReportParams> {
+  final DailyReportRepository repository;
+  UpdateDailyReportUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, DailyReportEntity>> call(UpdateDailyReportParams p) async {
+    return repository.update(p.entity);
+  }
+}
+
+
+// === FILE: lib/features/daily_report/domain/value_objects/daily_report_status.dart ===
+import 'package:flutter/material.dart';
+
+enum DailyReportStatus { draft, submitted, approved, rejected }
+
+extension DailyReportStatusX on DailyReportStatus {
+  static const Map<DailyReportStatus, Set<DailyReportStatus>> _transitions = {
+    DailyReportStatus.draft: {DailyReportStatus.submitted},
+    DailyReportStatus.submitted: {
+      DailyReportStatus.approved,
+      DailyReportStatus.rejected,
+    },
+    DailyReportStatus.rejected: {DailyReportStatus.submitted},
+    DailyReportStatus.approved: {},
+  };
+
+  static const DailyReportStatus initial = DailyReportStatus.draft;
+
+  bool canTransitionTo(DailyReportStatus target) =>
+      _transitions[this]?.contains(target) ?? false;
+
+  String get displayName => switch (this) {
+    DailyReportStatus.draft => 'Draft',
+    DailyReportStatus.submitted => 'Submitted',
+    DailyReportStatus.approved => 'Approved',
+    DailyReportStatus.rejected => 'Rejected',
+  };
+
+  Color get color => switch (this) {
+    DailyReportStatus.draft => Colors.grey,
+    DailyReportStatus.submitted => Colors.blue,
+    DailyReportStatus.approved => Colors.green,
+    DailyReportStatus.rejected => Colors.red,
+  };
+
+  /// Parse from a raw JSON string, defaulting to draft.
+  static DailyReportStatus fromString(String? value) =>
+      DailyReportStatus.values.firstWhere(
+        (e) => e.name == value,
+        orElse: () => DailyReportStatus.draft,
+      );
+}
+
+
+// === FILE: lib/features/daily_report/domain/workflow/daily_report_workflow_executor.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/daily_report_entity.dart';
+import '../events/daily_report_domain_events.dart';
+
+class DailyReportWorkflowExecutor {
+  final List<DailyReportDomainEvent> _emittedEvents = [];
+
+  List<DailyReportDomainEvent> get emittedEvents => List.unmodifiable(_emittedEvents);
+
+  void clearEvents() => _emittedEvents.clear();
+
+  /// Executes the full workflow for the given entity.
+  /// Steps run in order; on failure, completed steps are rolled back.
+  Future<Either<Failure, DailyReportEntity>> execute(DailyReportEntity entity) async {
+    _emittedEvents.clear();
+    final completedSteps = <String>[];
+    var current = entity;
+    Either<Failure, DailyReportEntity> result;
+
+    // Step: Notify Admin on Submission
+    result = await _notifyAdminOnSubmit(current);
+    if (result.isLeft()) {
+      await _rollback(entity, completedSteps);
+      return result;
+    }
+    current = result.getOrElse(() => current);
+    completedSteps.add('notifyAdminOnSubmit');
+    // Step: Notify Officer on Approval
+    result = await _notifyOfficerApproved(current);
+    if (result.isLeft()) {
+      await _rollback(entity, completedSteps);
+      return result;
+    }
+    current = result.getOrElse(() => current);
+    completedSteps.add('notifyOfficerApproved');
+    // Step: Notify Officer on Rejection
+    result = await _notifyOfficerRejected(current);
+    if (result.isLeft()) {
+      await _rollback(entity, completedSteps);
+      return result;
+    }
+    current = result.getOrElse(() => current);
+    completedSteps.add('notifyOfficerRejected');
+
+    return Right(current);
+  }
+
+  /// Step: Notify Admin on Submission
+  Future<Either<Failure, DailyReportEntity>> _notifyAdminOnSubmit(DailyReportEntity entity) async {
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Implement: Notify Admin on Submission
+    // Return Right(entity) on success, Left(Failure) on failure.
+    // -- END CUSTOMIZATION ZONE --
+    return Right(entity);
+  }
+  /// Step: Notify Officer on Approval
+  Future<Either<Failure, DailyReportEntity>> _notifyOfficerApproved(DailyReportEntity entity) async {
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Implement: Notify Officer on Approval
+    // Return Right(entity) on success, Left(Failure) on failure.
+    // -- END CUSTOMIZATION ZONE --
+    return Right(entity);
+  }
+  /// Step: Notify Officer on Rejection
+  Future<Either<Failure, DailyReportEntity>> _notifyOfficerRejected(DailyReportEntity entity) async {
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Implement: Notify Officer on Rejection
+    // Return Right(entity) on success, Left(Failure) on failure.
+    // -- END CUSTOMIZATION ZONE --
+    return Right(entity);
+  }
+
+  Future<void> _rollback(DailyReportEntity entity, List<String> completedSteps) async {
+    for (final step in completedSteps.reversed) {
+      switch (step) {
+      case 'notifyAdminOnSubmit': break; // TODO: rollback Notify Admin on Submission
+      case 'notifyOfficerApproved': break; // TODO: rollback Notify Officer on Approval
+      case 'notifyOfficerRejected': break; // TODO: rollback Notify Officer on Rejection
+      }
+    }
+  }
+
+  void _emit(DailyReportDomainEvent event) => _emittedEvents.add(event);
+}
+
+
+// === FILE: lib/features/daily_report/presentation/bloc/daily_report_bloc.dart ===
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../../domain/services/daily_report_domain_service.dart';
+import '../../domain/usecases/create_daily_report_usecase.dart';
+import '../../domain/usecases/delete_daily_report_usecase.dart';
+import '../../domain/usecases/get_daily_report_usecase.dart';
+import '../../domain/usecases/get_all_daily_report_usecase.dart';
+import '../../domain/usecases/update_daily_report_usecase.dart';
+import '../../domain/value_objects/daily_report_status.dart';
+import 'daily_report_event.dart';
+import 'daily_report_state.dart';
+
+class DailyReportBloc extends Bloc<DailyReportEvent, DailyReportState> {
+  final GetAllDailyReportUseCase getAllUseCase;
+  final GetDailyReportUseCase getUseCase;
+  final CreateDailyReportUseCase createUseCase;
+  final UpdateDailyReportUseCase updateUseCase;
+  final DeleteDailyReportUseCase deleteUseCase;
+  final DailyReportDomainService domainService;
+
+  DailyReportBloc({
+    required this.getAllUseCase,
+    required this.getUseCase,
+    required this.createUseCase,
+    required this.updateUseCase,
+    required this.deleteUseCase,
+    required this.domainService,
+  }) : super(DailyReportInitial()) {
+    on<DailyReportLoadAllRequested>(_onLoadAll);
+    on<DailyReportLoadOneRequested>(_onLoadOne);
+    on<DailyReportCreateRequested>(_onCreate);
+    on<DailyReportUpdateRequested>(_onUpdate);
+    on<DailyReportDeleteRequested>(_onDelete);
+    on<DailyReportFormReset>((_, emit) => emit(DailyReportInitial()));
+    on<DailyReportSubmitRequested>(_onSubmit);
+    on<DailyReportResubmitRequested>(_onResubmit);
+    on<DailyReportImportVisitsRequested>(_onImportVisits);
+  }
+
+  Future<void> _onLoadAll(
+    DailyReportLoadAllRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    emit(DailyReportLoading());
+    final result = await getAllUseCase(NoParams());
+    result.fold(
+      (f) => emit(DailyReportFailure(f.message)),
+      (items) => items.isEmpty
+          ? emit(DailyReportEmpty())
+          : emit(DailyReportListLoaded(items)),
+    );
+  }
+
+  Future<void> _onLoadOne(
+    DailyReportLoadOneRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    emit(DailyReportLoading());
+    final result = await getUseCase(GetDailyReportParams(id: event.id));
+    result.fold(
+      (f) => emit(DailyReportFailure(f.message)),
+      (item) => emit(DailyReportDetailLoaded(item)),
+    );
+  }
+
+  Future<void> _onCreate(
+    DailyReportCreateRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    emit(DailyReportLoading());
+    final result = await createUseCase(event.params);
+    result.fold(
+      (f) => emit(DailyReportFailure(f.message)),
+      (_) => emit(
+        DailyReportOperationSuccess('Daily report created successfully'),
+      ),
+    );
+  }
+
+  Future<void> _onUpdate(
+    DailyReportUpdateRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    emit(DailyReportLoading());
+    final result = await updateUseCase(
+      UpdateDailyReportParams(entity: event.entity),
+    );
+    result.fold(
+      (f) => emit(DailyReportFailure(f.message)),
+      (_) => emit(
+        DailyReportOperationSuccess('Daily report updated successfully'),
+      ),
+    );
+  }
+
+  Future<void> _onDelete(
+    DailyReportDeleteRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    emit(DailyReportLoading());
+    final result = await deleteUseCase(DeleteDailyReportParams(id: event.id));
+    result.fold(
+      (f) => emit(DailyReportFailure(f.message)),
+      (_) => emit(
+        DailyReportOperationSuccess('Daily report deleted successfully'),
+      ),
+    );
+  }
+
+  Future<void> _onSubmit(
+    DailyReportSubmitRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    emit(DailyReportLoading());
+    final result = await domainService.transition(
+      id: event.id,
+      targetStatus: DailyReportStatus.submitted,
+    );
+    result.fold(
+      (f) => emit(DailyReportFailure(f.message)),
+      (entity) => emit(
+        DailyReportOperationSuccess(
+          'Report submitted successfully',
+          updatedItem: entity,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onResubmit(
+    DailyReportResubmitRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    emit(DailyReportLoading());
+    final result = await domainService.transition(
+      id: event.id,
+      targetStatus: DailyReportStatus.submitted,
+    );
+    result.fold(
+      (f) => emit(DailyReportFailure(f.message)),
+      (entity) => emit(
+        DailyReportOperationSuccess('Report resubmitted', updatedItem: entity),
+      ),
+    );
+  }
+
+ Future<void> _onImportVisits(
+    DailyReportImportVisitsRequested event,
+    Emitter<DailyReportState> emit,
+  ) async {
+    final visitedCustomers = event.visits.map((v) {
+      final timeStr =
+          '${v.checkInAt.hour.toString().padLeft(2, '0')}:'
+          '${v.checkInAt.minute.toString().padLeft(2, '0')}';
+      return <String, dynamic>{
+        'customerBusinessName': v.customerName ?? '',
+        'customerOwnerName': v.customerName ?? '',
+        'customerOfficeName': v.customerName ?? '',
+        'customerPhone': '',
+        'customerContactPerson': '',
+        'customerContactPhone': '',
+        'customerAddress': '',
+        'customerGpsLat': v.checkInLatitude?.toString() ?? '',
+        'customerGpsLng': v.checkInLongitude?.toString() ?? '',
+        'visitTime': timeStr,
+        'promotedProducts': v.products.map((p) => p.productName).toList(),
+        'discussionSummary': v.discussionSummary ?? '',
+        'visitNotes': v.notes ?? '',
+        'visitImageUrls': v.photoUrls,
+        'visitDocumentUrls': v.documentUrls,
+      };
+    }).toList();
+
+    emit(DailyReportVisitsImported(visitedCustomers));
+  }
+}
+
+
+// === FILE: lib/features/daily_report/presentation/bloc/daily_report_event.dart ===
+import '../../domain/entities/daily_report_entity.dart';
+import '../../domain/usecases/create_daily_report_usecase.dart';
+import '../../../visit/domain/entities/visit_entity.dart';
+
+abstract class DailyReportEvent {}
+
+class DailyReportLoadAllRequested extends DailyReportEvent {}
+
+class DailyReportLoadOneRequested extends DailyReportEvent {
+  final String id;
+  DailyReportLoadOneRequested(this.id);
+}
+
+class DailyReportCreateRequested extends DailyReportEvent {
+  final CreateDailyReportParams params;
+  DailyReportCreateRequested(this.params);
+}
+
+class DailyReportUpdateRequested extends DailyReportEvent {
+  final DailyReportEntity entity;
+  DailyReportUpdateRequested(this.entity);
+}
+
+class DailyReportDeleteRequested extends DailyReportEvent {
+  final String id;
+  DailyReportDeleteRequested(this.id);
+}
+
+class DailyReportFormReset extends DailyReportEvent {}
+
+class DailyReportSubmitRequested extends DailyReportEvent {
+  final String id;
+  DailyReportSubmitRequested(this.id);
+}
+
+class DailyReportResubmitRequested extends DailyReportEvent {
+  final String id;
+  DailyReportResubmitRequested(this.id);
+}
+
+// Loads today's visits to pre-populate the report form
+class DailyReportImportVisitsRequested extends DailyReportEvent {
+  final List<VisitEntity> visits;
+  DailyReportImportVisitsRequested(this.visits);
+}
+
+
+// === FILE: lib/features/daily_report/presentation/bloc/daily_report_state.dart ===
+import '../../domain/entities/daily_report_entity.dart';
+import '../../../visit/domain/entities/visit_entity.dart';
+
+abstract class DailyReportState {}
+
+class DailyReportInitial extends DailyReportState {}
+class DailyReportLoading extends DailyReportState {}
+
+class DailyReportListLoaded extends DailyReportState {
+  final List<DailyReportEntity> items;
+  DailyReportListLoaded(this.items);
+}
+
+class DailyReportDetailLoaded extends DailyReportState {
+  final DailyReportEntity item;
+  DailyReportDetailLoaded(this.item);
+}
+
+class DailyReportOperationSuccess extends DailyReportState {
+  final String message;
+  final DailyReportEntity? updatedItem;
+  DailyReportOperationSuccess(this.message, {this.updatedItem});
+}
+
+class DailyReportEmpty extends DailyReportState {}
+
+class DailyReportFailure extends DailyReportState {
+  final String message;
+  DailyReportFailure(this.message);
+}
+
+// Carries imported visits to pre-populate the form
+class DailyReportVisitsImported extends DailyReportState {
+  final List<Map<String, dynamic>> visitedCustomers;
+  DailyReportVisitsImported(this.visitedCustomers);
+}
+
+// === FILE: lib/features/daily_report/presentation/enums/daily_report_form_node.dart ===
+/// Form navigation node for DailyReport.
+/// Generated per-feature -- use DailyReportFormNode to avoid conflicts
+/// across features that each have their own form pages.
+enum DailyReportFormNode { create, edit }
+
+
+// === FILE: lib/features/daily_report/presentation/pages/daily_report_detail_page.dart ===
+//Officer app
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../domain/entities/daily_report_entity.dart';
+import '../../domain/value_objects/daily_report_status.dart';
+import '../bloc/daily_report_bloc.dart';
+import '../bloc/daily_report_event.dart';
+import '../bloc/daily_report_state.dart';
+import '../widgets/daily_report_status_badge.dart';
+
+class DailyReportDetailPage extends StatelessWidget {
+  const DailyReportDetailPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<DailyReportBloc, DailyReportState>(
+      listener: (context, state) {
+        if (state is DailyReportOperationSuccess) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.green,
+            ),
+          );
+          context.pop();
+        }
+        if (state is DailyReportFailure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        if (state is DailyReportLoading) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Daily Report')),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (state is DailyReportDetailLoaded) {
+          return _DetailView(item: state.item);
+        }
+        if (state is DailyReportFailure) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Daily Report')),
+            body: Center(child: Text(state.message)),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(title: const Text('Daily Report')),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      },
+    );
+  }
+}
+
+class _DetailView extends StatelessWidget {
+  final DailyReportEntity item;
+  const _DetailView({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = DailyReportStatusX.fromString(item.status);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(item.reportNumber ?? 'Daily Report'),
+        centerTitle: false,
+        actions: [
+          DailyReportStatusBadge(status: status),
+          const SizedBox(width: 16),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SectionCard(
+              title: 'Report Metadata',
+              icon: Icons.info_outline,
+              child: Wrap(
+                spacing: 32,
+                runSpacing: 12,
+                children: [
+                  _InfoBlock(label: 'Report Number', value: item.reportNumber),
+                  _InfoBlock(
+                      label: 'Report Date',
+                      value: _formatDate(item.reportDate)),
+                  _InfoBlock(
+                    label: 'Submitted At',
+                    value: item.submittedAt != null
+                        ? _formatDateTime(item.submittedAt!)
+                        : '—',
+                  ),
+                  _InfoBlock(
+                    label: 'Customized',
+                    value: item.isCustomized ? 'Yes' : 'No',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _SectionCard(
+              title:
+                  'Visited Customers (${item.visitedCustomers?.length ?? 0})',
+              icon: Icons.store_outlined,
+              child: item.visitedCustomers == null ||
+                      item.visitedCustomers!.isEmpty
+                  ? Text(
+                      'No visits recorded for this report.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  : Column(
+                      children: item.visitedCustomers!
+                          .asMap()
+                          .entries
+                          .map(
+                            (entry) => _CustomerVisitCard(
+                              index: entry.key + 1,
+                              data: entry.value,
+                            ),
+                          )
+                          .toList(),
+                    ),
+            ),
+            const SizedBox(height: 12),
+            _SectionCard(
+              title: 'Report Body',
+              icon: Icons.article_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ReportBodyField(
+                      label: 'Key Outcomes', value: item.keyOutcomes),
+                  const SizedBox(height: 12),
+                  _ReportBodyField(
+                      label: 'Challenges Faced', value: item.challengesFaced),
+                  const SizedBox(height: 12),
+                  _ReportBodyField(
+                      label: 'Next Day Plan', value: item.nextDayPlan),
+                  if (item.isCustomized && item.customBody != null) ...[
+                    const SizedBox(height: 12),
+                    _ReportBodyField(
+                      label: 'Additional Notes',
+                      value: item.customBody,
+                      highlight: true,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (item.adminFeedback != null) ...[
+              const SizedBox(height: 12),
+              _SectionCard(
+                title: 'Admin Review',
+                icon: Icons.rate_review_outlined,
+                accentColor: status == DailyReportStatus.approved
+                    ? Colors.green
+                    : Colors.red,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 32,
+                      runSpacing: 12,
+                      children: [
+                        _InfoBlock(
+                            label: 'Reviewed By', value: item.reviewedByName),
+                        _InfoBlock(label: 'Role', value: item.reviewedByRole),
+                        _InfoBlock(
+                          label: 'Decision',
+                          value: (item.reviewDecision ?? '').toUpperCase(),
+                        ),
+                        _InfoBlock(
+                          label: 'Reviewed At',
+                          value: item.reviewedAt != null
+                              ? _formatDateTime(item.reviewedAt!)
+                              : '—',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: status == DailyReportStatus.approved
+                            ? Colors.green.withOpacity(0.08)
+                            : Colors.red.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: status == DailyReportStatus.approved
+                              ? Colors.green.withOpacity(0.3)
+                              : Colors.red.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Admin Feedback',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(item.adminFeedback!,
+                              style: theme.textTheme.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            // Officer actions: submit draft or resubmit rejected
+            if (status == DailyReportStatus.draft)
+              _OfficerActionButton(
+                label: 'Submit Report',
+                icon: Icons.send_outlined,
+                color: Theme.of(context).colorScheme.primary,
+                onPressed: () => _confirmSubmit(context, resubmit: false),
+              ),
+            if (status == DailyReportStatus.rejected)
+              _OfficerActionButton(
+                label: 'Resubmit Report',
+                icon: Icons.refresh,
+                color: Colors.orange,
+                onPressed: () => _confirmSubmit(context, resubmit: true),
+              ),
+            const SizedBox(height: 32),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _confirmSubmit(BuildContext context, {required bool resubmit}) {
+    final bloc = context.read<DailyReportBloc>();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        // use dialogContext, not context
+        title: Text(resubmit ? 'Resubmit Report?' : 'Submit Report?'),
+        content: Text(
+          resubmit
+              ? 'This will resubmit the report for admin review.'
+              : 'Once submitted, you cannot edit this report until reviewed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext), // ← dialogContext
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext); // ← dialogContext
+              if (resubmit) {
+                bloc.add(DailyReportResubmitRequested(item.id));
+              } else {
+                bloc.add(DailyReportSubmitRequested(item.id));
+              }
+            },
+            child: Text(resubmit ? 'Resubmit' : 'Submit'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime d) {
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    return '${m[d.month - 1]} ${d.day}, ${d.year}';
+  }
+
+  String _formatDateTime(DateTime d) {
+    final hour = d.hour.toString().padLeft(2, '0');
+    final min = d.minute.toString().padLeft(2, '0');
+    return '${_formatDate(d)} $hour:$min';
+  }
+}
+
+class _OfficerActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onPressed;
+
+  const _OfficerActionButton({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon),
+      label: Text(label),
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        minimumSize: const Size.fromHeight(48),
+      ),
+    );
+  }
+}
+
+// ─── Customer Visit Card ───────────────────────────────────────────────────
+
+class _CustomerVisitCard extends StatelessWidget {
+  final int index;
+  final Map<String, dynamic> data;
+  const _CustomerVisitCard({required this.index, required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final products = (data['promotedProducts'] as List?)?.cast<String>() ?? [];
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer.withOpacity(0.4),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(10)),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 12,
+                  backgroundColor: theme.colorScheme.primary,
+                  child: Text(
+                    '$index',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    data['customerBusinessName'] ?? '—',
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (data['visitTime'] != null)
+                  Row(
+                    children: [
+                      Icon(Icons.access_time,
+                          size: 13, color: theme.colorScheme.outline),
+                      const SizedBox(width: 4),
+                      Text(
+                        data['visitTime'],
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 32,
+                  runSpacing: 12,
+                  children: [
+                    _InfoBlock(
+                        label: 'Owner', value: data['customerOwnerName']),
+                    _InfoBlock(label: 'Phone', value: data['customerPhone']),
+                    _InfoBlock(
+                        label: 'Contact Person',
+                        value: data['customerContactPerson']),
+                    _InfoBlock(
+                        label: 'Contact Phone',
+                        value: data['customerContactPhone']),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _InfoBlock(label: 'Address', value: data['customerAddress']),
+                if (products.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'Promoted Products',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: products
+                        .map(
+                          (p) => Chip(
+                            label:
+                                Text(p, style: const TextStyle(fontSize: 11)),
+                            padding: EdgeInsets.zero,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+                if (data['discussionSummary'] != null) ...[
+                  const SizedBox(height: 10),
+                  _ReportBodyField(
+                      label: 'Discussion Summary',
+                      value: data['discussionSummary']),
+                ],
+                if (data['visitNotes'] != null) ...[
+                  const SizedBox(height: 8),
+                  _ReportBodyField(label: 'Notes', value: data['visitNotes']),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Shared Widgets ────────────────────────────────────────────────────────
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Widget child;
+  final Color? accentColor;
+
+  const _SectionCard({
+    required this.title,
+    required this.icon,
+    required this.child,
+    this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = accentColor ?? theme.colorScheme.primary;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.06),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(12)),
+              border: Border(bottom: BorderSide(color: color.withOpacity(0.2))),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(16), child: child),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoBlock extends StatelessWidget {
+  final String label;
+  final String? value;
+  const _InfoBlock({required this.label, this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: 180,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              fontSize: 10,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(value ?? '—', style: theme.textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportBodyField extends StatelessWidget {
+  final String label;
+  final String? value;
+  final bool highlight;
+
+  const _ReportBodyField(
+      {required this.label, this.value, this.highlight = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: highlight
+                ? theme.colorScheme.tertiary
+                : theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.3,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: highlight
+                ? theme.colorScheme.tertiaryContainer.withOpacity(0.3)
+                : theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            value ?? '—',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: value == null ? theme.colorScheme.onSurfaceVariant : null,
+              fontStyle: value == null ? FontStyle.italic : null,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+// === FILE: lib/features/daily_report/presentation/pages/daily_report_form_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
+import '../../../../core/context/org_context.dart';
+import '../enums/daily_report_form_node.dart';
+import '../bloc/daily_report_bloc.dart';
+import '../bloc/daily_report_event.dart';
+import '../bloc/daily_report_state.dart';
+import '../widgets/rich_text_field.dart';
+import '../../domain/usecases/create_daily_report_usecase.dart';
+import '../../../visit/presentation/bloc/visit_bloc.dart';
+import '../../../visit/presentation/bloc/visit_event.dart';
+import '../../../visit/presentation/bloc/visit_state.dart';
+
+class DailyReportFormPage extends StatefulWidget {
+  final DailyReportFormNode mode;
+  final String? id;
+
+  const DailyReportFormPage({
+    super.key,
+    this.mode = DailyReportFormNode.create,
+    this.id,
+  });
+
+  @override
+  State<DailyReportFormPage> createState() => _DailyReportFormPageState();
+}
+
+class _DailyReportFormPageState extends State<DailyReportFormPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _reportDateController = TextEditingController();
+  final _keyOutcomesController = TextEditingController();
+  final _challengesFacedController = TextEditingController();
+  final _nextDayPlanController = TextEditingController();
+  final _customBodyController = TextEditingController();
+
+  List<Map<String, dynamic>> _visitedCustomers = [];
+  bool _isSubmitting = false;
+  bool _importingVisits = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportDateController.text = DateTime.now()
+        .toIso8601String()
+        .split('T')
+        .first;
+  }
+
+  @override
+  void dispose() {
+    _reportDateController.dispose();
+    _keyOutcomesController.dispose();
+    _challengesFacedController.dispose();
+    _nextDayPlanController.dispose();
+    _customBodyController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCreate = widget.mode == DailyReportFormNode.create;
+    final theme = Theme.of(context);
+
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<DailyReportBloc, DailyReportState>(
+          listener: (context, state) {
+            if (state is DailyReportOperationSuccess) {
+              setState(() => _isSubmitting = false);
+              Navigator.of(context).pop(true);
+            }
+            if (state is DailyReportFailure) {
+              setState(() => _isSubmitting = false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.message),
+                  backgroundColor: theme.colorScheme.error,
+                ),
+              );
+            }
+            if (state is DailyReportVisitsImported) {
+              setState(() {
+                _visitedCustomers = state.visitedCustomers;
+                _importingVisits = false;
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    '${state.visitedCustomers.length} visit${state.visitedCustomers.length == 1 ? '' : 's'} imported',
+                  ),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            }
+          },
+        ),
+        BlocListener<VisitBloc, VisitState>(
+          listener: (context, state) {
+            if (state is VisitListLoaded) {
+              final today = DateTime.now();
+              final todayVisits = state.items.where((v) {
+                return v.checkInAt.year == today.year &&
+                    v.checkInAt.month == today.month &&
+                    v.checkInAt.day == today.day;
+              }).toList();
+
+              if (todayVisits.isEmpty) {
+                // Visits loaded but none for today — stop spinner, inform user.
+                setState(() => _importingVisits = false);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('No visits recorded today to import.'),
+                  ),
+                );
+                return;
+              }
+
+              context.read<DailyReportBloc>().add(
+                DailyReportImportVisitsRequested(todayVisits),
+              );
+            }
+            // VisitEmpty: API returned 0 visits at all (new officer / no history)
+            if (state is VisitEmpty) {
+              setState(() => _importingVisits = false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('No visits recorded today to import.'),
+                ),
+              );
+            }
+            if (state is VisitFailure) {
+              setState(() => _importingVisits = false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Failed to load visits: ${state.message}'),
+                  backgroundColor: theme.colorScheme.error,
+                ),
+              );
+            }
+          },
+        ),
+      ],
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(isCreate ? 'New Daily Report' : 'Edit Daily Report'),
+          actions: [
+            if (isCreate)
+              _importingVisits
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : TextButton.icon(
+                      onPressed: _importFromVisits,
+                      icon: const Icon(Icons.download_outlined, size: 18),
+                      label: const Text('Import Visits'),
+                    ),
+          ],
+        ),
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Visit import banner
+                if (_visitedCustomers.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withOpacity(
+                        0.4,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withOpacity(0.3),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          size: 16,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${_visitedCustomers.length} visit${_visitedCustomers.length == 1 ? '' : 's'} imported. You can edit details below.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => _visitedCustomers = []),
+                          child: const Text('Clear'),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Report date
+                GestureDetector(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime.now(),
+                    );
+                    if (picked != null) {
+                      _reportDateController.text = picked
+                          .toIso8601String()
+                          .split('T')
+                          .first;
+                    }
+                  },
+                  child: AbsorbPointer(
+                    child: TextFormField(
+                      controller: _reportDateController,
+                      decoration: const InputDecoration(
+                        labelText: 'Report Date',
+                        suffixIcon: Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'Date is required'
+                          : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Visited customers (imported or manual summary)
+                if (_visitedCustomers.isNotEmpty) ...[
+                  Text(
+                    'Visited Customers',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ..._visitedCustomers.asMap().entries.map(
+                    (entry) => _VisitCustomerEditor(
+                      index: entry.key,
+                      data: entry.value,
+                      onChanged: (updated) {
+                        setState(() => _visitedCustomers[entry.key] = updated);
+                      },
+                      onRemove: () {
+                        setState(() => _visitedCustomers.removeAt(entry.key));
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+
+                // Report body fields with rich text
+                RichTextField(
+                  controller: _keyOutcomesController,
+                  label: 'Key Outcomes',
+                  hint:
+                      'e.g.\n1. Secured supply agreement with Mbeya Dawa\n2. Introduced new antibiotic range',
+                  minLines: 4,
+                  maxLines: 10,
+                ),
+                const SizedBox(height: 16),
+                RichTextField(
+                  controller: _challengesFacedController,
+                  label: 'Challenges Faced',
+                  hint:
+                      'e.g.\n- Traffic delays caused 30 min late arrival\n- Customer requested competitor comparison',
+                  minLines: 3,
+                  maxLines: 8,
+                ),
+                const SizedBox(height: 16),
+                RichTextField(
+                  controller: _nextDayPlanController,
+                  label: 'Next Day Plan',
+                  hint:
+                      'e.g.\n1. Visit 3 pharmacies in Uyole\n2. Follow up on Mbeya Dawa pricing proposal',
+                  minLines: 3,
+                  maxLines: 8,
+                ),
+                const SizedBox(height: 16),
+                RichTextField(
+                  controller: _customBodyController,
+                  label: 'Additional Notes (optional)',
+                  hint: 'Any extra context not covered above',
+                  minLines: 3,
+                  maxLines: 8,
+                  highlight: true,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _isSubmitting ? null : _submit,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(isCreate ? 'Save Draft' : 'Save Changes'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _importFromVisits() {
+    setState(() => _importingVisits = true);
+    context.read<VisitBloc>().add(VisitLoadAllRequested());
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSubmitting = true);
+
+    final officerId = GetIt.instance<OrgContext>().actorId ?? '';
+
+    context.read<DailyReportBloc>().add(
+      DailyReportCreateRequested(
+        CreateDailyReportParams(
+          officerId: officerId,
+          reportDate:
+              DateTime.tryParse(_reportDateController.text) ?? DateTime.now(),
+          keyOutcomes: _keyOutcomesController.text.trim().isEmpty
+              ? null
+              : _keyOutcomesController.text.trim(),
+          challengesFaced: _challengesFacedController.text.trim().isEmpty
+              ? null
+              : _challengesFacedController.text.trim(),
+          nextDayPlan: _nextDayPlanController.text.trim().isEmpty
+              ? null
+              : _nextDayPlanController.text.trim(),
+          customBody: _customBodyController.text.trim().isEmpty
+              ? null
+              : _customBodyController.text.trim(),
+          visitedCustomers: _visitedCustomers.isEmpty
+              ? null
+              : _visitedCustomers,
+        ),
+      ),
+    );
+  }
+}
+
+// ── Per-visit editor card ──────────────────────────────────────────────────
+
+class _VisitCustomerEditor extends StatefulWidget {
+  final int index;
+  final Map<String, dynamic> data;
+  final ValueChanged<Map<String, dynamic>> onChanged;
+  final VoidCallback onRemove;
+
+  const _VisitCustomerEditor({
+    required this.index,
+    required this.data,
+    required this.onChanged,
+    required this.onRemove,
+  });
+
+  @override
+  State<_VisitCustomerEditor> createState() => _VisitCustomerEditorState();
+}
+
+class _VisitCustomerEditorState extends State<_VisitCustomerEditor> {
+  late final TextEditingController _discussionController;
+  late final TextEditingController _notesController;
+  bool _expanded = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _discussionController = TextEditingController(
+      text: widget.data['discussionSummary'] as String? ?? '',
+    );
+    _notesController = TextEditingController(
+      text: widget.data['visitNotes'] as String? ?? '',
+    );
+    _discussionController.addListener(_onChanged);
+    _notesController.addListener(_onChanged);
+  }
+
+  void _onChanged() {
+    widget.onChanged({
+      ...widget.data,
+      'discussionSummary': _discussionController.text,
+      'visitNotes': _notesController.text,
+    });
+  }
+
+  @override
+  void dispose() {
+    _discussionController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name =
+        widget.data['customerBusinessName'] as String? ??
+        'Visit ${widget.index + 1}';
+
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          // Header
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer.withOpacity(0.35),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(10),
+                ),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 12,
+                    backgroundColor: theme.colorScheme.primary,
+                    child: Text(
+                      '${widget.index + 1}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (widget.data['visitTime'] != null)
+                    Text(
+                      widget.data['visitTime'] as String,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    _expanded ? Icons.expand_less : Icons.expand_more,
+                    size: 18,
+                    color: theme.colorScheme.outline,
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.close,
+                      size: 16,
+                      color: theme.colorScheme.error,
+                    ),
+                    onPressed: widget.onRemove,
+                    tooltip: 'Remove visit',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_expanded)
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Read-only imported fields
+                  Wrap(
+                    spacing: 24,
+                    runSpacing: 8,
+                    children: [
+                      if ((widget.data['customerPhone'] as String? ?? '')
+                          .isNotEmpty)
+                        _InfoChip(
+                          icon: Icons.phone_outlined,
+                          label: widget.data['customerPhone'] as String,
+                        ),
+                      if ((widget.data['customerGpsLat'] as String? ?? '')
+                          .isNotEmpty)
+                        _InfoChip(
+                          icon: Icons.location_on_outlined,
+                          label:
+                              '${widget.data['customerGpsLat']}, ${widget.data['customerGpsLng']}',
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  // Editable fields with rich text
+                  RichTextField(
+                    controller: _discussionController,
+                    label: 'Discussion Summary',
+                    hint: 'What was discussed?',
+                    minLines: 3,
+                    maxLines: 6,
+                  ),
+                  const SizedBox(height: 12),
+                  RichTextField(
+                    controller: _notesController,
+                    label: 'Visit Notes',
+                    hint: 'Follow-up actions, observations',
+                    minLines: 2,
+                    maxLines: 4,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _InfoChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: theme.colorScheme.outline),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+// === FILE: lib/features/daily_report/presentation/pages/daily_report_list_page.dart ===
+//Officer app
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../domain/entities/daily_report_entity.dart';
+import '../../domain/value_objects/daily_report_status.dart';
+import '../bloc/daily_report_bloc.dart';
+import '../bloc/daily_report_event.dart';
+import '../bloc/daily_report_state.dart';
+import '../widgets/daily_report_card_tile.dart';
+import '../widgets/daily_report_list_row.dart';
+
+enum _DailyReportViewMode { cards, list }
+
+class DailyReportListPage extends StatefulWidget {
+  const DailyReportListPage({super.key});
+
+  @override
+  State<DailyReportListPage> createState() => _DailyReportListPageState();
+}
+
+class _DailyReportListPageState extends State<DailyReportListPage> {
+  _DailyReportViewMode _viewMode = _DailyReportViewMode.cards;
+  String _searchQuery = '';
+  DailyReportStatus? _filterStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<DailyReportBloc>().add(DailyReportLoadAllRequested());
+      }
+    });
+  }
+
+  List<DailyReportEntity> _applyFilters(List<DailyReportEntity> items) {
+    var result = items;
+    if (_filterStatus != null) {
+      result = result
+          .where((e) => DailyReportStatusX.fromString(e.status) == _filterStatus)
+          .toList();
+    }
+    if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
+      result = result
+          .where(
+            (e) =>
+                (e.reportNumber ?? '').toLowerCase().contains(q) ||
+                (e.keyOutcomes ?? '').toLowerCase().contains(q),
+          )
+          .toList();
+    }
+    result.sort((a, b) => b.reportDate.compareTo(a.reportDate));
+    return result;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Reports'),
+        centerTitle: false,
+        actions: [
+          PopupMenuButton<DailyReportStatus?>(
+            icon: Badge(
+              isLabelVisible: _filterStatus != null,
+              child: const Icon(Icons.filter_list),
+            ),
+            tooltip: 'Filter by status',
+            onSelected: (value) => setState(() => _filterStatus = value),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: null, child: Text('All statuses')),
+              ...DailyReportStatus.values.map(
+                (s) => PopupMenuItem(value: s, child: Text(s.displayName)),
+              ),
+            ],
+          ),
+          _ViewToggle(
+            current: _viewMode,
+            onChanged: (v) => setState(() => _viewMode = v),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/daily-reports/new'),
+        icon: const Icon(Icons.add),
+        label: const Text('New Report'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: SearchBar(
+              hintText: 'Search by report number…',
+              leading: const Icon(Icons.search, size: 20),
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 16),
+              ),
+              onChanged: (v) => setState(() => _searchQuery = v),
+            ),
+          ),
+          if (_filterStatus != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  FilterChip(
+                    label: Text(_filterStatus!.displayName),
+                    selected: true,
+                    onSelected: (_) => setState(() => _filterStatus = null),
+                    deleteIcon: const Icon(Icons.close, size: 16),
+                    onDeleted: () => setState(() => _filterStatus = null),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: BlocBuilder<DailyReportBloc, DailyReportState>(
+              builder: (context, state) {
+                if (state is DailyReportLoading || state is DailyReportInitial) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (state is DailyReportFailure) {
+                  return _ErrorView(
+                    message: state.message,
+                    onRetry: () => context
+                        .read<DailyReportBloc>()
+                        .add(DailyReportLoadAllRequested()),
+                  );
+                }
+                if (state is DailyReportEmpty) {
+                  return const _EmptyView();
+                }
+                if (state is DailyReportListLoaded) {
+                  final filtered = _applyFilters(state.items);
+                  if (filtered.isEmpty) {
+                    return const _EmptyView(filterActive: true);
+                  }
+                  return _buildContent(filtered, theme);
+                }
+                return const Center(child: CircularProgressIndicator());
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent(List<DailyReportEntity> items, ThemeData theme) {
+    switch (_viewMode) {
+      case _DailyReportViewMode.cards:
+        return RefreshIndicator(
+          onRefresh: () async => context
+              .read<DailyReportBloc>()
+              .add(DailyReportLoadAllRequested()),
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: 96),
+            itemCount: items.length,
+            itemBuilder: (_, i) => DailyReportCardTile(item: items[i]),
+          ),
+        );
+      case _DailyReportViewMode.list:
+        return RefreshIndicator(
+          onRefresh: () async => context
+              .read<DailyReportBloc>()
+              .add(DailyReportLoadAllRequested()),
+          child: ListView.separated(
+            padding: const EdgeInsets.only(top: 8, bottom: 96),
+            itemCount: items.length,
+            separatorBuilder: (_, __) =>
+                Divider(height: 1, color: theme.colorScheme.outlineVariant),
+            itemBuilder: (_, i) => DailyReportListRow(item: items[i]),
+          ),
+        );
+    }
+  }
+}
+
+class _ViewToggle extends StatelessWidget {
+  final _DailyReportViewMode current;
+  final ValueChanged<_DailyReportViewMode> onChanged;
+
+  const _ViewToggle({required this.current, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _btn(context, _DailyReportViewMode.cards, Icons.view_agenda_outlined),
+        _btn(context, _DailyReportViewMode.list, Icons.format_list_bulleted),
+      ],
+    );
+  }
+
+  Widget _btn(BuildContext ctx, _DailyReportViewMode mode, IconData icon) {
+    final selected = current == mode;
+    return IconButton(
+      icon: Icon(icon),
+      color: selected
+          ? Theme.of(ctx).colorScheme.primary
+          : Theme.of(ctx).colorScheme.outline,
+      iconSize: 20,
+      onPressed: () => onChanged(mode),
+    );
+  }
+}
+
+class _EmptyView extends StatelessWidget {
+  final bool filterActive;
+  const _EmptyView({this.filterActive = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.assignment_outlined,
+              size: 56, color: Theme.of(context).colorScheme.outline),
+          const SizedBox(height: 16),
+          Text(
+            filterActive ? 'No reports match this filter' : 'No reports yet',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Tap "+ New Report" to submit your first daily report.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline,
+              size: 48, color: Theme.of(context).colorScheme.error),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/daily_report/presentation/widgets/daily_report_card.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/daily_report_entity.dart';
+import '../../domain/value_objects/daily_report_status.dart';
+import 'daily_report_status_badge.dart';
+
+class DailyReportCard extends StatelessWidget {
+  final DailyReportEntity item;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const DailyReportCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: onTap,
+        title: Text(
+          item.reportNumber ?? '',
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(item.reportDate.toString()),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DailyReportStatusBadge(
+              status: DailyReportStatusX.fromString(item.status),
+              compact: true,
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: Icon(Icons.delete_outline, color: scheme.error),
+              tooltip: 'Delete',
+              onPressed: () => _confirmDelete(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete?'),
+        content: Text('Remove "${item.reportNumber}"? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onDelete();
+  }
+}
+
+
+// === FILE: lib/features/daily_report/presentation/widgets/daily_report_card_tile.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../domain/entities/daily_report_entity.dart';
+import '../../domain/value_objects/daily_report_status.dart';
+import '../../presentation/bloc/daily_report_bloc.dart';
+import '../../presentation/bloc/daily_report_event.dart';
+import 'daily_report_status_badge.dart';
+
+class DailyReportCardTile extends StatelessWidget {
+  final DailyReportEntity item;
+
+  const DailyReportCardTile({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = DailyReportStatusX.fromString(item.status);
+    final isCustomized = item.isCustomized;
+    final visitCount = item.visitedCustomers?.length ?? 0;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push('/daily-reports/${item.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header row
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.reportNumber ?? 'Report',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.officerName ?? 'Unknown Officer',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  DailyReportStatusBadge(status: status),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // Date row
+              Row(
+                children: [
+                  Icon(Icons.calendar_today_outlined,
+                      size: 14, color: theme.colorScheme.outline),
+                  const SizedBox(width: 5),
+                  Text(
+                    _formatDate(item.reportDate),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Icon(Icons.store_outlined,
+                      size: 14, color: theme.colorScheme.outline),
+                  const SizedBox(width: 5),
+                  Text(
+                    '$visitCount visit${visitCount == 1 ? '' : 's'}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (isCustomized) ...[
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.tertiaryContainer,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'CUSTOMIZED',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onTertiaryContainer,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              // Key outcomes preview
+              if (item.keyOutcomes != null) ...[
+                const SizedBox(height: 10),
+                const Divider(height: 1),
+                const SizedBox(height: 10),
+                Text(
+                  item.keyOutcomes!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              // Admin feedback preview
+              if (item.adminFeedback != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: status == DailyReportStatus.approved
+                        ? Colors.green.withOpacity(0.07)
+                        : Colors.red.withOpacity(0.07),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: status == DailyReportStatus.approved
+                          ? Colors.green.withOpacity(0.3)
+                          : Colors.red.withOpacity(0.3),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        status == DailyReportStatus.approved
+                            ? Icons.check_circle_outline
+                            : Icons.cancel_outlined,
+                        size: 14,
+                        color: status == DailyReportStatus.approved
+                            ? Colors.green
+                            : Colors.red,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          item.adminFeedback!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+}
+
+// === FILE: lib/features/daily_report/presentation/widgets/daily_report_list_row.dart ===
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../domain/entities/daily_report_entity.dart';
+import '../../domain/value_objects/daily_report_status.dart';
+import 'daily_report_status_badge.dart';
+
+// ─── List Row ──────────────────────────────────────────────────────────────
+
+class DailyReportListRow extends StatelessWidget {
+  final DailyReportEntity item;
+
+  const DailyReportListRow({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = DailyReportStatusX.fromString(item.status);
+    final visitCount = item.visitedCustomers?.length ?? 0;
+
+    return InkWell(
+      onTap: () => context.push('/daily-reports/${item.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            // Status indicator dot
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: status.color,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Report info
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        item.reportNumber ?? 'Report',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (item.isCustomized) ...[
+                        const SizedBox(width: 6),
+                        Icon(Icons.edit_note,
+                            size: 12,
+                            color: theme.colorScheme.tertiary),
+                      ],
+                    ],
+                  ),
+                  Text(
+                    item.officerName ?? 'Unknown Officer',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Date
+            Text(
+              _formatDate(item.reportDate),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Visits count
+            SizedBox(
+              width: 60,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.store_outlined,
+                      size: 13, color: theme.colorScheme.outline),
+                  const SizedBox(width: 3),
+                  Text(
+                    '$visitCount',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            DailyReportStatusBadge(status: status, compact: true),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right,
+                size: 18, color: theme.colorScheme.outline),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${months[date.month - 1]} ${date.day}';
+  }
+}
+
+// ─── Table Row ─────────────────────────────────────────────────────────────
+
+class DailyReportTableRow extends StatelessWidget {
+  final DailyReportEntity item;
+  final bool isHeader;
+
+  const DailyReportTableRow({super.key, required this.item, this.isHeader = false});
+
+  static Widget header(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.5,
+    );
+    return Container(
+      color: theme.colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          SizedBox(width: 110, child: Text('REPORT NO.', style: style)),
+          SizedBox(width: 150, child: Text('OFFICER', style: style)),
+          SizedBox(width: 100, child: Text('DATE', style: style)),
+          SizedBox(width: 60, child: Text('VISITS', style: style)),
+          Expanded(child: Text('STATUS', style: style)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = DailyReportStatusX.fromString(item.status);
+    final visitCount = item.visitedCustomers?.length ?? 0;
+
+    return InkWell(
+      onTap: () => context.push('/daily-reports/${item.id}'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 110,
+              child: Text(
+                item.reportNumber ?? '—',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 150,
+              child: Text(
+                item.officerName ?? '—',
+                style: theme.textTheme.bodySmall,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(
+              width: 100,
+              child: Text(
+                _formatDate(item.reportDate),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 60,
+              child: Text(
+                '$visitCount',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+            Expanded(
+              child: DailyReportStatusBadge(status: status, compact: true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+}
+
+// === FILE: lib/features/daily_report/presentation/widgets/daily_report_status_badge.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/value_objects/daily_report_status.dart';
+
+class DailyReportStatusBadge extends StatelessWidget {
+  final DailyReportStatus status;
+  final bool compact;
+
+  const DailyReportStatusBadge({
+    super.key,
+    required this.status,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = status.color;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 12,
+        vertical: compact ? 3 : 5,
+      ),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            status.displayName,
+            style: TextStyle(
+              color: color,
+              fontSize: compact ? 11 : 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/daily_report/presentation/widgets/rich_text_field.dart ===
+import 'package:flutter/material.dart';
+
+/// A rich-text-capable input field supporting:
+/// - Numbered lists: type "1. " → auto-continues "2. " on next line
+/// - Bullet lists: type "- " → auto-continues "- " on next line
+/// - Bold: wrap selection with **text**
+/// - The toolbar shows formatting actions above the keyboard
+class RichTextField extends StatefulWidget {
+  final TextEditingController controller;
+  final String label;
+  final String? hint;
+  final int minLines;
+  final int maxLines;
+  final bool highlight;
+
+  const RichTextField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.hint,
+    this.minLines = 3,
+    this.maxLines = 8,
+    this.highlight = false,
+  });
+
+  @override
+  State<RichTextField> createState() => _RichTextFieldState();
+}
+
+class _RichTextFieldState extends State<RichTextField> {
+  late final FocusNode _focusNode;
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode = FocusNode()
+      ..addListener(() => setState(() => _focused = _focusNode.hasFocus));
+    widget.controller.addListener(_onTextChanged);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(() {});
+    widget.controller.removeListener(_onTextChanged);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _onTextChanged() {
+    final text = widget.controller.text;
+    final selection = widget.controller.selection;
+    if (!selection.isValid || selection.baseOffset != selection.extentOffset) {
+      return;
+    }
+    final cursor = selection.baseOffset;
+    if (cursor <= 0 || cursor > text.length) return;
+
+    if (text[cursor - 1] != '\n') return;
+
+    final beforeCursor = text.substring(0, cursor - 1);
+    final lastNewline = beforeCursor.lastIndexOf('\n');
+    final prevLine = beforeCursor.substring(lastNewline + 1);
+
+    String? prefix;
+
+    final numberedMatch = RegExp(r'^(\d+)\.\s').firstMatch(prevLine);
+    if (numberedMatch != null) {
+      final num = int.parse(numberedMatch.group(1)!) + 1;
+      prefix = '$num. ';
+    }
+
+    if (prefix == null && prevLine.startsWith('- ')) {
+      if (prevLine.trim() == '-') {
+        final newText =
+            text.substring(0, cursor - 1 - prevLine.length) +
+            text.substring(cursor - 1);
+        widget.controller.value = TextEditingValue(
+          text: newText,
+          selection: TextSelection.collapsed(
+            offset: cursor - 1 - prevLine.length,
+          ),
+        );
+        return;
+      }
+      prefix = '- ';
+    }
+
+    if (prefix == null) return;
+
+    final newText = text.substring(0, cursor) + prefix + text.substring(cursor);
+    widget.controller.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: cursor + prefix.length),
+    );
+  }
+
+  void _insertBullet() {
+    final c = widget.controller;
+    final sel = c.selection;
+    final text = c.text;
+    final cursor = sel.isValid ? sel.baseOffset : text.length;
+
+    final before = text.substring(0, cursor);
+    final lineStart = before.lastIndexOf('\n') + 1;
+    final linePrefix = before.substring(lineStart);
+
+    String insert;
+    int newCursor;
+
+    if (linePrefix.isEmpty || linePrefix == '\n') {
+      insert = '- ';
+      newCursor = cursor + 2;
+    } else {
+      insert = '\n- ';
+      newCursor = cursor + 3;
+    }
+
+    final newText = text.substring(0, cursor) + insert + text.substring(cursor);
+    c.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newCursor),
+    );
+  }
+
+  void _insertNumbered() {
+    final c = widget.controller;
+    final sel = c.selection;
+    final text = c.text;
+    final cursor = sel.isValid ? sel.baseOffset : text.length;
+
+    final before = text.substring(0, cursor);
+    final lineStart = before.lastIndexOf('\n') + 1;
+    final linePrefix = before.substring(lineStart);
+
+    int nextNum = 1;
+    final lines = before.split('\n');
+    for (final line in lines.reversed) {
+      final m = RegExp(r'^(\d+)\.\s').firstMatch(line);
+      if (m != null) {
+        nextNum = int.parse(m.group(1)!) + 1;
+        break;
+      }
+    }
+
+    String insert;
+    int newCursor;
+
+    if (linePrefix.isEmpty) {
+      insert = '$nextNum. ';
+      newCursor = cursor + insert.length;
+    } else {
+      insert = '\n$nextNum. ';
+      newCursor = cursor + insert.length;
+    }
+
+    final newText = text.substring(0, cursor) + insert + text.substring(cursor);
+    c.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newCursor),
+    );
+  }
+
+  void _wrapBold() {
+    final c = widget.controller;
+    final sel = c.selection;
+    if (!sel.isValid || sel.isCollapsed) return;
+    final text = c.text;
+    final selected = sel.textInside(text);
+    final newText = text.replaceRange(sel.start, sel.end, '**$selected**');
+    c.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(
+        offset: sel.start + selected.length + 4,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = widget.highlight
+        ? theme.colorScheme.tertiary
+        : theme.colorScheme.primary;
+
+    final enabledBorder = widget.highlight
+        ? OutlineInputBorder(
+            borderSide: BorderSide(color: color.withValues(alpha: 0.5)),
+          )
+        : const OutlineInputBorder();
+
+    final focusedBorder = widget.highlight
+        ? OutlineInputBorder(borderSide: BorderSide(color: color, width: 2))
+        : null;
+
+    final labelStyle = widget.highlight ? TextStyle(color: color) : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedCrossFade(
+          duration: const Duration(milliseconds: 180),
+          crossFadeState: _focused
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+          firstChild: const SizedBox(height: 0),
+          secondChild: Container(
+            height: 36,
+            margin: const EdgeInsets.only(bottom: 4),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                _ToolbarButton(
+                  icon: Icons.format_list_bulleted,
+                  tooltip: 'Bullet list',
+                  onTap: _insertBullet,
+                ),
+                _ToolbarButton(
+                  icon: Icons.format_list_numbered,
+                  tooltip: 'Numbered list',
+                  onTap: _insertNumbered,
+                ),
+                _ToolbarButton(
+                  icon: Icons.format_bold,
+                  tooltip: 'Bold (select text first)',
+                  onTap: _wrapBold,
+                ),
+                const VerticalDivider(width: 1, indent: 6, endIndent: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    '**bold**  •  - bullet  •  1. numbered',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        TextFormField(
+          controller: widget.controller,
+          focusNode: _focusNode,
+          minLines: widget.minLines,
+          maxLines: widget.maxLines,
+          keyboardType: TextInputType.multiline,
+          decoration: InputDecoration(
+            labelText: widget.label,
+            hintText: widget.hint,
+            border: const OutlineInputBorder(),
+            enabledBorder: enabledBorder,
+            focusedBorder: focusedBorder,
+            alignLabelWithHint: true,
+            labelStyle: labelStyle,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ToolbarButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _ToolbarButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Icon(
+            icon,
+            size: 18,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+

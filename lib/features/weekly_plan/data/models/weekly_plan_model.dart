@@ -40,7 +40,8 @@ class WeeklyPlanItemModel extends WeeklyPlanItemEntity {
         if (plannedStartTime != null) 'planned_start_time': plannedStartTime,
         if (plannedEndTime != null) 'planned_end_time': plannedEndTime,
         if (notes != null) 'notes': notes,
-        'item_type': customerId != null ? 'customer_visit' : 'general',
+        if (customerId != null) 'item_type': 'customer_visit',
+        // 'item_type': customerId != null ? 'customer_visit' : 'general',
       };
 
   factory WeeklyPlanItemModel.fromEntity(WeeklyPlanItemEntity e) =>
@@ -100,8 +101,7 @@ class WeeklyPlanModel extends WeeklyPlanEntity {
           : null,
       rejectionReason: json['rejection_reason'] as String?,
       items: rawItems
-          .map((e) =>
-              WeeklyPlanItemModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => WeeklyPlanItemModel.fromJson(e as Map<String, dynamic>))
           .toList(),
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'].toString())

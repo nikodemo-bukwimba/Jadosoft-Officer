@@ -1,8 +1,9 @@
 ﻿// ================================================================
 // lib_all_source.txt
-// Generated : 2026-04-13 17:19:13
-// Files     : 419
-// Usage     : Upload to Claude Project documents as reference.
+// Project Type : Flutter/Dart
+// Generated    : 2026-04-20 07:47:20
+// Files        : 420
+// Usage        : Upload to Claude Project documents as reference.
 // ================================================================
 
 // === FILE: lib/app/app.dart ===
@@ -282,7 +283,7 @@ class AppRouter {
       redirect: (context, state) =>
           _redirect(authBloc.state, state.matchedLocation),
       routes: [
-        GoRoute(path: splash, builder: (_, _) => const _SplashScreen()),
+        GoRoute(path: splash, builder: (context, state) => const _SplashScreen()),
 
         GoRoute(
           path: login,
@@ -311,11 +312,11 @@ class AppRouter {
         ),
         GoRoute(
           path: wrongApp,
-          builder: (_, _) => const WrongAppPage(officerInAdminApp: false),
+          builder: (context, state) => const WrongAppPage(officerInAdminApp: false),
         ),
         GoRoute(
           path: pendingActivation,
-          builder: (_, _) => const PendingActivationPage(),
+          builder: (context, state) => const PendingActivationPage(),
         ),
 
         GoRoute(
@@ -364,16 +365,16 @@ class AppRouter {
             );
           },
           routes: [
-            GoRoute(path: home, builder: (_, _) => const HomeTab()),
-            GoRoute(path: profile, builder: (_, _) => const ProfilePage()),
+            GoRoute(path: home, builder: (context, state) => const HomeTab()),
+            GoRoute(path: profile, builder: (context, state) => const ProfilePage()),
 
             // ── Cart ───────────────────────────────────────
-            GoRoute(path: cart, builder: (_, _) => const CartPage()),
+            GoRoute(path: cart, builder: (context, state) => const CartPage()),
 
             // ── Checkout ───────────────────────────────────
             GoRoute(
               path: checkout,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<OrderBloc>(),
                 child: const CheckoutPage(),
               ),
@@ -383,7 +384,7 @@ class AppRouter {
             // List MUST come before detail so GoRouter evaluates it first.
             GoRoute(
               path: productCatalogList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<ProductBloc>()..add(ProductLoadAllRequested()),
                 child: const ProductListPage(),
@@ -404,7 +405,7 @@ class AppRouter {
             // ── Promotions (read-only feed) ────────────────
             GoRoute(
               path: promotionFeedList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<PromotionBloc>()..add(PromotionLoadAllRequested()),
                 child: const PromotionListPage(),
@@ -425,7 +426,7 @@ class AppRouter {
             // ── Conversations ──────────────────────────────
             GoRoute(
               path: conversationList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<ConversationBloc>()..add(ConversationLoadAllRequested()),
                 child: const ConversationListPage(),
@@ -447,7 +448,7 @@ class AppRouter {
             // ── Customers ──────────────────────────────────
             GoRoute(
               path: customerList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<CustomerBloc>()..add(CustomerLoadAllRequested()),
                 child: const CustomerListPage(),
@@ -455,7 +456,7 @@ class AppRouter {
             ),
             GoRoute(
               path: customerCreate,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<CustomerBloc>(),
                 child: const CustomerFormPage(),
               ),
@@ -486,7 +487,7 @@ class AppRouter {
             // ── Notification Inbox ─────────────────────────
             GoRoute(
               path: notificationInboxList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<NotificationInboxBloc>()
                       ..add(NotificationInboxLoadAllRequested()),
@@ -509,7 +510,7 @@ class AppRouter {
             // ── Officer Dashboard ──────────────────────────
             GoRoute(
               path: officerDashboard,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<OfficerDashboardCubit>(),
                 child: const OfficerDashboardDashboardPage(),
               ),
@@ -518,14 +519,14 @@ class AppRouter {
             // ── Orders ─────────────────────────────────────────
             GoRoute(
               path: orderCreate,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<OrderBloc>(),
                 child: const OrderFormPage(),
               ),
             ),
             GoRoute(
               path: orderList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<OrderBloc>()..add(OrderLoadAllRequested()),
                 child: const OrderListPage(),
               ),
@@ -545,7 +546,7 @@ class AppRouter {
             // ── Payments ───────────────────────────────────
             GoRoute(
               path: paymentList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<PaymentBloc>()..add(PaymentLoadAllRequested()),
                 child: const PaymentListPage(),
@@ -566,7 +567,7 @@ class AppRouter {
             // ── Weekly Plan ────────────────────────────────
             GoRoute(
               path: weeklyPlanList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<WeeklyPlanBloc>()..add(WeeklyPlanLoadAllRequested()),
                 child: const WeeklyPlanListPage(),
@@ -574,7 +575,7 @@ class AppRouter {
             ),
             GoRoute(
               path: weeklyPlanCreate,
-              builder: (_, _) => MultiBlocProvider(
+              builder: (context, state) => MultiBlocProvider(
                 providers: [
                   BlocProvider(create: (_) => sl<WeeklyPlanBloc>()),
                   BlocProvider(
@@ -642,7 +643,7 @@ class AppRouter {
             // ── Daily Report ───────────────────────────────
             GoRoute(
               path: dailyReportList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<DailyReportBloc>()..add(DailyReportLoadAllRequested()),
                 child: const DailyReportListPage(),
@@ -650,7 +651,7 @@ class AppRouter {
             ),
             GoRoute(
               path: dailyReportCreate,
-              builder: (_, _) => MultiBlocProvider(
+              builder: (context, state) => MultiBlocProvider(
                 providers: [
                   BlocProvider(create: (_) => sl<DailyReportBloc>()),
                   BlocProvider(create: (_) => sl<VisitBloc>()),
@@ -679,14 +680,14 @@ class AppRouter {
             // as a literal path, not as an :id parameter.
             GoRoute(
               path: visitList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<VisitBloc>()..add(VisitLoadAllRequested()),
                 child: const VisitListPage(),
               ),
             ),
             GoRoute(
               path: visitCreate,
-              builder: (_, _) => MultiBlocProvider(
+              builder: (context, state) => MultiBlocProvider(
                 providers: [
                   BlocProvider(create: (_) => sl<VisitBloc>()),
                   BlocProvider(
@@ -900,7 +901,15 @@ abstract class ShellNavItems {
         path: AppRouter.customerList,
       ),
 
-      // 4 — Messages
+      // 4 — Orders  ← ADD THIS
+      NavItem(
+        id: 'orders',
+        label: 'Orders',
+        icon: Icons.receipt_long_outlined,
+        path: AppRouter.orderList,
+      ),
+
+      // 5 — Messages
       NavItem(
         id: 'conversations',
         label: 'Messages',
@@ -908,20 +917,12 @@ abstract class ShellNavItems {
         path: AppRouter.conversationList,
       ),
 
-      // 5 — Notifications
+      // 6 — Notifications
       NavItem(
         id: 'notifications',
         label: 'Alerts',
         icon: Icons.notifications_outlined,
         path: AppRouter.notificationInboxList,
-      ),
-
-      // 6 — Dashboard
-      NavItem(
-        id: 'dashboard',
-        label: 'Dashboard',
-        icon: Icons.dashboard_outlined,
-        path: AppRouter.officerDashboard,
       ),
 
       // 7 — Profile
@@ -932,7 +933,7 @@ abstract class ShellNavItems {
         path: AppRouter.profile,
       ),
 
-      // 8 — More (visits, weekly plans, daily reports — pages not yet generated)
+      // 8 — More
       NavItem(
         id: 'home',
         label: 'More',
@@ -942,6 +943,7 @@ abstract class ShellNavItems {
     ];
   }
 }
+
 
 // === FILE: lib/app/shell/shell_page.dart ===
 // shell_page.dart
@@ -986,7 +988,6 @@ class _HomeContent extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-
                 _FeatureSection(
                   title: 'Shop',
                   subtitle: 'Browse products and active promotions',
@@ -1006,9 +1007,7 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 28),
-
                 _FeatureSection(
                   title: 'Field Work',
                   subtitle: 'Visits, weekly plans and daily reports',
@@ -1034,9 +1033,7 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 28),
-
                 _FeatureSection(
                   title: 'My Customers',
                   subtitle: 'Register and manage customers',
@@ -1050,9 +1047,27 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 28),
-
+                _FeatureSection(
+                  title: 'Orders',
+                  subtitle: 'Place and manage customer orders',
+                  accentColor: const Color(0xFF5C6BC0),
+                  items: [
+                    _FeatureItem(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'All Orders',
+                      path: AppRouter.orderList,
+                      accent: const Color(0xFF5C6BC0),
+                    ),
+                    _FeatureItem(
+                      icon: Icons.add_shopping_cart_outlined,
+                      label: 'New Order',
+                      path: AppRouter.orderCreate,
+                      accent: const Color(0xFF3949AB),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
                 _FeatureSection(
                   title: 'Communication',
                   subtitle: 'Messages and notifications',
@@ -1072,9 +1087,7 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 28),
-
                 _FeatureSection(
                   title: 'My Account',
                   subtitle: 'Dashboard and profile',
@@ -1094,7 +1107,6 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ],
                 ),
-
               ]),
             ),
           ),
@@ -1176,8 +1188,8 @@ class _GreetingHeader extends StatelessWidget {
                 if (user.primaryRole != null) ...[
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                       color: scheme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
@@ -1268,7 +1280,11 @@ class _FeatureSection extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final crossAxisCount = width < 400 ? 2 : width < 700 ? 3 : 4;
+            final crossAxisCount = width < 400
+                ? 2
+                : width < 700
+                    ? 3
+                    : 4;
             final childAspectRatio = width < 400 ? 1.15 : 1.2;
             return GridView.count(
               crossAxisCount: crossAxisCount,
@@ -1356,6 +1372,7 @@ class _FeatureItem {
     required this.accent,
   });
 }
+
 
 // === FILE: lib/app/shell/shell_page_home_tab.dart ===
 // shell_page_home_tab.dart
@@ -2031,6 +2048,11 @@ import 'package:jadosoft_officer/features/order/presentation/bloc/order_bloc.dar
 import 'package:jadosoft_officer/features/order/domain/usecases/update_order_usecase.dart';
 import 'package:jadosoft_officer/features/order/domain/usecases/delete_order_usecase.dart';
 import 'package:jadosoft_officer/features/order/domain/usecases/mark_order_paid_usecase.dart';
+import '../../features/order/data/repositories/order_repository_impl.dart';
+import '../../features/order/domain/repositories/order_repository.dart';
+import '../../features/order/domain/usecases/get_all_order_usecase.dart';
+import '../../features/order/domain/usecases/get_order_usecase.dart';
+import '../../features/order/domain/services/order_domain_service.dart';
 
 // Payments (L1)
 import 'package:jadosoft_officer/features/payment/data/datasources/payment_remote_datasource.dart';
@@ -2279,6 +2301,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<ConversationRemoteDataSource>(
     () => ConversationMockDataSource(),
   );
+  // sl.registerLazySingleton<ConversationRemoteDataSource>(
+  //   () => ConversationRemoteDataSourceImpl(),
+  // );
   sl.registerLazySingleton<ConversationRepository>(
     () => ConversationRepositoryImpl(remoteDataSource: sl()),
   );
@@ -2297,16 +2322,24 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 10. Orders (L3) ────────────────────────────────────────
+// ── 10. Orders (L3) ────────────────────────────────────────
   sl.registerLazySingleton<OrderRemoteDataSource>(
     () => OrderRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
+  sl.registerLazySingleton<OrderRepository>(
+    () => OrderRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton(() => GetAllOrderUseCase(sl())); // positional
+  sl.registerLazySingleton(() => GetOrderUseCase(sl())); // positional
   sl.registerLazySingleton(
     () => CreateOrderUseCase(repository: sl()),
   );
   sl.registerLazySingleton(() => UpdateOrderUseCase(sl()));
   sl.registerLazySingleton(() => DeleteOrderUseCase(sl()));
   sl.registerLazySingleton(() => MarkOrderPaidUseCase(sl()));
+  sl.registerLazySingleton(
+    () => OrderDomainService(repository: sl()),
+  );
   sl.registerFactory<OrderBloc>(
     () => OrderBloc(
       getAllUseCase: sl(),
@@ -2435,7 +2468,6 @@ Future<void> initDependencies() async {
       checkInUseCase: sl(),
       checkOutUseCase: sl(),
       uploadAttachmentUseCase: sl(),
-      dataSource: sl<VisitRemoteDataSource>(),
     ),
   );
 
@@ -2675,8 +2707,8 @@ class AppConstants {
   // ── API ────────────────────────────────────────────────────
   // local        → http://localhost:8000/api
   // production   → https://dev.halasoftware.com/api
-  //static const String baseUrl = 'http://localhost:8000/api/v1';
-  static const String baseUrl = 'http://192.168.100.119:8000/api/v1';
+  static const String baseUrl = 'http://localhost:8000/api/v1/';
+  // static const String baseUrl = 'http://192.168.100.119:8000/api/v1';
 
   // ── Network timeouts ───────────────────────────────────────
   static const int connectTimeoutSeconds = 15;
@@ -9632,10 +9664,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<AuthMeResponse> getAuthMe() async {
     try {
-      final response = await _dio.get(
-        '/auth/me',
-        queryParameters: {'org_id': '01KM3J1485S5T17RXQ6JRWF8JR'},
-      );
+      final response = await _dio.get('/auth/me'); // ← remove queryParameters
       final raw = response.data;
 
       if (raw == null) {
@@ -9646,14 +9675,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         throw const ServerException('Unexpected response format from /auth/me');
       }
 
-      // NEW: response is { user: {...}, permissions: [...] }
-      // Extract user object and permissions separately
-      final userJson =
-          raw['user'] as Map<String, dynamic>? ??
-          raw; // fallback to flat if no 'user' key
+      final userJson = raw['user'] as Map<String, dynamic>? ?? raw;
       final user = UserModel.fromJson(userJson);
 
-      // Permissions are at TOP LEVEL, not inside user
       final rawPerms = raw['permissions'] as List<dynamic>? ?? [];
       final permissions = rawPerms
           .map((p) => PermissionModel.fromJson(p as Map<String, dynamic>))
@@ -13272,7 +13296,7 @@ class CartPage extends StatelessWidget {
                 child: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   itemCount: state.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  separatorBuilder: (context, state) => const SizedBox(height: 12),
                   itemBuilder: (_, i) =>
                       _CartItemCard(item: state.items[i]),
                 ),
@@ -22267,7 +22291,7 @@ class CustomerDetailPage extends StatelessWidget {
 // === FILE: lib/features/customer/presentation/pages/customer_form_page.dart ===
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:location/location.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../bloc/customer_bloc.dart';
 import '../bloc/customer_event.dart';
@@ -22392,27 +22416,30 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
 
   Future<void> _captureGps() async {
     if (!mounted) return;
+
     setState(() => _gpsLoading = true);
+
     try {
-      final loc = Location();
-      bool serviceEnabled = await loc.serviceEnabled();
+      // 1. Check if location services are enabled
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        serviceEnabled = await loc.requestService();
-        if (!serviceEnabled) {
-          if (mounted) {
-            setState(() => _gpsLoading = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('GPS service is disabled')),
-            );
-          }
-          return;
+        if (mounted) {
+          setState(() => _gpsLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('GPS service is disabled')),
+          );
         }
+        return;
       }
-      PermissionStatus permission = await loc.hasPermission();
-      if (permission == PermissionStatus.denied) {
-        permission = await loc.requestPermission();
+
+      // 2. Check permission
+      LocationPermission permission = await Geolocator.checkPermission();
+
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
       }
-      if (permission == PermissionStatus.deniedForever) {
+
+      if (permission == LocationPermission.deniedForever) {
         if (mounted) {
           setState(() => _gpsLoading = false);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -22425,24 +22452,31 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
         }
         return;
       }
-      if (permission != PermissionStatus.granted) {
+
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
         if (mounted) setState(() => _gpsLoading = false);
         return;
       }
-      final data = await loc.getLocation();
+
+      // 3. Get position
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
       if (mounted) {
         setState(() {
-          _gpsLatCtl.text = data.latitude?.toStringAsFixed(6) ?? '';
-          _gpsLngCtl.text = data.longitude?.toStringAsFixed(6) ?? '';
+          _gpsLatCtl.text = position.latitude.toStringAsFixed(6);
+          _gpsLngCtl.text = position.longitude.toStringAsFixed(6);
           _gpsLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() => _gpsLoading = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('GPS error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('GPS error: $e')),
+        );
       }
     }
   }
@@ -22492,9 +22526,8 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
             key: _formKey,
             child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: isWide
-                    ? MediaQuery.of(context).size.width * 0.1
-                    : 16,
+                horizontal:
+                    isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
                 vertical: 16,
               ),
               child: ConstrainedBox(
@@ -22714,7 +22747,9 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                       children: [
                         Text(
                           'GPS Coordinates',
-                          style: Theme.of(context).textTheme.bodySmall
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
                               ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                         const Spacer(),
@@ -22848,12 +22883,12 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
   }
 
   Widget _sectionLabel(BuildContext context, String text) => Text(
-    text,
-    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-      color: Theme.of(context).colorScheme.primary,
-      fontWeight: FontWeight.w700,
-    ),
-  );
+        text,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+      );
 
   Widget _field(
     TextEditingController ctl,
@@ -22862,49 +22897,51 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     bool required = false,
     TextInputType? keyboard,
     int maxLines = 1,
-  }) => TextFormField(
-    controller: ctl,
-    decoration: InputDecoration(
-      labelText: label,
-      border: const OutlineInputBorder(),
-      prefixIcon: Icon(icon),
-    ),
-    keyboardType: keyboard,
-    maxLines: maxLines,
-    textCapitalization: keyboard == null
-        ? TextCapitalization.words
-        : TextCapitalization.none,
-    validator: required
-        ? (v) {
-            if (v == null || v.trim().isEmpty) return '$label is required';
-            return null;
-          }
-        : null,
-  );
+  }) =>
+      TextFormField(
+        controller: ctl,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          prefixIcon: Icon(icon),
+        ),
+        keyboardType: keyboard,
+        maxLines: maxLines,
+        textCapitalization: keyboard == null
+            ? TextCapitalization.words
+            : TextCapitalization.none,
+        validator: required
+            ? (v) {
+                if (v == null || v.trim().isEmpty) return '$label is required';
+                return null;
+              }
+            : null,
+      );
 
   Widget _dropdown(
     String label,
     List<String> items,
     String? value,
     ValueChanged<String?> onChanged,
-  ) => DropdownButtonFormField<String>(
-    value: value,
-    isExpanded: true,
-    decoration: InputDecoration(
-      labelText: label,
-      border: const OutlineInputBorder(),
-      prefixIcon: const Icon(Icons.arrow_drop_down),
-    ),
-    items: items
-        .map(
-          (e) => DropdownMenuItem(
-            value: e,
-            child: Text(e[0].toUpperCase() + e.substring(1)),
-          ),
-        )
-        .toList(),
-    onChanged: onChanged,
-  );
+  ) =>
+      DropdownButtonFormField<String>(
+        value: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          prefixIcon: const Icon(Icons.arrow_drop_down),
+        ),
+        items: items
+            .map(
+              (e) => DropdownMenuItem(
+                value: e,
+                child: Text(e[0].toUpperCase() + e.substring(1)),
+              ),
+            )
+            .toList(),
+        onChanged: onChanged,
+      );
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
@@ -22915,48 +22952,48 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       final s = context.read<CustomerBloc>().state;
       if (s is CustomerDetailLoaded) {
         context.read<CustomerBloc>().add(
-          CustomerUpdateRequested(
-            s.item.copyWith(
-              name: _nameCtl.text.trim(),
-              phone: _phoneCtl.text.trim(),
-              email: _emailCtl.text.trim(),
-              whatsappNumber: _whatsappCtl.text.trim(),
-              address: _addressCtl.text.trim(),
-              city: _cityCtl.text.trim(),
-              county: _countyCtl.text.trim(),
-              latitude: lat,
-              longitude: lng,
-              notes: _notesCtl.text.trim(),
-              category: _category,
-              tier: _tier,
-              // assignedOfficerId intentionally not changed by officer
-            ),
-          ),
-        );
+              CustomerUpdateRequested(
+                s.item.copyWith(
+                  name: _nameCtl.text.trim(),
+                  phone: _phoneCtl.text.trim(),
+                  email: _emailCtl.text.trim(),
+                  whatsappNumber: _whatsappCtl.text.trim(),
+                  address: _addressCtl.text.trim(),
+                  city: _cityCtl.text.trim(),
+                  county: _countyCtl.text.trim(),
+                  latitude: lat,
+                  longitude: lng,
+                  notes: _notesCtl.text.trim(),
+                  category: _category,
+                  tier: _tier,
+                  // assignedOfficerId intentionally not changed by officer
+                ),
+              ),
+            );
       }
     } else {
       context.read<CustomerBloc>().add(
-        CustomerCreateRequested(
-          CreateCustomerParams(
-            name: _nameCtl.text.trim(),
-            customerType: _customerType,
-            category: _category,
-            tier: _tier,
-            phone: _phoneCtl.text.trim(),
-            email: _emailCtl.text.trim(),
-            whatsappNumber: _whatsappCtl.text.trim(),
-            address: _addressCtl.text.trim(),
-            city: _cityCtl.text.trim(),
-            county: _countyCtl.text.trim(),
-            latitude: lat,
-            longitude: lng,
-            notes: _notesCtl.text.trim(),
-            contactName: _contactNameCtl.text.trim(),
-            contactRole: _contactRole,
-            contactPhone: _contactPhoneCtl.text.trim(),
-          ),
-        ),
-      );
+            CustomerCreateRequested(
+              CreateCustomerParams(
+                name: _nameCtl.text.trim(),
+                customerType: _customerType,
+                category: _category,
+                tier: _tier,
+                phone: _phoneCtl.text.trim(),
+                email: _emailCtl.text.trim(),
+                whatsappNumber: _whatsappCtl.text.trim(),
+                address: _addressCtl.text.trim(),
+                city: _cityCtl.text.trim(),
+                county: _countyCtl.text.trim(),
+                latitude: lat,
+                longitude: lng,
+                notes: _notesCtl.text.trim(),
+                contactName: _contactNameCtl.text.trim(),
+                contactRole: _contactRole,
+                contactPhone: _contactPhoneCtl.text.trim(),
+              ),
+            ),
+          );
     }
   }
 }
@@ -23840,10 +23877,10 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   DailyReportRemoteDataSourceImpl({
     required Dio dio,
     required OrgContext orgContext,
-  }) : _dio = dio,
-       _orgContext = orgContext;
+  })  : _dio = dio,
+        _orgContext = orgContext;
 
-  String get _base => '/pharma/${_orgContext.effectiveOrgId}/reports';
+  String get _base => '/pharma/orgs/${_orgContext.effectiveOrgId}/reports';
 
   @override
   Future<List<DailyReportModel>> getAll() async {
@@ -23864,7 +23901,8 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   @override
   Future<DailyReportModel> getById(String id) async {
     try {
-      final response = await _dio.get('$_base/$id');
+      // Correct route: /pharma/reports/{id} not /pharma/orgs/{orgId}/reports/{id}
+      final response = await _dio.get('/pharma/reports/$id');
       final data = response.data['data'] ?? response.data;
       return DailyReportModel.fromJson(data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -23875,9 +23913,36 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   @override
   Future<DailyReportModel> create(Map<String, dynamic> data) async {
     try {
-      final response = await _dio.post(_base, data: data);
-      final body = response.data['data'] ?? response.data;
-      return DailyReportModel.fromJson(body as Map<String, dynamic>);
+      // Backend uses get-or-create pattern: GET today auto-creates the draft.
+      // We first get/create via today endpoint, then PATCH the content.
+      final todayResponse = await _dio.get(
+        '/pharma/reports/today',
+        queryParameters: {'org_id': _orgContext.effectiveOrgId},
+      );
+      final body = todayResponse.data['data'] ?? todayResponse.data;
+      final report = DailyReportModel.fromJson(body as Map<String, dynamic>);
+
+      // Now patch the content fields onto the created draft
+      final patchData = <String, dynamic>{};
+      if (data['key_outcomes'] != null)
+        patchData['summary'] = data['key_outcomes'];
+      if (data['challenges_faced'] != null)
+        patchData['challenges'] = data['challenges_faced'];
+      if (data['next_day_plan'] != null)
+        patchData['next_day_plan'] = data['next_day_plan'];
+      if (data['custom_body'] != null)
+        patchData['achievements'] = data['custom_body'];
+
+      if (patchData.isNotEmpty) {
+        final patchResponse = await _dio.patch(
+          '/pharma/reports/${report.id}',
+          data: patchData,
+        );
+        final patched = patchResponse.data['data'] ?? patchResponse.data;
+        return DailyReportModel.fromJson(patched as Map<String, dynamic>);
+      }
+
+      return report;
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
@@ -23906,7 +23971,9 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   @override
   Future<DailyReportModel> submit(String id) async {
     try {
-      final response = await _dio.post('$_base/$id/submit');
+      // BEFORE (wrong): final response = await _dio.post('$_base/$id/submit');
+      // AFTER (correct):
+      final response = await _dio.post('/pharma/reports/$id/submit');
       final body = response.data['data'] ?? response.data;
       return DailyReportModel.fromJson(body as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -23923,7 +23990,9 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   }
 }
 
+
 // === FILE: lib/features/daily_report/data/models/daily_report_model.dart ===
+//Officer-app
 import '../../domain/entities/daily_report_entity.dart';
 
 class DailyReportModel extends DailyReportEntity {
@@ -23956,7 +24025,8 @@ class DailyReportModel extends DailyReportEntity {
   factory DailyReportModel.fromJson(Map<String, dynamic> json) {
     return DailyReportModel(
       id: json['id'] as String,
-      officerId: json['officer_id'] as String,
+      officerId:
+          (json['officer_id'] ?? json['officer_actor_id'] ?? '') as String,
       officerName: json['officer_name'] as String?,
       officerEmail: json['officer_email'] as String?,
       officerPhone: json['officer_phone'] as String?,
@@ -23973,45 +24043,46 @@ class DailyReportModel extends DailyReportEntity {
       visitedCustomers: json['visited_customers'] != null
           ? List<Map<String, dynamic>>.from(json['visited_customers'])
           : null,
-      keyOutcomes: json['key_outcomes'] as String?,
-      challengesFaced: json['challenges_faced'] as String?,
+      keyOutcomes: (json['key_outcomes'] ?? json['summary']) as String?,
+      challengesFaced:
+          (json['challenges_faced'] ?? json['challenges']) as String?,
       nextDayPlan: json['next_day_plan'] as String?,
-      customBody: json['custom_body'] as String?,
+      customBody: (json['custom_body'] ?? json['achievements']) as String?,
       isCustomized: json['is_customized'] as bool? ?? false,
       reviewedByName: json['reviewed_by_name'] as String?,
       reviewedByRole: json['reviewed_by_role'] as String?,
-      adminFeedback: json['admin_feedback'] as String?,
+      adminFeedback:
+          (json['admin_feedback'] ?? json['review_notes']) as String?,
       reviewDecision: json['review_decision'] as String?,
-      status: json['status'] as String,
+      status: (json['status'] ?? 'draft') as String,
       createdAt: DateTime.parse(json['created_at'] as String),
     );
   }
-
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'officer_id': officerId,
-    'officer_name': officerName,
-    'officer_email': officerEmail,
-    'officer_phone': officerPhone,
-    'officer_role': officerRole,
-    'officer_status': officerStatus,
-    'report_number': reportNumber,
-    'report_date': reportDate.toIso8601String(),
-    'submitted_at': submittedAt?.toIso8601String(),
-    'reviewed_at': reviewedAt?.toIso8601String(),
-    'visited_customers': visitedCustomers,
-    'key_outcomes': keyOutcomes,
-    'challenges_faced': challengesFaced,
-    'next_day_plan': nextDayPlan,
-    'custom_body': customBody,
-    'is_customized': isCustomized,
-    'reviewed_by_name': reviewedByName,
-    'reviewed_by_role': reviewedByRole,
-    'admin_feedback': adminFeedback,
-    'review_decision': reviewDecision,
-    'status': status,
-    'created_at': createdAt.toIso8601String(),
-  };
+        'id': id,
+        'officer_id': officerId,
+        'officer_name': officerName,
+        'officer_email': officerEmail,
+        'officer_phone': officerPhone,
+        'officer_role': officerRole,
+        'officer_status': officerStatus,
+        'report_number': reportNumber,
+        'report_date': reportDate.toIso8601String(),
+        'submitted_at': submittedAt?.toIso8601String(),
+        'reviewed_at': reviewedAt?.toIso8601String(),
+        'visited_customers': visitedCustomers,
+        'key_outcomes': keyOutcomes,
+        'challenges_faced': challengesFaced,
+        'next_day_plan': nextDayPlan,
+        'custom_body': customBody,
+        'is_customized': isCustomized,
+        'reviewed_by_name': reviewedByName,
+        'reviewed_by_role': reviewedByRole,
+        'admin_feedback': adminFeedback,
+        'review_decision': reviewDecision,
+        'status': status,
+        'created_at': createdAt.toIso8601String(),
+      };
 
   factory DailyReportModel.fromEntity(DailyReportEntity entity) {
     return DailyReportModel(
@@ -24041,6 +24112,7 @@ class DailyReportModel extends DailyReportEntity {
     );
   }
 }
+
 
 // === FILE: lib/features/daily_report/data/repositories/daily_report_repository_impl.dart ===
 import 'package:dartz/dartz.dart';
@@ -24974,6 +25046,7 @@ enum DailyReportFormNode { create, edit }
 
 
 // === FILE: lib/features/daily_report/presentation/pages/daily_report_detail_page.dart ===
+//Officer app
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -25065,7 +25138,9 @@ class _DetailView extends StatelessWidget {
                 runSpacing: 12,
                 children: [
                   _InfoBlock(label: 'Report Number', value: item.reportNumber),
-                  _InfoBlock(label: 'Report Date', value: _formatDate(item.reportDate)),
+                  _InfoBlock(
+                      label: 'Report Date',
+                      value: _formatDate(item.reportDate)),
                   _InfoBlock(
                     label: 'Submitted At',
                     value: item.submittedAt != null
@@ -25081,9 +25156,11 @@ class _DetailView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _SectionCard(
-              title: 'Visited Customers (${item.visitedCustomers?.length ?? 0})',
+              title:
+                  'Visited Customers (${item.visitedCustomers?.length ?? 0})',
               icon: Icons.store_outlined,
-              child: item.visitedCustomers == null || item.visitedCustomers!.isEmpty
+              child: item.visitedCustomers == null ||
+                      item.visitedCustomers!.isEmpty
                   ? Text(
                       'No visits recorded for this report.',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -25110,11 +25187,14 @@ class _DetailView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _ReportBodyField(label: 'Key Outcomes', value: item.keyOutcomes),
+                  _ReportBodyField(
+                      label: 'Key Outcomes', value: item.keyOutcomes),
                   const SizedBox(height: 12),
-                  _ReportBodyField(label: 'Challenges Faced', value: item.challengesFaced),
+                  _ReportBodyField(
+                      label: 'Challenges Faced', value: item.challengesFaced),
                   const SizedBox(height: 12),
-                  _ReportBodyField(label: 'Next Day Plan', value: item.nextDayPlan),
+                  _ReportBodyField(
+                      label: 'Next Day Plan', value: item.nextDayPlan),
                   if (item.isCustomized && item.customBody != null) ...[
                     const SizedBox(height: 12),
                     _ReportBodyField(
@@ -25141,7 +25221,8 @@ class _DetailView extends StatelessWidget {
                       spacing: 32,
                       runSpacing: 12,
                       children: [
-                        _InfoBlock(label: 'Reviewed By', value: item.reviewedByName),
+                        _InfoBlock(
+                            label: 'Reviewed By', value: item.reviewedByName),
                         _InfoBlock(label: 'Role', value: item.reviewedByRole),
                         _InfoBlock(
                           label: 'Decision',
@@ -25181,7 +25262,8 @@ class _DetailView extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(item.adminFeedback!, style: theme.textTheme.bodyMedium),
+                          Text(item.adminFeedback!,
+                              style: theme.textTheme.bodyMedium),
                         ],
                       ),
                     ),
@@ -25198,13 +25280,40 @@ class _DetailView extends StatelessWidget {
                 color: Theme.of(context).colorScheme.primary,
                 onPressed: () => _confirmSubmit(context, resubmit: false),
               ),
-            if (status == DailyReportStatus.rejected)
-              _OfficerActionButton(
-                label: 'Resubmit Report',
-                icon: Icons.refresh,
-                color: Colors.orange,
-                onPressed: () => _confirmSubmit(context, resubmit: true),
+// WITH this:
+            if (status == DailyReportStatus.rejected) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline,
+                        color: Colors.orange, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'This report was rejected. Edit it and resubmit.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Colors.orange.shade800,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              _OfficerActionButton(
+                label: 'Edit & Resubmit',
+                icon: Icons.edit_outlined,
+                color: Colors.orange,
+                onPressed: () => context.push('/daily-reports/${item.id}/edit'),
+              ),
+            ],
             const SizedBox(height: 32),
           ],
         ),
@@ -25216,7 +25325,8 @@ class _DetailView extends StatelessWidget {
     final bloc = context.read<DailyReportBloc>();
     showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
+        // use dialogContext, not context
         title: Text(resubmit ? 'Resubmit Report?' : 'Submit Report?'),
         content: Text(
           resubmit
@@ -25225,12 +25335,12 @@ class _DetailView extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext), // ← dialogContext
             child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext); // ← dialogContext
               if (resubmit) {
                 bloc.add(DailyReportResubmitRequested(item.id));
               } else {
@@ -25245,7 +25355,20 @@ class _DetailView extends StatelessWidget {
   }
 
   String _formatDate(DateTime d) {
-    const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     return '${m[d.month - 1]} ${d.day}, ${d.year}';
   }
 
@@ -25308,7 +25431,8 @@ class _CustomerVisitCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: theme.colorScheme.primaryContainer.withOpacity(0.4),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(10)),
             ),
             child: Row(
               children: [
@@ -25328,13 +25452,15 @@ class _CustomerVisitCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     data['customerBusinessName'] ?? '—',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 if (data['visitTime'] != null)
                   Row(
                     children: [
-                      Icon(Icons.access_time, size: 13, color: theme.colorScheme.outline),
+                      Icon(Icons.access_time,
+                          size: 13, color: theme.colorScheme.outline),
                       const SizedBox(width: 4),
                       Text(
                         data['visitTime'],
@@ -25356,10 +25482,15 @@ class _CustomerVisitCard extends StatelessWidget {
                   spacing: 32,
                   runSpacing: 12,
                   children: [
-                    _InfoBlock(label: 'Owner', value: data['customerOwnerName']),
+                    _InfoBlock(
+                        label: 'Owner', value: data['customerOwnerName']),
                     _InfoBlock(label: 'Phone', value: data['customerPhone']),
-                    _InfoBlock(label: 'Contact Person', value: data['customerContactPerson']),
-                    _InfoBlock(label: 'Contact Phone', value: data['customerContactPhone']),
+                    _InfoBlock(
+                        label: 'Contact Person',
+                        value: data['customerContactPerson']),
+                    _InfoBlock(
+                        label: 'Contact Phone',
+                        value: data['customerContactPhone']),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -25380,9 +25511,11 @@ class _CustomerVisitCard extends StatelessWidget {
                     children: products
                         .map(
                           (p) => Chip(
-                            label: Text(p, style: const TextStyle(fontSize: 11)),
+                            label:
+                                Text(p, style: const TextStyle(fontSize: 11)),
                             padding: EdgeInsets.zero,
-                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                           ),
                         )
                         .toList(),
@@ -25390,7 +25523,9 @@ class _CustomerVisitCard extends StatelessWidget {
                 ],
                 if (data['discussionSummary'] != null) ...[
                   const SizedBox(height: 10),
-                  _ReportBodyField(label: 'Discussion Summary', value: data['discussionSummary']),
+                  _ReportBodyField(
+                      label: 'Discussion Summary',
+                      value: data['discussionSummary']),
                 ],
                 if (data['visitNotes'] != null) ...[
                   const SizedBox(height: 8),
@@ -25438,7 +25573,8 @@ class _SectionCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: color.withOpacity(0.06),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(12)),
               border: Border(bottom: BorderSide(color: color.withOpacity(0.2))),
             ),
             child: Row(
@@ -25497,7 +25633,8 @@ class _ReportBodyField extends StatelessWidget {
   final String? value;
   final bool highlight;
 
-  const _ReportBodyField({required this.label, this.value, this.highlight = false});
+  const _ReportBodyField(
+      {required this.label, this.value, this.highlight = false});
 
   @override
   Widget build(BuildContext context) {
@@ -25538,6 +25675,7 @@ class _ReportBodyField extends StatelessWidget {
   }
 }
 
+
 // === FILE: lib/features/daily_report/presentation/pages/daily_report_form_page.dart ===
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25548,6 +25686,7 @@ import '../bloc/daily_report_bloc.dart';
 import '../bloc/daily_report_event.dart';
 import '../bloc/daily_report_state.dart';
 import '../widgets/rich_text_field.dart';
+import '../../domain/entities/daily_report_entity.dart';
 import '../../domain/usecases/create_daily_report_usecase.dart';
 import '../../../visit/presentation/bloc/visit_bloc.dart';
 import '../../../visit/presentation/bloc/visit_event.dart';
@@ -25583,10 +25722,17 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
   @override
   void initState() {
     super.initState();
-    _reportDateController.text = DateTime.now()
-        .toIso8601String()
-        .split('T')
-        .first;
+    _reportDateController.text =
+        DateTime.now().toIso8601String().split('T').first;
+
+    // In edit mode, load existing report and pre-populate fields
+    if (widget.mode == DailyReportFormNode.edit && widget.id != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context
+            .read<DailyReportBloc>()
+            .add(DailyReportLoadOneRequested(widget.id!));
+      });
+    }
   }
 
   @override
@@ -25608,6 +25754,23 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
       listeners: [
         BlocListener<DailyReportBloc, DailyReportState>(
           listener: (context, state) {
+            // ── Pre-populate form when editing ──────────────────
+            if (state is DailyReportDetailLoaded &&
+                widget.mode == DailyReportFormNode.edit) {
+              final r = state.item;
+              _reportDateController.text =
+                  r.reportDate.toIso8601String().split('T').first;
+              _keyOutcomesController.text = r.keyOutcomes ?? '';
+              _challengesFacedController.text = r.challengesFaced ?? '';
+              _nextDayPlanController.text = r.nextDayPlan ?? '';
+              _customBodyController.text = r.customBody ?? '';
+              if (r.visitedCustomers != null &&
+                  r.visitedCustomers!.isNotEmpty) {
+                setState(
+                    () => _visitedCustomers = List.from(r.visitedCustomers!));
+              }
+            }
+
             if (state is DailyReportOperationSuccess) {
               setState(() => _isSubmitting = false);
               Navigator.of(context).pop(true);
@@ -25629,8 +25792,7 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    '${state.visitedCustomers.length} visit${state.visitedCustomers.length == 1 ? '' : 's'} imported',
-                  ),
+                      '${state.visitedCustomers.length} visit(s) imported'),
                   backgroundColor: Colors.green,
                 ),
               );
@@ -25659,8 +25821,8 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
               }
 
               context.read<DailyReportBloc>().add(
-                DailyReportImportVisitsRequested(todayVisits),
-              );
+                    DailyReportImportVisitsRequested(todayVisits),
+                  );
             }
             // VisitEmpty: API returned 0 visits at all (new officer / no history)
             if (state is VisitEmpty) {
@@ -25760,10 +25922,8 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
                       lastDate: DateTime.now(),
                     );
                     if (picked != null) {
-                      _reportDateController.text = picked
-                          .toIso8601String()
-                          .split('T')
-                          .first;
+                      _reportDateController.text =
+                          picked.toIso8601String().split('T').first;
                     }
                   },
                   child: AbsorbPointer(
@@ -25792,17 +25952,19 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
                   ),
                   const SizedBox(height: 8),
                   ..._visitedCustomers.asMap().entries.map(
-                    (entry) => _VisitCustomerEditor(
-                      index: entry.key,
-                      data: entry.value,
-                      onChanged: (updated) {
-                        setState(() => _visitedCustomers[entry.key] = updated);
-                      },
-                      onRemove: () {
-                        setState(() => _visitedCustomers.removeAt(entry.key));
-                      },
-                    ),
-                  ),
+                        (entry) => _VisitCustomerEditor(
+                          index: entry.key,
+                          data: entry.value,
+                          onChanged: (updated) {
+                            setState(
+                                () => _visitedCustomers[entry.key] = updated);
+                          },
+                          onRemove: () {
+                            setState(
+                                () => _visitedCustomers.removeAt(entry.key));
+                          },
+                        ),
+                      ),
                   const SizedBox(height: 8),
                 ],
 
@@ -25872,30 +26034,61 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
 
     final officerId = GetIt.instance<OrgContext>().actorId ?? '';
 
-    context.read<DailyReportBloc>().add(
-      DailyReportCreateRequested(
-        CreateDailyReportParams(
-          officerId: officerId,
-          reportDate:
-              DateTime.tryParse(_reportDateController.text) ?? DateTime.now(),
-          keyOutcomes: _keyOutcomesController.text.trim().isEmpty
-              ? null
-              : _keyOutcomesController.text.trim(),
-          challengesFaced: _challengesFacedController.text.trim().isEmpty
-              ? null
-              : _challengesFacedController.text.trim(),
-          nextDayPlan: _nextDayPlanController.text.trim().isEmpty
-              ? null
-              : _nextDayPlanController.text.trim(),
-          customBody: _customBodyController.text.trim().isEmpty
-              ? null
-              : _customBodyController.text.trim(),
-          visitedCustomers: _visitedCustomers.isEmpty
-              ? null
-              : _visitedCustomers,
-        ),
-      ),
-    );
+    if (widget.mode == DailyReportFormNode.edit && widget.id != null) {
+      // Edit mode — update existing report
+      context.read<DailyReportBloc>().add(
+            DailyReportUpdateRequested(
+              DailyReportEntity(
+                id: widget.id!,
+                officerId: officerId,
+                reportDate: DateTime.tryParse(_reportDateController.text) ??
+                    DateTime.now(),
+                keyOutcomes: _keyOutcomesController.text.trim().isEmpty
+                    ? null
+                    : _keyOutcomesController.text.trim(),
+                challengesFaced: _challengesFacedController.text.trim().isEmpty
+                    ? null
+                    : _challengesFacedController.text.trim(),
+                nextDayPlan: _nextDayPlanController.text.trim().isEmpty
+                    ? null
+                    : _nextDayPlanController.text.trim(),
+                customBody: _customBodyController.text.trim().isEmpty
+                    ? null
+                    : _customBodyController.text.trim(),
+                visitedCustomers:
+                    _visitedCustomers.isEmpty ? null : _visitedCustomers,
+                isCustomized: _customBodyController.text.trim().isNotEmpty,
+                status: 'rejected', // still rejected until submitted
+                createdAt: DateTime.now(),
+              ),
+            ),
+          );
+    } else {
+      // Create mode — existing flow
+      context.read<DailyReportBloc>().add(
+            DailyReportCreateRequested(
+              CreateDailyReportParams(
+                officerId: officerId,
+                reportDate: DateTime.tryParse(_reportDateController.text) ??
+                    DateTime.now(),
+                keyOutcomes: _keyOutcomesController.text.trim().isEmpty
+                    ? null
+                    : _keyOutcomesController.text.trim(),
+                challengesFaced: _challengesFacedController.text.trim().isEmpty
+                    ? null
+                    : _challengesFacedController.text.trim(),
+                nextDayPlan: _nextDayPlanController.text.trim().isEmpty
+                    ? null
+                    : _nextDayPlanController.text.trim(),
+                customBody: _customBodyController.text.trim().isEmpty
+                    ? null
+                    : _customBodyController.text.trim(),
+                visitedCustomers:
+                    _visitedCustomers.isEmpty ? null : _visitedCustomers,
+              ),
+            ),
+          );
+    }
   }
 }
 
@@ -25954,8 +26147,7 @@ class _VisitCustomerEditorState extends State<_VisitCustomerEditor> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name =
-        widget.data['customerBusinessName'] as String? ??
+    final name = widget.data['customerBusinessName'] as String? ??
         'Visit ${widget.index + 1}';
 
     return Card(
@@ -26111,6 +26303,7 @@ class _InfoChip extends StatelessWidget {
 
 
 // === FILE: lib/features/daily_report/presentation/pages/daily_report_list_page.dart ===
+//Officer app
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -34998,6 +35191,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
   CustomerModel? _selectedCustomer;
   final List<_OrderLineItem> _lineItems = [];
 
+  bool _sendMobilePayment = false;
+  final _paymentPhoneCtrl = TextEditingController();
+  String _paymentProvider = 'mpesa';
+
   @override
   void initState() {
     super.initState();
@@ -35048,6 +35245,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   @override
   void dispose() {
     _paymentRefController.dispose();
+    _paymentPhoneCtrl.dispose();
     super.dispose();
   }
 
@@ -35082,100 +35280,211 @@ class _OrderFormPageState extends State<OrderFormPage> {
         child: _loadingLookups
             ? const Center(child: CircularProgressIndicator())
             : _lookupError != null
-            ? _RetryView(message: _lookupError!, onRetry: _loadLookupData)
-            : Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Form(
-                    key: _formKey,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // ── Customer ──────────────────────
-                          _SectionHeader(
-                            label: 'Customer',
-                            icon: Icons.storefront_outlined,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildCustomerSelector(theme),
-                          const SizedBox(height: 24),
+                ? _RetryView(message: _lookupError!, onRetry: _loadLookupData)
+                : Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: Form(
+                        key: _formKey,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // ── Customer ──────────────────────
+                              _SectionHeader(
+                                label: 'Customer',
+                                icon: Icons.storefront_outlined,
+                              ),
+                              const SizedBox(height: 12),
+                              _buildCustomerSelector(theme),
+                              const SizedBox(height: 24),
 
-                          // ── Products ──────────────────────
-                          _SectionHeader(
-                            label: 'Order Items',
-                            icon: Icons.inventory_2_outlined,
-                            trailing: TextButton.icon(
-                              onPressed: _addProduct,
-                              icon: const Icon(Icons.add, size: 18),
-                              label: const Text('Add Product'),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          if (_lineItems.isEmpty)
-                            _EmptyItemsPlaceholder(onAdd: _addProduct)
-                          else
-                            _buildItemsList(theme),
-                          const SizedBox(height: 24),
+                              // ── Products ──────────────────────
+                              _SectionHeader(
+                                label: 'Order Items',
+                                icon: Icons.inventory_2_outlined,
+                                trailing: TextButton.icon(
+                                  onPressed: _addProduct,
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: const Text('Add Product'),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              if (_lineItems.isEmpty)
+                                _EmptyItemsPlaceholder(onAdd: _addProduct)
+                              else
+                                _buildItemsList(theme),
+                              const SizedBox(height: 24),
 
-                          // ── Payment Reference ─────────────
-                          _SectionHeader(
-                            label: 'Payment Reference',
-                            icon: Icons.receipt_outlined,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Optional — leave blank for cash orders. '
-                            'M-Pesa/Airtel ref auto-confirms the order.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _paymentRefController,
-                            decoration: const InputDecoration(
-                              labelText: 'M-Pesa / Airtel Reference (optional)',
-                              hintText: 'e.g. MPESA-2024-001',
-                              border: OutlineInputBorder(),
-                              prefixIcon: Icon(Icons.tag),
-                            ),
-                            textCapitalization: TextCapitalization.characters,
-                          ),
-                          const SizedBox(height: 24),
+                              // ── Payment Reference ─────────────
+                              _SectionHeader(
+                                label: 'Payment Reference',
+                                icon: Icons.receipt_outlined,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Optional — leave blank for cash orders. '
+                                'M-Pesa/Airtel ref auto-confirms the order.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _paymentRefController,
+                                decoration: const InputDecoration(
+                                  labelText:
+                                      'M-Pesa / Airtel Reference (optional)',
+                                  hintText: 'e.g. MPESA-2024-001',
+                                  border: OutlineInputBorder(),
+                                  prefixIcon: Icon(Icons.tag),
+                                ),
+                                textCapitalization:
+                                    TextCapitalization.characters,
+                              ),
+                              const SizedBox(height: 20),
 
-                          // ── Total card ────────────────────
-                          if (_lineItems.isNotEmpty) ...[
-                            _TotalCard(total: _calculatedTotal, theme: theme),
-                            const SizedBox(height: 24),
-                          ],
+                              // ── Optional mobile payment prompt ─
+                              Card(
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(
+                                      color: theme.colorScheme.outlineVariant),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(Icons.phone_in_talk_outlined,
+                                              size: 18,
+                                              color: theme.colorScheme.primary),
+                                          const SizedBox(width: 8),
+                                          Text('Send Mobile Payment Prompt',
+                                              style: theme.textTheme.titleSmall
+                                                  ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700)),
+                                          const Spacer(),
+                                          Switch(
+                                            value: _sendMobilePayment,
+                                            onChanged: (v) => setState(
+                                                () => _sendMobilePayment = v),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        'Optionally send an M-Pesa / Airtel Money push notification '
+                                        'to a customer phone number.',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                                color: theme.colorScheme
+                                                    .onSurfaceVariant),
+                                      ),
+                                      if (_sendMobilePayment) ...[
+                                        const SizedBox(height: 16),
+                                        // Provider selector
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: _ProviderChip(
+                                                label: 'M-Pesa',
+                                                color: Colors.green,
+                                                selected:
+                                                    _paymentProvider == 'mpesa',
+                                                onTap: () => setState(() =>
+                                                    _paymentProvider = 'mpesa'),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: _ProviderChip(
+                                                label: 'Airtel Money',
+                                                color: Colors.red,
+                                                selected: _paymentProvider ==
+                                                    'airtel',
+                                                onTap: () => setState(() =>
+                                                    _paymentProvider =
+                                                        'airtel'),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 12),
+                                        TextFormField(
+                                          controller: _paymentPhoneCtrl,
+                                          keyboardType: TextInputType.phone,
+                                          decoration: InputDecoration(
+                                            labelText: 'Customer Phone Number',
+                                            hintText:
+                                                _paymentProvider == 'mpesa'
+                                                    ? '07XXXXXXXX'
+                                                    : '06XXXXXXXX',
+                                            prefixIcon: const Icon(
+                                                Icons.phone_outlined),
+                                            border: const OutlineInputBorder(),
+                                            helperText:
+                                                'A payment push will be sent to this number.',
+                                          ),
+                                          validator: (v) {
+                                            if (!_sendMobilePayment)
+                                              return null;
+                                            if (v == null || v.trim().isEmpty) {
+                                              return 'Enter a phone number or disable mobile payment';
+                                            }
+                                            final digits = v.trim().replaceAll(
+                                                RegExp(r'[\s\-+]'), '');
+                                            if (!RegExp(r'^\d{9,12}$')
+                                                .hasMatch(digits)) {
+                                              return 'Enter a valid phone number';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 24),
 
-                          // ── Submit ────────────────────────
-                          FilledButton(
-                            onPressed: _isSubmitting ? null : _submit,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
-                            ),
-                            child: _isSubmitting
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text('Place Order'),
+                              // ── Total card ────────────────────
+                              if (_lineItems.isNotEmpty) ...[
+                                _TotalCard(
+                                    total: _calculatedTotal, theme: theme),
+                                const SizedBox(height: 24),
+                              ],
+
+                              // ── Submit ────────────────────────
+                              FilledButton(
+                                onPressed: _isSubmitting ? null : _submit,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(52),
+                                ),
+                                child: _isSubmitting
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text('Place Order'),
+                              ),
+                              const SizedBox(height: 32),
+                            ],
                           ),
-                          const SizedBox(height: 32),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
       ),
     );
   }
@@ -35273,9 +35582,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Future<void> _addProduct() async {
     final alreadyAdded = _lineItems.map((e) => e.product.id).toSet();
-    final available = _products
-        .where((p) => !alreadyAdded.contains(p.id))
-        .toList();
+    final available =
+        _products.where((p) => !alreadyAdded.contains(p.id)).toList();
 
     if (available.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -35332,8 +35640,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Text(
                 'TZS ${product.price.toStringAsFixed(0)} per unit',
                 style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                ),
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
               ),
               const SizedBox(height: 4),
               if (available != null)
@@ -35367,9 +35675,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     icon: const Icon(Icons.remove),
                     onPressed: qty > 1
                         ? () => setS(() {
-                            qty--;
-                            controller.text = '$qty';
-                          })
+                              qty--;
+                              controller.text = '$qty';
+                            })
                         : null,
                   ),
                   const SizedBox(width: 8),
@@ -35380,8 +35688,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
                       style: Theme.of(ctx).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                            fontWeight: FontWeight.bold,
+                          ),
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(
@@ -35411,9 +35719,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     icon: const Icon(Icons.add),
                     onPressed: qty < maxQty
                         ? () => setS(() {
-                            qty++;
-                            controller.text = '$qty';
-                          })
+                              qty++;
+                              controller.text = '$qty';
+                            })
                         : null,
                   ),
                 ],
@@ -35422,9 +35730,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Text(
                 'Total: TZS ${(product.price * qty).toStringAsFixed(0)}',
                 style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(ctx).colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+                      color: Theme.of(ctx).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
             ],
           ),
@@ -35454,28 +35762,22 @@ class _OrderFormPageState extends State<OrderFormPage> {
       return;
     }
 
-    // Inventory check
     for (final line in _lineItems) {
       final available = line.product.quantityAvailable;
       if (available != null && available == 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${line.product.name} is out of stock.'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('${line.product.name} is out of stock.'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ));
         return;
       }
       if (available != null && line.quantity > available) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${line.product.name}: requested ${line.quantity} '
-              'but only $available available.',
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+            '${line.product.name}: requested ${line.quantity} but only $available available.',
           ),
-        );
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ));
         return;
       }
     }
@@ -35483,30 +35785,37 @@ class _OrderFormPageState extends State<OrderFormPage> {
     setState(() => _isSubmitting = true);
 
     final items = _lineItems
-        .map(
-          (e) => {
-            'productId': e.product.id,
-            'variantId': e.product.defaultVariantId ?? e.product.id,
-            'name': e.product.name,
-            'unitPrice': e.product.price,
-            'qty': e.quantity,
-            'subtotal': e.product.price * e.quantity,
-          },
-        )
+        .map((e) => {
+              'productId': e.product.id,
+              'variantId': e.product.defaultVariantId ?? e.product.id,
+              'name': e.product.name,
+              'unitPrice': e.product.price,
+              'qty': e.quantity,
+              'subtotal': e.product.price * e.quantity,
+            })
         .toList();
 
+    // Build effective paymentRef — append mobile payment info if provided
+    final baseRef = _paymentRefController.text.trim();
+    final mobileNote = _sendMobilePayment &&
+            _paymentPhoneCtrl.text.trim().isNotEmpty
+        ? 'MOBILE:${_paymentPhoneCtrl.text.trim()}:${_paymentProvider.toUpperCase()}'
+        : null;
+    final effectiveRef = [
+      if (baseRef.isNotEmpty) baseRef,
+      if (mobileNote != null) mobileNote,
+    ].join('|');
+
     context.read<OrderBloc>().add(
-      OrderCreateRequested(
-        CreateOrderParams(
-          customerId: _selectedCustomer!.id,
-          items: items,
-          total: _calculatedTotal,
-          paymentRef: _paymentRefController.text.trim().isEmpty
-              ? null
-              : _paymentRefController.text.trim(),
-        ),
-      ),
-    );
+          OrderCreateRequested(
+            CreateOrderParams(
+              customerId: _selectedCustomer!.id,
+              items: items,
+              total: _calculatedTotal,
+              paymentRef: effectiveRef.isEmpty ? null : effectiveRef,
+            ),
+          ),
+        );
   }
 }
 
@@ -35912,13 +36221,13 @@ class _ProductListSheetState extends State<_ProductListSheet> {
     final filtered = _q.isEmpty
         ? widget.products
         : widget.products
-              .where(
-                (p) =>
-                    p.name.toLowerCase().contains(_q.toLowerCase()) ||
-                    (p.description?.toLowerCase().contains(_q.toLowerCase()) ??
-                        false),
-              )
-              .toList();
+            .where(
+              (p) =>
+                  p.name.toLowerCase().contains(_q.toLowerCase()) ||
+                  (p.description?.toLowerCase().contains(_q.toLowerCase()) ??
+                      false),
+            )
+            .toList();
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -36046,6 +36355,49 @@ class _RetryView extends StatelessWidget {
           const SizedBox(height: 16),
           FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
         ],
+      ),
+    );
+  }
+}
+
+class _ProviderChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ProviderChip({
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        decoration: BoxDecoration(
+          color: selected
+              ? color.withValues(alpha: 0.10)
+              : scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? color : scheme.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Center(
+          child: Text(label,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: selected ? color : scheme.onSurfaceVariant,
+              )),
+        ),
       ),
     );
   }
@@ -46034,13 +46386,6 @@ class PushNotificationSyncStatus extends StatelessWidget {
 
 // === FILE: lib/features/visit/data/datasources/visit_pharma_datasource.dart ===
 // === FILE: lib/features/visit/data/datasources/visit_pharma_datasource.dart ===
-// Production implementation — no mocks, no invented endpoints.
-// Implements only the 5 endpoints that actually exist:
-//   GET    /pharma/orgs/{orgId}/visits
-//   GET    /pharma/visits/{id}
-//   POST   /pharma/orgs/{orgId}/visits/check-in
-//   POST   /pharma/visits/{id}/check-out          (NOTE: POST not PATCH)
-//   POST   /pharma/visits/{id}/attachments
 
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -46059,7 +46404,84 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
 
   String get _orgId => _orgContext.effectiveOrgId;
 
-  // ── GET /pharma/orgs/{orgId}/visits ───────────────────────────────────────
+  // ── Normalize file URLs to match the configured API host ─────────────────
+  // Handles: relative paths, localhost vs 127.0.0.1 mismatch, http vs https.
+  String _resolveUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    try {
+      final apiUri = Uri.parse(_dio.options.baseUrl);
+      // Relative URL → prepend server root (strip /api/v1 suffix)
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        final base = _dio.options.baseUrl
+            .replaceAll(RegExp(r'/api/v1/?$'), '')
+            .replaceAll(RegExp(r'/$'), '');
+        return '$base$url';
+      }
+      // Absolute URL → replace scheme+host+port with the configured API host
+      final fileUri = Uri.parse(url);
+      return fileUri
+          .replace(
+            scheme: apiUri.scheme,
+            host: apiUri.host,
+            port: apiUri.hasPort ? apiUri.port : null,
+          )
+          .toString();
+    } catch (_) {
+      return url;
+    }
+  }
+
+  // Apply URL normalization to all attachment file_url fields after parsing
+  VisitModel _normalizeAttachmentUrls(VisitModel model) {
+    if (model.attachments.isEmpty) return model;
+    final fixed = model.attachments.map((a) {
+      final resolved = _resolveUrl(a.fileUrl);
+      if (resolved == a.fileUrl) return a;
+      return VisitAttachmentModel(
+        id: a.id,
+        visitId: a.visitId,
+        type: a.type,
+        fileName: a.fileName,
+        fileUrl: resolved, // ← normalized
+        mimeType: a.mimeType,
+        fileSizeBytes: a.fileSizeBytes,
+        caption: a.caption,
+        latitude: a.latitude,
+        longitude: a.longitude,
+        createdAt: a.createdAt,
+      );
+    }).toList();
+    return VisitModel(
+      id: model.id,
+      customerId: model.customerId,
+      officerActorId: model.officerActorId,
+      orgId: model.orgId,
+      checkInAt: model.checkInAt,
+      checkInLatitude: model.checkInLatitude,
+      checkInLongitude: model.checkInLongitude,
+      checkInGpsAccuracyMeters: model.checkInGpsAccuracyMeters,
+      checkOutAt: model.checkOutAt,
+      checkOutLatitude: model.checkOutLatitude,
+      checkOutLongitude: model.checkOutLongitude,
+      durationMinutes: model.durationMinutes,
+      status: model.status,
+      visitType: model.visitType,
+      objective: model.objective,
+      discussionSummary: model.discussionSummary,
+      outcome: model.outcome,
+      outcomeStatus: model.outcomeStatus,
+      followUpNotes: model.followUpNotes,
+      followUpDate: model.followUpDate,
+      notes: model.notes,
+      products: model.products,
+      attachments: fixed,
+      customerName: model.customerName,
+      officerName: model.officerName,
+      weeklyPlanItemId: model.weeklyPlanItemId,
+      createdAt: model.createdAt,
+    );
+  }
+
   @override
   Future<List<VisitModel>> getAll({String? officerActorId}) async {
     try {
@@ -46074,25 +46496,25 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
       final list = (raw is Map ? (raw['data'] ?? []) : raw) as List? ?? [];
       return list
           .whereType<Map<String, dynamic>>()
-          .map(VisitModel.fromJson)
+          .map((j) => _normalizeAttachmentUrls(VisitModel.fromJson(j)))
           .toList();
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── GET /pharma/visits/{id} ───────────────────────────────────────────────
   @override
   Future<VisitModel> getById(String id) async {
     try {
       final response = await _dio.get('/pharma/visits/$id');
-      return VisitModel.fromJson(response.data as Map<String, dynamic>);
+      return _normalizeAttachmentUrls(
+        VisitModel.fromJson(response.data as Map<String, dynamic>),
+      );
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/orgs/{orgId}/visits/check-in ─────────────────────────────
   @override
   Future<VisitModel> checkIn(Map<String, dynamic> body) async {
     try {
@@ -46100,34 +46522,29 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
         '/pharma/orgs/$_orgId/visits/check-in',
         data: body,
       );
-      final visit = (response.data['visit'] ?? response.data)
-          as Map<String, dynamic>;
-      return VisitModel.fromJson(visit);
+      final visit =
+          (response.data['visit'] ?? response.data) as Map<String, dynamic>;
+      return _normalizeAttachmentUrls(VisitModel.fromJson(visit));
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/visits/{id}/check-out ───────────────────────────────────
-  // API spec uses POST (confirmed from nexora-api-endpoints.md:
-  //   POST api/v1/pharma/visits/{id}/check-out → FieldVisitController@checkOut)
   @override
   Future<VisitModel> checkOut(String id, Map<String, dynamic> body) async {
     try {
-      final response = await _dio.post(
+      final response = await _dio.patch(
         '/pharma/visits/$id/check-out',
         data: body,
       );
-      final visit = (response.data['visit'] ?? response.data)
-          as Map<String, dynamic>;
-      return VisitModel.fromJson(visit);
+      final visit =
+          (response.data['visit'] ?? response.data) as Map<String, dynamic>;
+      return _normalizeAttachmentUrls(VisitModel.fromJson(visit));
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/visits/{id}/attachments ─────────────────────────────────
-  // multipart/form-data. Max 20MB. jpg/jpeg/png or pdf/doc/docx.
   @override
   Future<Map<String, dynamic>> uploadAttachment({
     required String visitId,
@@ -46149,7 +46566,11 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
       final response = await _dio.post(
         '/pharma/visits/$visitId/attachments',
         data: formData,
-        options: Options(contentType: 'multipart/form-data'),
+        options: Options(
+          contentType: 'multipart/form-data',
+          sendTimeout: const Duration(seconds: 120),
+          receiveTimeout: const Duration(seconds: 120),
+        ),
       );
       return (response.data['attachment'] ?? response.data)
           as Map<String, dynamic>;
@@ -46166,6 +46587,7 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
     return 'An error occurred. Please try again.';
   }
 }
+
 
 // === FILE: lib/features/visit/data/datasources/visit_remote_datasource.dart ===
 // === FILE: lib/features/visit/data/datasources/visit_remote_datasource.dart ===
@@ -46203,6 +46625,22 @@ abstract class VisitRemoteDataSource {
 
 import '../../domain/entities/visit_entity.dart';
 
+double? _parseDouble(dynamic v) {
+  if (v == null) return null;
+  if (v is double) return v;
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v);
+  return null;
+}
+
+int? _parseInt(dynamic v) {
+  if (v == null) return null;
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  if (v is String) return int.tryParse(v);
+  return null;
+}
+
 class VisitProductModel extends VisitProduct {
   const VisitProductModel({
     required super.id,
@@ -46219,7 +46657,7 @@ class VisitProductModel extends VisitProduct {
         productId: j['product_id']?.toString() ?? '',
         productName: j['product_name'] as String? ?? '',
         action: j['action'] as String? ?? 'promoted',
-        samplesGiven: j['samples_given'] as int?,
+        samplesGiven: _parseInt(j['samples_given']), // ← fixed
         customerFeedback: j['customer_feedback'] as String?,
       );
 }
@@ -46247,10 +46685,10 @@ class VisitAttachmentModel extends VisitAttachment {
         fileName: j['file_name'] as String? ?? '',
         fileUrl: j['file_url'] as String? ?? '',
         mimeType: j['mime_type'] as String?,
-        fileSizeBytes: j['file_size_bytes'] as int?,
+        fileSizeBytes: _parseInt(j['file_size_bytes']), // ← fixed
         caption: j['caption'] as String?,
-        latitude: (j['latitude'] as num?)?.toDouble(),
-        longitude: (j['longitude'] as num?)?.toDouble(),
+        latitude: _parseDouble(j['latitude']), // ← fixed
+        longitude: _parseDouble(j['longitude']), // ← fixed
         createdAt: j['created_at'] != null
             ? DateTime.parse(j['created_at'].toString())
             : DateTime.now(),
@@ -46284,26 +46722,26 @@ class VisitModel extends VisitEntity {
     super.attachments,
     super.customerName,
     super.officerName,
+    super.adminNotes,
+    super.flagReason,
+    super.adminStatus,
     super.weeklyPlanItemId,
     required super.createdAt,
   });
 
   factory VisitModel.fromJson(Map<String, dynamic> j) {
-    // Products from check-out
     final rawProducts = j['products'] as List? ?? [];
     final products = rawProducts
         .whereType<Map<String, dynamic>>()
         .map((p) => VisitProductModel.fromJson(p))
         .toList();
 
-    // Attachments
     final rawAttachments = j['attachments'] as List? ?? [];
     final attachments = rawAttachments
         .whereType<Map<String, dynamic>>()
         .map((a) => VisitAttachmentModel.fromJson(a))
         .toList();
 
-    // Customer name from nested object
     final customer = j['customer'] as Map<String, dynamic>?;
     final customerName = customer?['name'] as String?;
 
@@ -46315,16 +46753,19 @@ class VisitModel extends VisitEntity {
       checkInAt: j['check_in_at'] != null
           ? DateTime.parse(j['check_in_at'].toString())
           : DateTime.now(),
-      checkInLatitude: (j['check_in_latitude'] as num?)?.toDouble(),
-      checkInLongitude: (j['check_in_longitude'] as num?)?.toDouble(),
-      checkInGpsAccuracyMeters: j['check_in_gps_accuracy_meters'] as int?,
+      checkInLatitude: _parseDouble(j['check_in_latitude']), // ← fixed
+      checkInLongitude: _parseDouble(j['check_in_longitude']), // ← fixed
+      checkInGpsAccuracyMeters:
+          _parseInt(j['check_in_gps_accuracy_meters']), // ← fixed
       checkOutAt: j['check_out_at'] != null
           ? DateTime.parse(j['check_out_at'].toString())
           : null,
-      checkOutLatitude: (j['check_out_latitude'] as num?)?.toDouble(),
-      checkOutLongitude: (j['check_out_longitude'] as num?)?.toDouble(),
-      durationMinutes: j['duration_minutes'] as int?,
-      status: j['status'] as String? ?? 'in_progress',
+      checkOutLatitude: _parseDouble(j['check_out_latitude']), // ← fixed
+      checkOutLongitude: _parseDouble(j['check_out_longitude']), // ← fixed
+      durationMinutes: _parseInt(j['duration_minutes']), // ← fixed
+      status: j['admin_status'] as String? ??
+          j['status'] as String? ??
+          'in_progress',
       visitType: j['visit_type'] as String? ?? 'routine',
       objective: j['objective'] as String?,
       discussionSummary: j['discussion_summary'] as String?,
@@ -46343,7 +46784,29 @@ class VisitModel extends VisitEntity {
       createdAt: j['created_at'] != null
           ? DateTime.parse(j['created_at'].toString())
           : DateTime.now(),
+      // In fromJson, add:
+      adminStatus: j['admin_status'] as String?,
+      adminNotes: j['admin_notes'] as String?,
+      flagReason: j['flag_reason'] as String?,
     );
+  }
+
+  /// Safely parse any numeric-like value to double.
+  static double? _parseDouble(dynamic v) {
+    if (v == null) return null;
+    if (v is double) return v;
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v);
+    return null;
+  }
+
+  /// Safely parse any numeric-like value to int.
+  static int? _parseInt(dynamic v) {
+    if (v == null) return null;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v);
+    return null;
   }
 
   Map<String, dynamic> toCheckInJson() => {
@@ -46354,8 +46817,7 @@ class VisitModel extends VisitEntity {
         if (checkInGpsAccuracyMeters != null)
           'gps_accuracy': checkInGpsAccuracyMeters,
         if (objective != null && objective!.isNotEmpty) 'objective': objective,
-        if (weeklyPlanItemId != null)
-          'weekly_plan_item_id': weeklyPlanItemId,
+        if (weeklyPlanItemId != null) 'weekly_plan_item_id': weeklyPlanItemId,
       };
 
   Map<String, dynamic> toCheckOutJson() => {
@@ -46384,6 +46846,7 @@ class VisitModel extends VisitEntity {
               .toList(),
       };
 }
+
 
 // === FILE: lib/features/visit/data/repositories/visit_repository_impl.dart ===
 // === FILE: lib/features/visit/data/repositories/visit_repository_impl.dart ===
@@ -46561,12 +47024,12 @@ class VisitEntity extends Equatable {
   // Visit metadata
   final String status; // in_progress | completed | cancelled
   final String
-  visitType; // routine | follow_up | promotional | collection | urgent
+      visitType; // routine | follow_up | promotional | collection | urgent
   final String? objective;
   final String? discussionSummary;
   final String? outcome;
   final String?
-  outcomeStatus; // positive | neutral | negative | follow_up_needed
+      outcomeStatus; // positive | neutral | negative | follow_up_needed
   final String? followUpNotes;
   final DateTime? followUpDate;
   final String? notes;
@@ -46581,6 +47044,10 @@ class VisitEntity extends Equatable {
   final String? customerName; // customer.name
   final String? officerName; // officer display name if loaded
   final String? weeklyPlanItemId;
+
+  final String? adminStatus; // reviewed | flagged | null
+  final String? adminNotes; // admin comment on review
+  final String? flagReason;
 
   final DateTime createdAt;
 
@@ -46612,6 +47079,9 @@ class VisitEntity extends Equatable {
     this.officerName,
     this.weeklyPlanItemId,
     required this.createdAt,
+    this.adminStatus,
+    this.adminNotes,
+    this.flagReason,
   });
 
   bool get isInProgress => status == 'in_progress';
@@ -46656,50 +47126,52 @@ class VisitEntity extends Equatable {
     String? officerName,
     String? weeklyPlanItemId,
     DateTime? createdAt,
-  }) => VisitEntity(
-    id: id ?? this.id,
-    customerId: customerId ?? this.customerId,
-    officerActorId: officerActorId ?? this.officerActorId,
-    orgId: orgId ?? this.orgId,
-    checkInAt: checkInAt ?? this.checkInAt,
-    checkInLatitude: checkInLatitude ?? this.checkInLatitude,
-    checkInLongitude: checkInLongitude ?? this.checkInLongitude,
-    checkInGpsAccuracyMeters:
-        checkInGpsAccuracyMeters ?? this.checkInGpsAccuracyMeters,
-    checkOutAt: checkOutAt ?? this.checkOutAt,
-    checkOutLatitude: checkOutLatitude ?? this.checkOutLatitude,
-    checkOutLongitude: checkOutLongitude ?? this.checkOutLongitude,
-    durationMinutes: durationMinutes ?? this.durationMinutes,
-    status: status ?? this.status,
-    visitType: visitType ?? this.visitType,
-    objective: objective ?? this.objective,
-    discussionSummary: discussionSummary ?? this.discussionSummary,
-    outcome: outcome ?? this.outcome,
-    outcomeStatus: outcomeStatus ?? this.outcomeStatus,
-    followUpNotes: followUpNotes ?? this.followUpNotes,
-    followUpDate: followUpDate ?? this.followUpDate,
-    notes: notes ?? this.notes,
-    products: products ?? this.products,
-    attachments: attachments ?? this.attachments,
-    customerName: customerName ?? this.customerName,
-    officerName: officerName ?? this.officerName,
-    weeklyPlanItemId: weeklyPlanItemId ?? this.weeklyPlanItemId,
-    createdAt: createdAt ?? this.createdAt,
-  );
+  }) =>
+      VisitEntity(
+        id: id ?? this.id,
+        customerId: customerId ?? this.customerId,
+        officerActorId: officerActorId ?? this.officerActorId,
+        orgId: orgId ?? this.orgId,
+        checkInAt: checkInAt ?? this.checkInAt,
+        checkInLatitude: checkInLatitude ?? this.checkInLatitude,
+        checkInLongitude: checkInLongitude ?? this.checkInLongitude,
+        checkInGpsAccuracyMeters:
+            checkInGpsAccuracyMeters ?? this.checkInGpsAccuracyMeters,
+        checkOutAt: checkOutAt ?? this.checkOutAt,
+        checkOutLatitude: checkOutLatitude ?? this.checkOutLatitude,
+        checkOutLongitude: checkOutLongitude ?? this.checkOutLongitude,
+        durationMinutes: durationMinutes ?? this.durationMinutes,
+        status: status ?? this.status,
+        visitType: visitType ?? this.visitType,
+        objective: objective ?? this.objective,
+        discussionSummary: discussionSummary ?? this.discussionSummary,
+        outcome: outcome ?? this.outcome,
+        outcomeStatus: outcomeStatus ?? this.outcomeStatus,
+        followUpNotes: followUpNotes ?? this.followUpNotes,
+        followUpDate: followUpDate ?? this.followUpDate,
+        notes: notes ?? this.notes,
+        products: products ?? this.products,
+        attachments: attachments ?? this.attachments,
+        customerName: customerName ?? this.customerName,
+        officerName: officerName ?? this.officerName,
+        weeklyPlanItemId: weeklyPlanItemId ?? this.weeklyPlanItemId,
+        createdAt: createdAt ?? this.createdAt,
+      );
 
   @override
   List<Object?> get props => [
-    id,
-    customerId,
-    officerActorId,
-    status,
-    checkInAt,
-    checkOutAt,
-    visitType,
-    outcome,
-    attachments,
-    products,
-  ];
+        id,
+        customerId,
+        officerActorId,
+        status,
+        checkInAt,
+        checkOutAt,
+        visitType,
+        outcome,
+        attachments,
+        products,
+        adminStatus,
+      ];
 }
 
 class VisitProduct extends Equatable {
@@ -47230,60 +47702,80 @@ enum VisitStatus { inProgress, completed, cancelled }
 
 extension VisitStatusX on VisitStatus {
   String get apiValue => switch (this) {
-    VisitStatus.inProgress => 'in_progress',
-    VisitStatus.completed => 'completed',
-    VisitStatus.cancelled => 'cancelled',
-  };
+        VisitStatus.inProgress => 'in_progress',
+        VisitStatus.completed => 'completed',
+        VisitStatus.cancelled => 'cancelled',
+      };
 
   String get displayName => switch (this) {
-    VisitStatus.inProgress => 'In Progress',
-    VisitStatus.completed => 'Completed',
-    VisitStatus.cancelled => 'Cancelled',
-  };
+        VisitStatus.inProgress => 'In Progress',
+        VisitStatus.completed => 'Completed',
+        VisitStatus.cancelled => 'Cancelled',
+      };
 
   Color get color => switch (this) {
-    VisitStatus.inProgress => Colors.orange,
-    VisitStatus.completed => Colors.green,
-    VisitStatus.cancelled => Colors.red,
-  };
+        VisitStatus.inProgress => Colors.orange,
+        VisitStatus.completed => Colors.green,
+        VisitStatus.cancelled => Colors.red,
+      };
 
   IconData get icon => switch (this) {
-    VisitStatus.inProgress => Icons.login,
-    VisitStatus.completed => Icons.check_circle,
-    VisitStatus.cancelled => Icons.cancel,
-  };
+        VisitStatus.inProgress => Icons.login,
+        VisitStatus.completed => Icons.check_circle,
+        VisitStatus.cancelled => Icons.cancel,
+      };
 
   static VisitStatus fromString(String? value) => switch (value) {
-    'in_progress' => VisitStatus.inProgress,
-    'completed' => VisitStatus.completed,
-    'cancelled' => VisitStatus.cancelled,
-    _ => VisitStatus.inProgress,
-  };
+        'in_progress' => VisitStatus.inProgress,
+        'completed' => VisitStatus.completed,
+        'cancelled' => VisitStatus.cancelled,
+        'reviewed' => VisitStatus.completed,
+        'flagged' => VisitStatus.cancelled,
+        _ => VisitStatus.inProgress,
+      };
 
   bool get canCheckOut => this == VisitStatus.inProgress;
   bool get canUploadAttachment => this == VisitStatus.inProgress;
 }
 
+enum VisitAdminStatus { none, reviewed, flagged }
 
-// === FILE: lib/features/visit/presentation/bloc/visit_bloc.dart ===
+extension VisitAdminStatusX on VisitAdminStatus {
+  static VisitAdminStatus fromString(String? v) => switch (v) {
+        'reviewed' => VisitAdminStatus.reviewed,
+        'flagged' => VisitAdminStatus.flagged,
+        _ => VisitAdminStatus.none,
+      };
+
+  Color get color => switch (this) {
+        VisitAdminStatus.reviewed => Colors.green,
+        VisitAdminStatus.flagged => Colors.red,
+        VisitAdminStatus.none => Colors.transparent,
+      };
+
+  IconData get icon => switch (this) {
+        VisitAdminStatus.reviewed => Icons.check_circle_outline,
+        VisitAdminStatus.flagged => Icons.flag_outlined,
+        VisitAdminStatus.none => Icons.circle,
+      };
+}
+
+
 // === FILE: lib/features/visit/presentation/bloc/visit_bloc.dart ===
 // Production BLoC — no mock, no invented transitions.
 // Uses only the 5 real API endpoints.
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../data/datasources/visit_pharma_datasource.dart';
-import '../../data/datasources/visit_remote_datasource.dart';
 import '../../domain/usecases/visit_usecases.dart';
 import 'visit_event.dart';
 import 'visit_state.dart';
 
 class VisitBloc extends Bloc<VisitEvent, VisitState> {
-  final GetAllVisitUseCase    getAllUseCase;
-  final GetVisitUseCase       getUseCase;
-  final CheckInVisitUseCase   checkInUseCase;
-  final CheckOutVisitUseCase  checkOutUseCase;
+  final GetAllVisitUseCase getAllUseCase;
+  final GetVisitUseCase getUseCase;
+  final CheckInVisitUseCase checkInUseCase;
+  final CheckOutVisitUseCase checkOutUseCase;
   final UploadVisitAttachmentUseCase uploadAttachmentUseCase;
-  final VisitRemoteDataSource _dataSource;
 
   VisitBloc({
     required this.getAllUseCase,
@@ -47291,9 +47783,7 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
     required this.checkInUseCase,
     required this.checkOutUseCase,
     required this.uploadAttachmentUseCase,
-    required VisitRemoteDataSource dataSource,
-  })  : _dataSource = dataSource,
-        super(VisitInitial()) {
+  }) : super(VisitInitial()) {
     on<VisitLoadAllRequested>(_onLoadAll);
     on<VisitLoadOneRequested>(_onLoadOne);
     on<VisitCheckInRequested>(_onCheckIn);
@@ -47303,10 +47793,13 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
   }
 
   Future<void> _onLoadAll(
-      VisitLoadAllRequested event, Emitter<VisitState> emit) async {
+    VisitLoadAllRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await getAllUseCase(
-        GetAllVisitParams(officerActorId: event.officerActorId));
+      GetAllVisitParams(officerActorId: event.officerActorId),
+    );
     result.fold(
       (f) => emit(VisitFailure(f.message)),
       (items) =>
@@ -47315,7 +47808,9 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
   }
 
   Future<void> _onLoadOne(
-      VisitLoadOneRequested event, Emitter<VisitState> emit) async {
+    VisitLoadOneRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await getUseCase(GetVisitParams(id: event.id));
     result.fold(
@@ -47324,66 +47819,71 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
     );
   }
 
-  /// Check-in → then upload pending photos sequentially.
+  /// Check-in → then upload pending photos sequentially using the use case.
   Future<void> _onCheckIn(
-      VisitCheckInRequested event, Emitter<VisitState> emit) async {
+    VisitCheckInRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await checkInUseCase(event.params);
-    await result.fold(
-      (f) async => emit(VisitFailure(f.message)),
-      (newVisit) async {
-        int uploaded = 0;
-        final photos = event.pendingPhotos;
-        if (photos.isNotEmpty && _dataSource is VisitPharmaDataSource) {
-          final pharma = _dataSource as VisitPharmaDataSource;
-          for (final photo in photos) {
-            try {
-              await pharma.uploadAttachment(visitId: newVisit.id, file: photo);
-              uploaded++;
-            } catch (_) {
-              // Non-fatal — visit was created successfully.
-            }
-          }
-        }
-        final msg = photos.isEmpty
-            ? 'Checked in successfully.'
-            : uploaded == photos.length
-                ? 'Checked in. $uploaded photo(s) uploaded.'
-                : 'Checked in. $uploaded/${photos.length} photos uploaded.';
-        emit(VisitOperationSuccess(msg, updatedItem: newVisit));
-      },
-    );
+    await result.fold((f) async => emit(VisitFailure(f.message)), (
+      newVisit,
+    ) async {
+      int uploaded = 0;
+      final photos = event.pendingPhotos;
+      for (final photo in photos) {
+        final uploadResult = await uploadAttachmentUseCase(
+          UploadAttachmentParams(
+            visitId: newVisit.id,
+            file: photo,
+            // GPS coordinates not available at upload time here;
+            // they were already recorded in the check-in body.
+          ),
+        );
+        if (uploadResult.isRight()) uploaded++;
+      }
+      final msg = photos.isEmpty
+          ? 'Checked in successfully.'
+          : uploaded == photos.length
+          ? 'Checked in. $uploaded photo(s) uploaded.'
+          : 'Checked in. $uploaded/${photos.length} photos uploaded.';
+      emit(VisitOperationSuccess(msg, updatedItem: newVisit));
+    });
   }
 
   Future<void> _onCheckOut(
-      VisitCheckOutRequested event, Emitter<VisitState> emit) async {
+    VisitCheckOutRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await checkOutUseCase(event.params);
     result.fold(
       (f) => emit(VisitFailure(f.message)),
-      (item) => emit(
-          VisitOperationSuccess('Visit completed.', updatedItem: item)),
+      (item) =>
+          emit(VisitOperationSuccess('Visit completed.', updatedItem: item)),
     );
   }
 
-  /// Upload a single photo from detail page.
+  /// Upload a single photo from the detail page.
   Future<void> _onUploadPhoto(
-      VisitUploadPhotoRequested event, Emitter<VisitState> emit) async {
+    VisitUploadPhotoRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitPhotoUploading());
-    final result = await uploadAttachmentUseCase(UploadAttachmentParams(
-      visitId: event.visitId,
-      file: event.file,
-      caption: event.caption,
-    ));
-    result.fold(
-      (f) => emit(VisitFailure(f.message)),
-      (_) {
-        emit(VisitPhotoUploadSuccess());
-        add(VisitLoadOneRequested(event.visitId));
-      },
+    final result = await uploadAttachmentUseCase(
+      UploadAttachmentParams(
+        visitId: event.visitId,
+        file: event.file,
+        caption: event.caption,
+      ),
     );
+    result.fold((f) => emit(VisitFailure(f.message)), (_) {
+      emit(VisitPhotoUploadSuccess());
+      add(VisitLoadOneRequested(event.visitId));
+    });
   }
 }
+
 
 // === FILE: lib/features/visit/presentation/bloc/visit_event.dart ===
 // === FILE: lib/features/visit/presentation/bloc/visit_event.dart ===
@@ -47491,6 +47991,7 @@ import '../../domain/value_objects/visit_status.dart';
 import '../bloc/visit_bloc.dart';
 import '../bloc/visit_event.dart';
 import '../bloc/visit_state.dart';
+import '../widgets/visit_image_viewer.dart';
 import '../../../../core/utils/map_launcher.dart';
 import '../../domain/usecases/visit_usecases.dart';
 
@@ -47521,8 +48022,7 @@ class VisitDetailPage extends StatelessWidget {
           }
           if (s is VisitFailure) {
             ScaffoldMessenger.of(c).showSnackBar(
-              SnackBar(
-                  content: Text(s.message), backgroundColor: scheme.error),
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
             );
           }
         },
@@ -47724,15 +48224,11 @@ class VisitDetailPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (item.followUpDate != null)
-                      _row(
-                          context,
-                          Icons.event,
-                          'Date',
+                      _row(context, Icons.event, 'Date',
                           '${item.followUpDate!.day}/${item.followUpDate!.month}/${item.followUpDate!.year}'),
                     if (item.followUpNotes != null &&
                         item.followUpNotes!.isNotEmpty)
-                      _row(context, Icons.notes, 'Notes',
-                          item.followUpNotes!),
+                      _row(context, Icons.notes, 'Notes', item.followUpNotes!),
                   ],
                 ),
               ),
@@ -47765,13 +48261,15 @@ class VisitDetailPage extends StatelessWidget {
                                         fontSize: 13)),
                                 Row(
                                   children: [
-                                    _badge(context,
+                                    _badge(
+                                        context,
                                         p.action.replaceAll('_', ' '),
                                         scheme.primary),
                                     if (p.samplesGiven != null &&
                                         p.samplesGiven! > 0) ...[
                                       const SizedBox(width: 8),
-                                      _badge(context,
+                                      _badge(
+                                          context,
                                           '${p.samplesGiven} samples',
                                           Colors.teal),
                                     ],
@@ -47785,8 +48283,7 @@ class VisitDetailPage extends StatelessWidget {
                                           .textTheme
                                           .bodySmall
                                           ?.copyWith(
-                                              color:
-                                                  scheme.onSurfaceVariant)),
+                                              color: scheme.onSurfaceVariant)),
                                 ],
                               ],
                             ),
@@ -47822,8 +48319,8 @@ class VisitDetailPage extends StatelessWidget {
                     _gpsRow(context, item.checkInLatitude!,
                         item.checkInLongitude!, displayName, 'Check-in GPS')
                   else
-                    _row(context, Icons.gps_not_fixed_outlined,
-                        'Check-in GPS', 'Not recorded',
+                    _row(context, Icons.gps_not_fixed_outlined, 'Check-in GPS',
+                        'Not recorded',
                         muted: true),
                   if (item.notes != null && item.notes!.isNotEmpty)
                     _row(context, Icons.notes, 'Notes', item.notes!),
@@ -47913,21 +48410,66 @@ class VisitDetailPage extends StatelessWidget {
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   itemCount: photos.length,
-                  itemBuilder: (_, i) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        photos[i],
-                        width: 120,
-                        height: 120,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: 120,
-                          height: 120,
-                          color: scheme.surfaceContainerHighest,
-                          child: Icon(Icons.broken_image,
-                              color: scheme.onSurfaceVariant),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => VisitImageViewer.show(
+                      context,
+                      imageUrls: photos,
+                      initialIndex: i,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Stack(
+                          children: [
+                            Image.network(
+                              photos[i],
+                              width: 120,
+                              height: 120,
+                              fit: BoxFit.cover,
+                              loadingBuilder: (_, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  width: 120,
+                                  height: 120,
+                                  color: scheme.surfaceContainerHighest,
+                                  child: const Center(
+                                      child: CircularProgressIndicator()),
+                                );
+                              },
+                              errorBuilder: (_, __, ___) => Container(
+                                width: 120,
+                                height: 120,
+                                color: scheme.surfaceContainerHighest,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.broken_image,
+                                        color: scheme.onSurfaceVariant),
+                                    const SizedBox(height: 4),
+                                    Text('Error',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // Tap hint overlay
+                            Positioned(
+                              bottom: 4,
+                              right: 4,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: Colors.black45,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Icon(Icons.zoom_in,
+                                    size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -47941,8 +48483,7 @@ class VisitDetailPage extends StatelessWidget {
                     ? 'No photos yet. Tap "Add" to upload.'
                     : 'No photos were uploaded for this visit.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color:
-                        scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7)),
               ),
             ],
           ],
@@ -47966,7 +48507,11 @@ class VisitDetailPage extends StatelessWidget {
               onTap: () async {
                 Navigator.pop(context);
                 final picked = await picker.pickImage(
-                    source: ImageSource.camera, imageQuality: 85);
+                  source: ImageSource.camera,
+                  imageQuality: 70, // ← was 85
+                  maxWidth: 1280, // ← add
+                  maxHeight: 1280, // ← add
+                );
                 if (picked != null && context.mounted) {
                   context.read<VisitBloc>().add(VisitUploadPhotoRequested(
                       visitId: visitId, file: File(picked.path)));
@@ -47979,7 +48524,11 @@ class VisitDetailPage extends StatelessWidget {
               onTap: () async {
                 Navigator.pop(context);
                 final picked = await picker.pickImage(
-                    source: ImageSource.gallery, imageQuality: 85);
+                  source: ImageSource.gallery,
+                  imageQuality: 70, // ← was 85
+                  maxWidth: 1280, // ← add
+                  maxHeight: 1280, // ← add
+                );
                 if (picked != null && context.mounted) {
                   context.read<VisitBloc>().add(VisitUploadPhotoRequested(
                       visitId: visitId, file: File(picked.path)));
@@ -47996,10 +48545,8 @@ class VisitDetailPage extends StatelessWidget {
   void _showCheckOutDialog(BuildContext context, VisitEntity item) {
     final summaryCtrl =
         TextEditingController(text: item.discussionSummary ?? '');
-    final outcomeCtrl =
-        TextEditingController(text: item.outcome ?? '');
-    final followUpCtrl =
-        TextEditingController(text: item.followUpNotes ?? '');
+    final outcomeCtrl = TextEditingController(text: item.outcome ?? '');
+    final followUpCtrl = TextEditingController(text: item.followUpNotes ?? '');
     String? selectedOutcomeStatus = item.outcomeStatus;
 
     showDialog(
@@ -48040,16 +48587,14 @@ class VisitDetailPage extends StatelessWidget {
                   items: const [
                     DropdownMenuItem(
                         value: 'positive', child: Text('Positive')),
-                    DropdownMenuItem(
-                        value: 'neutral', child: Text('Neutral')),
+                    DropdownMenuItem(value: 'neutral', child: Text('Neutral')),
                     DropdownMenuItem(
                         value: 'negative', child: Text('Negative')),
                     DropdownMenuItem(
                         value: 'follow_up_needed',
                         child: Text('Follow-up Needed')),
                   ],
-                  onChanged: (v) =>
-                      setState(() => selectedOutcomeStatus = v),
+                  onChanged: (v) => setState(() => selectedOutcomeStatus = v),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -48075,18 +48620,16 @@ class VisitDetailPage extends StatelessWidget {
                       VisitCheckOutRequested(
                         CheckOutParams(
                           visitId: item.id,
-                          discussionSummary:
-                              summaryCtrl.text.trim().isNotEmpty
-                                  ? summaryCtrl.text.trim()
-                                  : null,
+                          discussionSummary: summaryCtrl.text.trim().isNotEmpty
+                              ? summaryCtrl.text.trim()
+                              : null,
                           outcome: outcomeCtrl.text.trim().isNotEmpty
                               ? outcomeCtrl.text.trim()
                               : null,
                           outcomeStatus: selectedOutcomeStatus,
-                          followUpNotes:
-                              followUpCtrl.text.trim().isNotEmpty
-                                  ? followUpCtrl.text.trim()
-                                  : null,
+                          followUpNotes: followUpCtrl.text.trim().isNotEmpty
+                              ? followUpCtrl.text.trim()
+                              : null,
                         ),
                       ),
                     );
@@ -48121,34 +48664,28 @@ class VisitDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _badge(BuildContext context, String label, Color color) =>
-      Container(
+  Widget _badge(BuildContext context, String label, Color color) => Container(
         margin: const EdgeInsets.only(top: 4),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(label,
             style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: color)),
+                fontSize: 10, fontWeight: FontWeight.w600, color: color)),
       );
 
-  Widget _gpsRow(BuildContext context, double lat, double lng,
-      String label, String rowLabel) {
+  Widget _gpsRow(BuildContext context, double lat, double lng, String label,
+      String rowLabel) {
     final scheme = Theme.of(context).colorScheme;
-    final coords =
-        '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
+    final coords = '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Tooltip(
         message: 'Open in Map',
         child: InkWell(
-          onTap: () =>
-              MapLauncher.open(lat: lat, lng: lng, label: label),
+          onTap: () => MapLauncher.open(lat: lat, lng: lng, label: label),
           borderRadius: BorderRadius.circular(6),
           child: Row(
             children: [
@@ -48163,14 +48700,11 @@ class VisitDetailPage extends StatelessWidget {
                           ?.copyWith(color: scheme.onSurfaceVariant))),
               Expanded(
                 child: Text(coords,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: scheme.primary,
-                            decoration: TextDecoration.underline,
-                            decorationColor: scheme.primary)),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: scheme.primary,
+                        decoration: TextDecoration.underline,
+                        decorationColor: scheme.primary)),
               ),
               Icon(Icons.open_in_new, size: 14, color: scheme.primary),
             ],
@@ -48196,36 +48730,38 @@ class VisitDetailPage extends StatelessWidget {
           SizedBox(
               width: 100,
               child: Text(label,
-                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant))),
+                  style: Theme.of(c)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant))),
           Expanded(
               child: Text(value,
                   style: Theme.of(c).textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w500,
                       color: muted
-                          ? scheme.onSurfaceVariant
-                              .withValues(alpha: 0.45)
+                          ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
                           : null))),
         ],
       ),
     );
   }
 
-  String _formatDt(DateTime dt) =>
-      '${dt.day}/${dt.month}/${dt.year}  '
+  String _formatDt(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}  '
       '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}';
 }
 
-// === FILE: lib/features/visit/presentation/pages/visit_form_page.dart ===
+
 // === FILE: lib/features/visit/presentation/pages/visit_form_page.dart ===
 // Check-in form. Uses real API fields only.
 // Customer picker: dropdown (≤5) or searchable list (>5).
 // Photo picker: camera or gallery, shown as thumbnails before check-in.
+// GPS: auto-captured when form opens; officer can retry manually.
 
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -48243,11 +48779,7 @@ class VisitFormPage extends StatefulWidget {
   final VisitFormNode mode;
   final String? id;
 
-  const VisitFormPage({
-    super.key,
-    this.mode = VisitFormNode.create,
-    this.id,
-  });
+  const VisitFormPage({super.key, this.mode = VisitFormNode.create, this.id});
 
   @override
   State<VisitFormPage> createState() => _VisitFormPageState();
@@ -48264,6 +48796,13 @@ class _VisitFormPageState extends State<VisitFormPage> {
   final List<File> _pendingPhotos = [];
   final _imagePicker = ImagePicker();
 
+  // GPS state
+  double? _latitude;
+  double? _longitude;
+  int? _gpsAccuracy;
+  bool _gpsLoading = false;
+  String? _gpsError;
+
   static const _visitTypes = [
     ('routine', 'Routine'),
     ('follow_up', 'Follow-up'),
@@ -48271,6 +48810,13 @@ class _VisitFormPageState extends State<VisitFormPage> {
     ('collection', 'Collection'),
     ('urgent', 'Urgent'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Auto-capture GPS when the form opens
+    WidgetsBinding.instance.addPostFrameCallback((_) => _captureGps());
+  }
 
   @override
   void dispose() {
@@ -48281,17 +48827,71 @@ class _VisitFormPageState extends State<VisitFormPage> {
 
   String? get _officerActorId {
     final auth = context.read<AuthBloc>().state;
-    return auth is AuthAuthenticated
-        ? auth.activeSession.user.actorId
-        : null;
+    return auth is AuthAuthenticated ? auth.activeSession.user.actorId : null;
   }
 
+  // ── GPS capture ───────────────────────────────────────────────────────────
+  Future<void> _captureGps() async {
+    if (!mounted) return;
+    setState(() {
+      _gpsLoading = true;
+      _gpsError = null;
+    });
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) setState(() => _gpsError = 'Location services disabled.');
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          setState(
+            () => _gpsError = permission == LocationPermission.deniedForever
+                ? 'Location permission permanently denied. Enable in settings.'
+                : 'Location permission denied.',
+          );
+        }
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 20),
+      );
+
+      if (mounted) {
+        setState(() {
+          _latitude = position.latitude;
+          _longitude = position.longitude;
+          _gpsAccuracy = position.accuracy.round();
+          _gpsError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _gpsError =
+              'GPS unavailable. Check-in will proceed without location.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _gpsLoading = false);
+    }
+  }
+
+  // ── Submit ────────────────────────────────────────────────────────────────
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedCustomer == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a customer')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select a customer')));
       return;
     }
     context.read<VisitBloc>().add(
@@ -48302,17 +48902,22 @@ class _VisitFormPageState extends State<VisitFormPage> {
               objective: _objectiveCtrl.text.trim().isNotEmpty
                   ? _objectiveCtrl.text.trim()
                   : null,
+              latitude: _latitude,
+              longitude: _longitude,
+              gpsAccuracyMeters: _gpsAccuracy,
             ),
             pendingPhotos: List.unmodifiable(_pendingPhotos),
           ),
         );
   }
 
+  // ── Photo picker ──────────────────────────────────────────────────────────
   Future<void> _pickPhoto(ImageSource source) async {
     final picked = await _imagePicker.pickImage(
       source: source,
-      imageQuality: 85,
-      maxWidth: 1920,
+      imageQuality: 70, // ← was 85
+      maxWidth: 1280, // ← was 1920
+      maxHeight: 1280, // ← add this
     );
     if (picked != null) {
       setState(() => _pendingPhotos.add(File(picked.path)));
@@ -48348,6 +48953,7 @@ class _VisitFormPageState extends State<VisitFormPage> {
     );
   }
 
+  // ── Build ─────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -48355,99 +48961,104 @@ class _VisitFormPageState extends State<VisitFormPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Check In')),
       body: BlocListener<VisitBloc, VisitState>(
-            listener: (c, s) {
-              if (s is VisitOperationSuccess) {
-                ScaffoldMessenger.of(c)
-                    .showSnackBar(SnackBar(content: Text(s.message)));
-                Navigator.of(c).pop();
-              }
-              if (s is VisitFailure) {
-                ScaffoldMessenger.of(c).showSnackBar(
-                  SnackBar(
-                      content: Text(s.message),
-                      backgroundColor: scheme.error),
-                );
-              }
-            },
-            child: BlocBuilder<VisitBloc, VisitState>(
-              builder: (c, visitState) {
-                if (visitState is VisitLoading) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _infoBanner(scheme),
-                        const SizedBox(height: 24),
+        listener: (c, s) {
+          if (s is VisitOperationSuccess) {
+            ScaffoldMessenger.of(
+              c,
+            ).showSnackBar(SnackBar(content: Text(s.message)));
+            Navigator.of(c).pop();
+          }
+          if (s is VisitFailure) {
+            ScaffoldMessenger.of(c).showSnackBar(
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
+            );
+          }
+        },
+        child: BlocBuilder<VisitBloc, VisitState>(
+          builder: (c, visitState) {
+            if (visitState is VisitLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── GPS status banner ─────────────────────────
+                    _gpsBanner(scheme),
+                    const SizedBox(height: 24),
 
-                        // ── Customer picker ───────────────────────────
-                        BlocBuilder<CustomerBloc, CustomerState>(
-                          builder: (_, custState) =>
-                              _customerPicker(scheme, custState),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // ── Visit Type ────────────────────────────────
-                        DropdownButtonFormField<String>(
-                          initialValue: _visitType,
-                          decoration: const InputDecoration(
-                            labelText: 'Visit Type',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.category_outlined),
-                          ),
-                          items: _visitTypes
-                              .map((t) => DropdownMenuItem(
-                                    value: t.$1,
-                                    child: Text(t.$2),
-                                  ))
-                              .toList(),
-                          onChanged: (v) =>
-                              setState(() => _visitType = v!),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // ── Objective ─────────────────────────────────
-                        TextFormField(
-                          controller: _objectiveCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Objective (optional)',
-                            hintText: 'Purpose of this visit...',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.flag_outlined),
-                          ),
-                          maxLines: 2,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // ── Photos ────────────────────────────────────
-                        _photoPicker(scheme),
-                        const SizedBox(height: 32),
-
-                        // ── Submit ────────────────────────────────────
-                        FilledButton.icon(
-                          onPressed: _submit,
-                          icon: const Icon(Icons.login),
-                          label: const Text('Check In'),
-                          style: FilledButton.styleFrom(
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                        ),
-                      ],
+                    // ── Customer picker ───────────────────────────
+                    BlocBuilder<CustomerBloc, CustomerState>(
+                      builder: (_, custState) =>
+                          _customerPicker(scheme, custState),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        );
+                    const SizedBox(height: 16),
+
+                    // ── Visit Type ────────────────────────────────
+                    DropdownButtonFormField<String>(
+                      initialValue: _visitType,
+                      decoration: const InputDecoration(
+                        labelText: 'Visit Type',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.category_outlined),
+                      ),
+                      items: _visitTypes
+                          .map(
+                            (t) => DropdownMenuItem(
+                              value: t.$1,
+                              child: Text(t.$2),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => _visitType = v!),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Objective ─────────────────────────────────
+                    TextFormField(
+                      controller: _objectiveCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Objective (optional)',
+                        hintText: 'Purpose of this visit...',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.flag_outlined),
+                      ),
+                      maxLines: 2,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Photos ────────────────────────────────────
+                    _photoPicker(scheme),
+                    const SizedBox(height: 32),
+
+                    // ── Submit ────────────────────────────────────
+                    FilledButton.icon(
+                      onPressed: _submit,
+                      icon: const Icon(Icons.login),
+                      label: const Text('Check In'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
-  Widget _infoBanner(ColorScheme scheme) => Container(
+  // ── GPS banner ────────────────────────────────────────────────────────────
+  Widget _gpsBanner(ColorScheme scheme) {
+    final hasGps = _latitude != null && _longitude != null;
+
+    if (_gpsLoading) {
+      return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: scheme.primaryContainer.withValues(alpha: 0.4),
@@ -48455,34 +49066,124 @@ class _VisitFormPageState extends State<VisitFormPage> {
         ),
         child: Row(
           children: [
-            Icon(Icons.gps_fixed, color: scheme.primary, size: 20),
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Capturing GPS location...',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (hasGps) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.green.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.gps_fixed, color: Colors.green, size: 18),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Your GPS location will be recorded at check-in.',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: scheme.onPrimaryContainer),
+                'GPS captured (±${_gpsAccuracy ?? '?'}m)',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: Colors.green.shade700),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _captureGps,
+              icon: const Icon(Icons.refresh, size: 14),
+              label: const Text('Retry'),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                foregroundColor: Colors.green.shade700,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ),
           ],
         ),
       );
+    }
+
+    // GPS failed or not available
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: (_gpsError != null ? Colors.orange : scheme.primaryContainer)
+            .withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: (_gpsError != null ? Colors.orange : scheme.primary)
+              .withValues(alpha: 0.3),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            _gpsError != null ? Icons.gps_not_fixed : Icons.gps_fixed,
+            color: _gpsError != null ? Colors.orange : scheme.primary,
+            size: 18,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _gpsError ?? 'GPS location will be recorded at check-in.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: _gpsError != null
+                        ? Colors.orange.shade800
+                        : scheme.onPrimaryContainer,
+                  ),
+            ),
+          ),
+          if (_gpsError != null)
+            TextButton.icon(
+              onPressed: _captureGps,
+              icon: const Icon(Icons.refresh, size: 14),
+              label: const Text('Retry'),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                foregroundColor: Colors.orange.shade800,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _photoPicker(ColorScheme scheme) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.photo_library_outlined,
-                  size: 18, color: scheme.onSurfaceVariant),
+              Icon(
+                Icons.photo_library_outlined,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Photos',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600),
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
               const Spacer(),
               TextButton.icon(
@@ -48506,8 +49207,8 @@ class _VisitFormPageState extends State<VisitFormPage> {
             Text(
               'You can also add photos after check-in.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color:
-                      scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
             ),
         ],
       );
@@ -48529,16 +49230,14 @@ class _VisitFormPageState extends State<VisitFormPage> {
               top: 4,
               right: 4,
               child: GestureDetector(
-                onTap: () =>
-                    setState(() => _pendingPhotos.removeAt(i)),
+                onTap: () => setState(() => _pendingPhotos.removeAt(i)),
                 child: Container(
                   decoration: BoxDecoration(
                     color: Colors.black54,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   padding: const EdgeInsets.all(3),
-                  child: const Icon(Icons.close,
-                      size: 14, color: Colors.white),
+                  child: const Icon(Icons.close, size: 14, color: Colors.white),
                 ),
               ),
             ),
@@ -48556,7 +49255,9 @@ class _VisitFormPageState extends State<VisitFormPage> {
           prefixIcon: Icon(Icons.store_outlined),
         ),
         child: const SizedBox(
-            height: 20, child: Center(child: LinearProgressIndicator())),
+          height: 20,
+          child: Center(child: LinearProgressIndicator()),
+        ),
       );
     }
 
@@ -48569,9 +49270,8 @@ class _VisitFormPageState extends State<VisitFormPage> {
           errorText: 'Failed to load — tap to retry',
           suffix: IconButton(
             icon: const Icon(Icons.refresh, size: 18),
-            onPressed: () => context
-                .read<CustomerBloc>()
-                .add(CustomerLoadAllRequested()),
+            onPressed: () =>
+                context.read<CustomerBloc>().add(CustomerLoadAllRequested()),
           ),
         ),
         child: const SizedBox.shrink(),
@@ -48581,15 +49281,13 @@ class _VisitFormPageState extends State<VisitFormPage> {
     final List<CustomerEntity> all =
         state is CustomerListLoaded ? state.items : <CustomerEntity>[];
 
-    // Client-side filter: only customers assigned to this officer.
-    // The API supports ?officer_id= on GET /customers but CustomerBloc
-    // loads all — filter here as a safety net.
     final actorId = _officerActorId;
     final customers = (actorId != null && actorId.isNotEmpty)
         ? all
-            .where((c) =>
-                c.assignedOfficerId == actorId ||
-                c.assignedOfficerId == null)
+            .where(
+              (c) =>
+                  c.assignedOfficerId == actorId || c.assignedOfficerId == null,
+            )
             .toList()
         : all;
 
@@ -48603,12 +49301,12 @@ class _VisitFormPageState extends State<VisitFormPage> {
         child: Text(
           'No customers assigned to you.',
           style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       );
     }
 
-    // Search filter using CustomerEntity.name (confirmed field)
     final filtered = _searchQuery.isEmpty
         ? customers
         : customers.where((c) {
@@ -48630,11 +49328,12 @@ class _VisitFormPageState extends State<VisitFormPage> {
       ),
       hint: const Text('Select customer'),
       items: customers
-          .map((c) => DropdownMenuItem(
-                value: c,
-                child: Text(c.displayName,
-                    overflow: TextOverflow.ellipsis),
-              ))
+          .map(
+            (c) => DropdownMenuItem(
+              value: c,
+              child: Text(c.displayName, overflow: TextOverflow.ellipsis),
+            ),
+          )
           .toList(),
       onChanged: (v) => setState(() => _selectedCustomer = v),
       validator: (_) =>
@@ -48642,8 +49341,7 @@ class _VisitFormPageState extends State<VisitFormPage> {
     );
   }
 
-  Widget _searchablePicker(
-      ColorScheme scheme, List<CustomerEntity> filtered) {
+  Widget _searchablePicker(ColorScheme scheme, List<CustomerEntity> filtered) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -48666,12 +49364,10 @@ class _VisitFormPageState extends State<VisitFormPage> {
           ),
           onChanged: (v) => setState(() => _searchQuery = v),
         ),
-
         if (_selectedCustomer != null) ...[
           const SizedBox(height: 8),
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: scheme.primaryContainer.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(8),
@@ -48687,44 +49383,49 @@ class _VisitFormPageState extends State<VisitFormPage> {
                       Text(
                         _selectedCustomer!.displayName,
                         style: TextStyle(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13),
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
                       ),
                       if (_selectedCustomer!.code != null)
-                        Text(_selectedCustomer!.code!,
-                            style: TextStyle(
-                                fontSize: 10,
-                                color: scheme.onSurfaceVariant)),
+                        Text(
+                          _selectedCustomer!.code!,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
                     ],
                   ),
                 ),
                 GestureDetector(
-                  onTap: () =>
-                      setState(() => _selectedCustomer = null),
-                  child: Icon(Icons.close,
-                      size: 16, color: scheme.onSurfaceVariant),
+                  onTap: () => setState(() => _selectedCustomer = null),
+                  child: Icon(
+                    Icons.close,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
           ),
         ],
-
         if (_selectedCustomer == null || _searchQuery.isNotEmpty) ...[
           const SizedBox(height: 4),
           Container(
             constraints: const BoxConstraints(maxHeight: 220),
             decoration: BoxDecoration(
-              border: Border.all(
-                  color: scheme.outline.withValues(alpha: 0.5)),
+              border: Border.all(color: scheme.outline.withValues(alpha: 0.5)),
               borderRadius: BorderRadius.circular(8),
             ),
             child: filtered.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text('No customers found.',
-                        style:
-                            TextStyle(color: scheme.onSurfaceVariant)),
+                    child: Text(
+                      'No customers found.',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
                   )
                 : ListView.builder(
                     shrinkWrap: true,
@@ -48735,25 +49436,28 @@ class _VisitFormPageState extends State<VisitFormPage> {
                       return ListTile(
                         dense: true,
                         selected: selected,
-                        selectedTileColor: scheme.primaryContainer
-                            .withValues(alpha: 0.3),
+                        selectedTileColor: scheme.primaryContainer.withValues(
+                          alpha: 0.3,
+                        ),
                         leading: CircleAvatar(
                           radius: 16,
-                          backgroundColor:
-                              scheme.surfaceContainerHighest,
+                          backgroundColor: scheme.surfaceContainerHighest,
                           child: Text(
-                            c.name.isNotEmpty
-                                ? c.name[0].toUpperCase()
-                                : '?',
+                            c.name.isNotEmpty ? c.name[0].toUpperCase() : '?',
                             style: TextStyle(
-                                fontSize: 12, color: scheme.primary),
+                              fontSize: 12,
+                              color: scheme.primary,
+                            ),
                           ),
                         ),
-                        title: Text(c.displayName,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13),
-                            overflow: TextOverflow.ellipsis),
+                        title: Text(
+                          c.displayName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         subtitle: Text(
                           [
                             if (c.code != null) c.code!,
@@ -48765,8 +49469,9 @@ class _VisitFormPageState extends State<VisitFormPage> {
                                 ].join(' · ')
                               : c.id,
                           style: TextStyle(
-                              fontSize: 10,
-                              color: scheme.onSurfaceVariant),
+                            fontSize: 10,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                         onTap: () => setState(() {
                           _selectedCustomer = c;
@@ -48783,10 +49488,9 @@ class _VisitFormPageState extends State<VisitFormPage> {
   }
 }
 
-// === FILE: lib/features/visit/presentation/pages/visit_list_page.dart ===
-// === FILE: lib/features/visit/presentation/pages/visit_list_page.dart ===
-// Uses real statuses. Loads only officer's own visits via officerActorId filter.
 
+// === FILE: lib/features/visit/presentation/pages/visit_list_page.dart ===
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -48808,15 +49512,34 @@ class VisitListPage extends StatefulWidget {
 }
 
 class _VisitListPageState extends State<VisitListPage> {
+  Timer? _pollTimer;
+
   @override
   void initState() {
     super.initState();
-    // Pass officer's actorId so API filters to this officer's visits only
+    _load();
+    // Poll every 30s to pick up admin review/flag actions
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (mounted) _load();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  void _load() {
     final auth = context.read<AuthBloc>().state;
-    final actorId = auth is AuthAuthenticated
-        ? auth.activeSession.user.actorId
-        : null;
-    context.read<VisitBloc>().add(VisitLoadAllRequested(officerActorId: actorId));
+    final actorId =
+        auth is AuthAuthenticated ? auth.activeSession.user.actorId : null;
+    context
+        .read<VisitBloc>()
+        .add(VisitLoadAllRequested(officerActorId: actorId));
   }
 
   @override
@@ -48835,18 +49558,11 @@ class _VisitListPageState extends State<VisitListPage> {
           if (s is VisitOperationSuccess) {
             ScaffoldMessenger.of(c)
                 .showSnackBar(SnackBar(content: Text(s.message)));
-            final auth = c.read<AuthBloc>().state;
-            final actorId = auth is AuthAuthenticated
-                ? auth.activeSession.user.actorId
-                : null;
-            c.read<VisitBloc>().add(
-                VisitLoadAllRequested(officerActorId: actorId));
+            _load();
           }
           if (s is VisitFailure) {
             ScaffoldMessenger.of(c).showSnackBar(
-              SnackBar(
-                  content: Text(s.message),
-                  backgroundColor: scheme.error),
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
             );
           }
         },
@@ -48863,13 +49579,15 @@ class _VisitListPageState extends State<VisitListPage> {
                       size: 64, color: scheme.outlineVariant),
                   const SizedBox(height: 16),
                   Text('No visits yet.',
-                      style: Theme.of(c).textTheme.titleMedium?.copyWith(
-                          color: scheme.onSurfaceVariant)),
+                      style: Theme.of(c)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 8),
                   Text('Tap Check In to start a visit.',
                       style: Theme.of(c).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant
-                              .withValues(alpha: 0.7))),
+                          color:
+                              scheme.onSurfaceVariant.withValues(alpha: 0.7))),
                 ],
               ),
             );
@@ -48884,14 +49602,7 @@ class _VisitListPageState extends State<VisitListPage> {
                   Text(s.message),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: () {
-                      final auth = c.read<AuthBloc>().state;
-                      final actorId = auth is AuthAuthenticated
-                          ? auth.activeSession.user.actorId
-                          : null;
-                      c.read<VisitBloc>().add(
-                          VisitLoadAllRequested(officerActorId: actorId));
-                    },
+                    onPressed: _load,
                     icon: const Icon(Icons.refresh),
                     label: const Text('Retry'),
                   ),
@@ -48901,21 +49612,14 @@ class _VisitListPageState extends State<VisitListPage> {
           }
           if (s is VisitListLoaded) {
             return RefreshIndicator(
-              onRefresh: () async {
-                final auth = c.read<AuthBloc>().state;
-                final actorId = auth is AuthAuthenticated
-                    ? auth.activeSession.user.actorId
-                    : null;
-                c.read<VisitBloc>().add(
-                    VisitLoadAllRequested(officerActorId: actorId));
-              },
+              onRefresh: () async => _load(),
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                 itemCount: s.items.length,
                 itemBuilder: (_, i) => _VisitCard(
                   item: s.items[i],
-                  onTap: () => context
-                      .push(AppRouter.visitDetailPath(s.items[i].id)),
+                  onTap: () =>
+                      context.push(AppRouter.visitDetailPath(s.items[i].id)),
                 ),
               ),
             );
@@ -48937,6 +49641,7 @@ class _VisitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final st = VisitStatusX.fromString(item.status);
+    final adminSt = VisitAdminStatusX.fromString(item.adminStatus);
     final hasGps =
         item.checkInLatitude != null && item.checkInLongitude != null;
     final name = item.customerName ?? 'Unknown Customer';
@@ -48983,14 +49688,15 @@ class _VisitCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // Visit status badge
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: st.color.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                          color: st.color.withValues(alpha: 0.4)),
+                      border:
+                          Border.all(color: st.color.withValues(alpha: 0.4)),
                     ),
                     child: Text(st.displayName,
                         style: TextStyle(
@@ -49000,13 +49706,57 @@ class _VisitCard extends StatelessWidget {
                   ),
                 ],
               ),
+
+              // ── Admin status banner ─────────────────────────────
+              if (adminSt != VisitAdminStatus.none) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: adminSt.color.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                    border:
+                        Border.all(color: adminSt.color.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(adminSt.icon, size: 14, color: adminSt.color),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          adminSt == VisitAdminStatus.reviewed
+                              ? item.adminNotes != null &&
+                                      item.adminNotes!.isNotEmpty
+                                  ? 'Reviewed: ${item.adminNotes}'
+                                  : 'Reviewed by admin'
+                              : item.flagReason != null &&
+                                      item.flagReason!.isNotEmpty
+                                  ? 'Flagged: ${item.flagReason}'
+                                  : 'Flagged by admin',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: adminSt.color,
+                              fontWeight: FontWeight.w600),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
               if (item.discussionSummary != null &&
                   item.discussionSummary!.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
                   item.discussionSummary!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -49014,7 +49764,8 @@ class _VisitCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(Icons.schedule, size: 14, color: scheme.onSurfaceVariant),
+                  Icon(Icons.schedule,
+                      size: 14, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
                     _formatDt(item.checkInAt),
@@ -49057,8 +49808,7 @@ class _VisitCard extends StatelessWidget {
                                     ?.copyWith(
                                         color: scheme.primary,
                                         fontWeight: FontWeight.w600,
-                                        decoration:
-                                            TextDecoration.underline,
+                                        decoration: TextDecoration.underline,
                                         decorationColor: scheme.primary)),
                           ],
                         ),
@@ -49090,11 +49840,11 @@ class _VisitCard extends StatelessWidget {
     );
   }
 
-  String _formatDt(DateTime dt) =>
-      '${dt.day}/${dt.month}/${dt.year}  '
+  String _formatDt(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}  '
       '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}';
 }
+
 
 // === FILE: lib/features/visit/presentation/widgets/visit_card.dart ===
 import 'package:flutter/material.dart';
@@ -49316,6 +50066,181 @@ class _StatusChip extends StatelessWidget {
       style: TextStyle(color: status.color, fontSize: 11, fontWeight: FontWeight.w600),
     ),
   );
+}
+
+// === FILE: lib/features/visit/presentation/widgets/visit_image_viewer.dart ===
+// === FILE: lib/features/visit/presentation/widgets/visit_image_viewer.dart ===
+import 'package:flutter/material.dart';
+
+/// Full-screen pinch-to-zoom image viewer.
+/// Push as a route or show as a dialog.
+class VisitImageViewer extends StatelessWidget {
+  final List<String> imageUrls;
+  final int initialIndex;
+
+  const VisitImageViewer({
+    super.key,
+    required this.imageUrls,
+    this.initialIndex = 0,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    required List<String> imageUrls,
+    int initialIndex = 0,
+  }) {
+    return Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: false,
+        barrierColor: Colors.black87,
+        pageBuilder: (_, __, ___) => VisitImageViewer(
+          imageUrls: imageUrls,
+          initialIndex: initialIndex,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        title: imageUrls.length > 1
+            ? _PageIndicator(total: imageUrls.length)
+            : null,
+        centerTitle: true,
+      ),
+      body: imageUrls.isEmpty
+          ? const Center(
+              child: Text('No images', style: TextStyle(color: Colors.white54)),
+            )
+          : _ImagePageView(imageUrls: imageUrls, initialIndex: initialIndex),
+    );
+  }
+}
+
+class _ImagePageView extends StatefulWidget {
+  final List<String> imageUrls;
+  final int initialIndex;
+  const _ImagePageView(
+      {required this.imageUrls, required this.initialIndex});
+
+  @override
+  State<_ImagePageView> createState() => _ImagePageViewState();
+}
+
+class _ImagePageViewState extends State<_ImagePageView> {
+  late PageController _controller;
+  late int _current;
+
+  @override
+  void initState() {
+    super.initState();
+    _current = widget.initialIndex;
+    _controller = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        PageView.builder(
+          controller: _controller,
+          itemCount: widget.imageUrls.length,
+          onPageChanged: (i) => setState(() => _current = i),
+          itemBuilder: (_, i) => _ZoomableImage(url: widget.imageUrls[i]),
+        ),
+        // Page dots
+        if (widget.imageUrls.length > 1)
+          Positioned(
+            bottom: 24,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(widget.imageUrls.length, (i) {
+                final active = i == _current;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: active ? 18 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                );
+              }),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ZoomableImage extends StatelessWidget {
+  final String url;
+  const _ZoomableImage({required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveViewer(
+      minScale: 0.5,
+      maxScale: 5.0,
+      child: Center(
+        child: Image.network(
+          url,
+          fit: BoxFit.contain,
+          loadingBuilder: (_, child, progress) {
+            if (progress == null) return child;
+            return Center(
+              child: CircularProgressIndicator(
+                value: progress.expectedTotalBytes != null
+                    ? progress.cumulativeBytesLoaded /
+                        progress.expectedTotalBytes!
+                    : null,
+                color: Colors.white,
+              ),
+            );
+          },
+          errorBuilder: (_, __, ___) => Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.broken_image_outlined,
+                  color: Colors.white38, size: 64),
+              const SizedBox(height: 12),
+              Text(
+                'Could not load image',
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageIndicator extends StatelessWidget {
+  final int total;
+  const _PageIndicator({required this.total});
+
+  @override
+  Widget build(BuildContext context) => Text(
+        'Photos ($total)',
+        style: const TextStyle(color: Colors.white, fontSize: 14),
+      );
 }
 
 // === FILE: lib/features/visit/presentation/widgets/visit_list_row.dart ===
@@ -49725,8 +50650,8 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
   WeeklyPlanRemoteDataSourceImpl({
     required Dio dio,
     required OrgContext orgContext,
-  }) : _dio = dio,
-       _orgContext = orgContext;
+  })  : _dio = dio,
+        _orgContext = orgContext;
 
   String get _orgBase => '/pharma/orgs/${_orgContext.effectiveOrgId}/plans';
 
@@ -49739,8 +50664,7 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
       final response = await _dio.get(
         _orgBase,
         queryParameters: {
-          if (actorId != null && actorId.isNotEmpty)
-            'officer_actor_id': actorId,
+          if (actorId != null && actorId.isNotEmpty) 'officer_id': actorId,
         },
       );
       final raw = response.data;
@@ -49784,17 +50708,54 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
 
   @override
   Future<WeeklyPlanModel> update(String id, Map<String, dynamic> data) async {
-    // The API has no PATCH for the plan itself.
-    // For editing a draft, add only new items via POST /pharma/plans/{id}/items.
     try {
+      // 1. Build header patch — merge customer-less items into objectives
       final items = data['items'] as List<dynamic>? ?? [];
+
+      final noCustomerItems = items
+          .whereType<Map<String, dynamic>>()
+          .where((i) => i['id'] == null && i['customer_id'] == null)
+          .toList();
+
+      String objectives = (data['objectives'] as String? ?? '').trim();
+      if (noCustomerItems.isNotEmpty) {
+        final extra = noCustomerItems
+            .map((i) {
+              final parts = <String>[];
+              if ((i['title'] as String?)?.isNotEmpty == true)
+                parts.add(i['title'] as String);
+              if ((i['objective'] as String?)?.isNotEmpty == true)
+                parts.add(i['objective'] as String);
+              if ((i['notes'] as String?)?.isNotEmpty == true)
+                parts.add('Note: ${i['notes']}');
+              return parts.join(' — ');
+            })
+            .where((s) => s.isNotEmpty)
+            .join('\n');
+        if (extra.isNotEmpty) {
+          objectives = objectives.isEmpty ? extra : '$objectives\n$extra';
+        }
+      }
+
+      final headerData = <String, dynamic>{
+        if (objectives.isNotEmpty) 'objectives': objectives,
+        if ((data['notes'] as String?)?.isNotEmpty == true)
+          'notes': data['notes'],
+        if (data['week_start_date'] != null)
+          'week_start_date': data['week_start_date'],
+      };
+      if (headerData.isNotEmpty) {
+        await _dio.patch('/pharma/plans/$id', data: headerData);
+      }
+
+      // 2. POST only new items that HAVE a customer_id
       for (final item in items) {
         final itemMap = item as Map<String, dynamic>;
-        // Only POST items that have no id (new items)
-        if (itemMap['id'] == null) {
+        if (itemMap['id'] == null && itemMap['customer_id'] != null) {
           await _dio.post('/pharma/plans/$id/items', data: itemMap);
         }
       }
+
       return await getById(id);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
@@ -49874,7 +50835,8 @@ class WeeklyPlanItemModel extends WeeklyPlanItemEntity {
         if (plannedStartTime != null) 'planned_start_time': plannedStartTime,
         if (plannedEndTime != null) 'planned_end_time': plannedEndTime,
         if (notes != null) 'notes': notes,
-        'item_type': customerId != null ? 'customer_visit' : 'general',
+        if (customerId != null) 'item_type': 'customer_visit',
+        // 'item_type': customerId != null ? 'customer_visit' : 'general',
       };
 
   factory WeeklyPlanItemModel.fromEntity(WeeklyPlanItemEntity e) =>
@@ -49934,8 +50896,7 @@ class WeeklyPlanModel extends WeeklyPlanEntity {
           : null,
       rejectionReason: json['rejection_reason'] as String?,
       items: rawItems
-          .map((e) =>
-              WeeklyPlanItemModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => WeeklyPlanItemModel.fromJson(e as Map<String, dynamic>))
           .toList(),
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'].toString())
@@ -49970,6 +50931,7 @@ class WeeklyPlanModel extends WeeklyPlanEntity {
         createdAt: e.createdAt,
       );
 }
+
 
 // === FILE: lib/features/weekly_plan/data/repositories/weekly_plan_repository_impl.dart ===
 import 'package:dartz/dartz.dart';
@@ -51242,9 +52204,8 @@ class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
               key: _formKey,
               child: SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
-                  horizontal: isWide
-                      ? MediaQuery.of(context).size.width * 0.1
-                      : 16,
+                  horizontal:
+                      isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
                   vertical: 16,
                 ),
                 child: ConstrainedBox(
@@ -51272,8 +52233,8 @@ class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
                                 : Theme.of(
                                     context,
                                   ).textTheme.bodyMedium?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                           ),
                         ),
                       ),
@@ -51360,7 +52321,9 @@ class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
     setState(() => _isSubmitting = true);
 
     final itemEntities = _items
-        .where((i) => i.plannedDate != null)
+        .where((i) =>
+            i.plannedDate != null &&
+            (i.customerId != null || (i.title != null && i.title!.isNotEmpty)))
         .map(
           (i) => WeeklyPlanItemEntity(
             customerId: i.customerId,
@@ -51377,28 +52340,28 @@ class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
       final s = context.read<WeeklyPlanBloc>().state;
       if (s is WeeklyPlanDetailLoaded) {
         context.read<WeeklyPlanBloc>().add(
-          WeeklyPlanUpdateRequested(
-            s.item.copyWith(
-              weekStartDate: _weekStartDate,
-              weekEndDate: _weekStartDate!.add(const Duration(days: 6)),
-              objectives: _objectivesCtl.text.trim(),
-              notes: _notesCtl.text.trim(),
-              items: itemEntities,
-            ),
-          ),
-        );
+              WeeklyPlanUpdateRequested(
+                s.item.copyWith(
+                  weekStartDate: _weekStartDate,
+                  weekEndDate: _weekStartDate!.add(const Duration(days: 6)),
+                  objectives: _objectivesCtl.text.trim(),
+                  notes: _notesCtl.text.trim(),
+                  items: itemEntities,
+                ),
+              ),
+            );
       }
     } else {
       context.read<WeeklyPlanBloc>().add(
-        WeeklyPlanCreateRequested(
-          CreateWeeklyPlanParams(
-            weekStartDate: _weekStartDate!,
-            objectives: _objectivesCtl.text.trim(),
-            notes: _notesCtl.text.trim(),
-            items: itemEntities,
-          ),
-        ),
-      );
+            WeeklyPlanCreateRequested(
+              CreateWeeklyPlanParams(
+                weekStartDate: _weekStartDate!,
+                objectives: _objectivesCtl.text.trim(),
+                notes: _notesCtl.text.trim(),
+                items: itemEntities,
+              ),
+            ),
+          );
     }
   }
 }
@@ -51444,9 +52407,9 @@ class _ItemsSection extends StatelessWidget {
             Text(
               'Planned Visits / Activities',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
             ),
             const Spacer(),
             TextButton.icon(
@@ -51663,12 +52626,13 @@ class _ItemCardState extends State<_ItemCard> {
             ),
             const SizedBox(height: 10),
 
-            // Title
             TextField(
               controller: _titleCtl,
-              decoration: const InputDecoration(
-                labelText: 'Title (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: widget.item.customerId == null
+                    ? 'Title (required when no customer)'
+                    : 'Title (optional)',
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               textCapitalization: TextCapitalization.sentences,
@@ -51710,6 +52674,17 @@ class _ItemCardState extends State<_ItemCard> {
                 widget.onChanged();
               },
             ),
+            if (widget.item.customerId == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Items without a customer will be saved as plan notes only.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                ),
+              ),
           ],
         ),
       ),

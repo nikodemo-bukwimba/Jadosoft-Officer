@@ -31,12 +31,12 @@ class VisitEntity extends Equatable {
   // Visit metadata
   final String status; // in_progress | completed | cancelled
   final String
-  visitType; // routine | follow_up | promotional | collection | urgent
+      visitType; // routine | follow_up | promotional | collection | urgent
   final String? objective;
   final String? discussionSummary;
   final String? outcome;
   final String?
-  outcomeStatus; // positive | neutral | negative | follow_up_needed
+      outcomeStatus; // positive | neutral | negative | follow_up_needed
   final String? followUpNotes;
   final DateTime? followUpDate;
   final String? notes;
@@ -51,6 +51,10 @@ class VisitEntity extends Equatable {
   final String? customerName; // customer.name
   final String? officerName; // officer display name if loaded
   final String? weeklyPlanItemId;
+
+  final String? adminStatus; // reviewed | flagged | null
+  final String? adminNotes; // admin comment on review
+  final String? flagReason;
 
   final DateTime createdAt;
 
@@ -82,6 +86,9 @@ class VisitEntity extends Equatable {
     this.officerName,
     this.weeklyPlanItemId,
     required this.createdAt,
+    this.adminStatus,
+    this.adminNotes,
+    this.flagReason,
   });
 
   bool get isInProgress => status == 'in_progress';
@@ -126,50 +133,52 @@ class VisitEntity extends Equatable {
     String? officerName,
     String? weeklyPlanItemId,
     DateTime? createdAt,
-  }) => VisitEntity(
-    id: id ?? this.id,
-    customerId: customerId ?? this.customerId,
-    officerActorId: officerActorId ?? this.officerActorId,
-    orgId: orgId ?? this.orgId,
-    checkInAt: checkInAt ?? this.checkInAt,
-    checkInLatitude: checkInLatitude ?? this.checkInLatitude,
-    checkInLongitude: checkInLongitude ?? this.checkInLongitude,
-    checkInGpsAccuracyMeters:
-        checkInGpsAccuracyMeters ?? this.checkInGpsAccuracyMeters,
-    checkOutAt: checkOutAt ?? this.checkOutAt,
-    checkOutLatitude: checkOutLatitude ?? this.checkOutLatitude,
-    checkOutLongitude: checkOutLongitude ?? this.checkOutLongitude,
-    durationMinutes: durationMinutes ?? this.durationMinutes,
-    status: status ?? this.status,
-    visitType: visitType ?? this.visitType,
-    objective: objective ?? this.objective,
-    discussionSummary: discussionSummary ?? this.discussionSummary,
-    outcome: outcome ?? this.outcome,
-    outcomeStatus: outcomeStatus ?? this.outcomeStatus,
-    followUpNotes: followUpNotes ?? this.followUpNotes,
-    followUpDate: followUpDate ?? this.followUpDate,
-    notes: notes ?? this.notes,
-    products: products ?? this.products,
-    attachments: attachments ?? this.attachments,
-    customerName: customerName ?? this.customerName,
-    officerName: officerName ?? this.officerName,
-    weeklyPlanItemId: weeklyPlanItemId ?? this.weeklyPlanItemId,
-    createdAt: createdAt ?? this.createdAt,
-  );
+  }) =>
+      VisitEntity(
+        id: id ?? this.id,
+        customerId: customerId ?? this.customerId,
+        officerActorId: officerActorId ?? this.officerActorId,
+        orgId: orgId ?? this.orgId,
+        checkInAt: checkInAt ?? this.checkInAt,
+        checkInLatitude: checkInLatitude ?? this.checkInLatitude,
+        checkInLongitude: checkInLongitude ?? this.checkInLongitude,
+        checkInGpsAccuracyMeters:
+            checkInGpsAccuracyMeters ?? this.checkInGpsAccuracyMeters,
+        checkOutAt: checkOutAt ?? this.checkOutAt,
+        checkOutLatitude: checkOutLatitude ?? this.checkOutLatitude,
+        checkOutLongitude: checkOutLongitude ?? this.checkOutLongitude,
+        durationMinutes: durationMinutes ?? this.durationMinutes,
+        status: status ?? this.status,
+        visitType: visitType ?? this.visitType,
+        objective: objective ?? this.objective,
+        discussionSummary: discussionSummary ?? this.discussionSummary,
+        outcome: outcome ?? this.outcome,
+        outcomeStatus: outcomeStatus ?? this.outcomeStatus,
+        followUpNotes: followUpNotes ?? this.followUpNotes,
+        followUpDate: followUpDate ?? this.followUpDate,
+        notes: notes ?? this.notes,
+        products: products ?? this.products,
+        attachments: attachments ?? this.attachments,
+        customerName: customerName ?? this.customerName,
+        officerName: officerName ?? this.officerName,
+        weeklyPlanItemId: weeklyPlanItemId ?? this.weeklyPlanItemId,
+        createdAt: createdAt ?? this.createdAt,
+      );
 
   @override
   List<Object?> get props => [
-    id,
-    customerId,
-    officerActorId,
-    status,
-    checkInAt,
-    checkOutAt,
-    visitType,
-    outcome,
-    attachments,
-    products,
-  ];
+        id,
+        customerId,
+        officerActorId,
+        status,
+        checkInAt,
+        checkOutAt,
+        visitType,
+        outcome,
+        attachments,
+        products,
+        adminStatus,
+      ];
 }
 
 class VisitProduct extends Equatable {

@@ -135,10 +135,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<AuthMeResponse> getAuthMe() async {
     try {
-      final response = await _dio.get(
-        '/auth/me',
-        queryParameters: {'org_id': '01KM3J1485S5T17RXQ6JRWF8JR'},
-      );
+      final response = await _dio.get('/auth/me'); // ← remove queryParameters
       final raw = response.data;
 
       if (raw == null) {
@@ -149,14 +146,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         throw const ServerException('Unexpected response format from /auth/me');
       }
 
-      // NEW: response is { user: {...}, permissions: [...] }
-      // Extract user object and permissions separately
-      final userJson =
-          raw['user'] as Map<String, dynamic>? ??
-          raw; // fallback to flat if no 'user' key
+      final userJson = raw['user'] as Map<String, dynamic>? ?? raw;
       final user = UserModel.fromJson(userJson);
 
-      // Permissions are at TOP LEVEL, not inside user
       final rawPerms = raw['permissions'] as List<dynamic>? ?? [];
       final permissions = rawPerms
           .map((p) => PermissionModel.fromJson(p as Map<String, dynamic>))

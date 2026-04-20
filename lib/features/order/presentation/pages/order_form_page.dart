@@ -45,6 +45,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
   CustomerModel? _selectedCustomer;
   final List<_OrderLineItem> _lineItems = [];
 
+  bool _sendMobilePayment = false;
+  final _paymentPhoneCtrl = TextEditingController();
+  String _paymentProvider = 'mpesa';
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +99,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   @override
   void dispose() {
     _paymentRefController.dispose();
+    _paymentPhoneCtrl.dispose();
     super.dispose();
   }
 
@@ -129,100 +134,211 @@ class _OrderFormPageState extends State<OrderFormPage> {
         child: _loadingLookups
             ? const Center(child: CircularProgressIndicator())
             : _lookupError != null
-            ? _RetryView(message: _lookupError!, onRetry: _loadLookupData)
-            : Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Form(
-                    key: _formKey,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // ── Customer ──────────────────────
-                          _SectionHeader(
-                            label: 'Customer',
-                            icon: Icons.storefront_outlined,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildCustomerSelector(theme),
-                          const SizedBox(height: 24),
+                ? _RetryView(message: _lookupError!, onRetry: _loadLookupData)
+                : Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: Form(
+                        key: _formKey,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // ── Customer ──────────────────────
+                              _SectionHeader(
+                                label: 'Customer',
+                                icon: Icons.storefront_outlined,
+                              ),
+                              const SizedBox(height: 12),
+                              _buildCustomerSelector(theme),
+                              const SizedBox(height: 24),
 
-                          // ── Products ──────────────────────
-                          _SectionHeader(
-                            label: 'Order Items',
-                            icon: Icons.inventory_2_outlined,
-                            trailing: TextButton.icon(
-                              onPressed: _addProduct,
-                              icon: const Icon(Icons.add, size: 18),
-                              label: const Text('Add Product'),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          if (_lineItems.isEmpty)
-                            _EmptyItemsPlaceholder(onAdd: _addProduct)
-                          else
-                            _buildItemsList(theme),
-                          const SizedBox(height: 24),
+                              // ── Products ──────────────────────
+                              _SectionHeader(
+                                label: 'Order Items',
+                                icon: Icons.inventory_2_outlined,
+                                trailing: TextButton.icon(
+                                  onPressed: _addProduct,
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: const Text('Add Product'),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              if (_lineItems.isEmpty)
+                                _EmptyItemsPlaceholder(onAdd: _addProduct)
+                              else
+                                _buildItemsList(theme),
+                              const SizedBox(height: 24),
 
-                          // ── Payment Reference ─────────────
-                          _SectionHeader(
-                            label: 'Payment Reference',
-                            icon: Icons.receipt_outlined,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Optional — leave blank for cash orders. '
-                            'M-Pesa/Airtel ref auto-confirms the order.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _paymentRefController,
-                            decoration: const InputDecoration(
-                              labelText: 'M-Pesa / Airtel Reference (optional)',
-                              hintText: 'e.g. MPESA-2024-001',
-                              border: OutlineInputBorder(),
-                              prefixIcon: Icon(Icons.tag),
-                            ),
-                            textCapitalization: TextCapitalization.characters,
-                          ),
-                          const SizedBox(height: 24),
+                              // ── Payment Reference ─────────────
+                              _SectionHeader(
+                                label: 'Payment Reference',
+                                icon: Icons.receipt_outlined,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Optional — leave blank for cash orders. '
+                                'M-Pesa/Airtel ref auto-confirms the order.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _paymentRefController,
+                                decoration: const InputDecoration(
+                                  labelText:
+                                      'M-Pesa / Airtel Reference (optional)',
+                                  hintText: 'e.g. MPESA-2024-001',
+                                  border: OutlineInputBorder(),
+                                  prefixIcon: Icon(Icons.tag),
+                                ),
+                                textCapitalization:
+                                    TextCapitalization.characters,
+                              ),
+                              const SizedBox(height: 20),
 
-                          // ── Total card ────────────────────
-                          if (_lineItems.isNotEmpty) ...[
-                            _TotalCard(total: _calculatedTotal, theme: theme),
-                            const SizedBox(height: 24),
-                          ],
+                              // ── Optional mobile payment prompt ─
+                              Card(
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(
+                                      color: theme.colorScheme.outlineVariant),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(Icons.phone_in_talk_outlined,
+                                              size: 18,
+                                              color: theme.colorScheme.primary),
+                                          const SizedBox(width: 8),
+                                          Text('Send Mobile Payment Prompt',
+                                              style: theme.textTheme.titleSmall
+                                                  ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700)),
+                                          const Spacer(),
+                                          Switch(
+                                            value: _sendMobilePayment,
+                                            onChanged: (v) => setState(
+                                                () => _sendMobilePayment = v),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        'Optionally send an M-Pesa / Airtel Money push notification '
+                                        'to a customer phone number.',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                                color: theme.colorScheme
+                                                    .onSurfaceVariant),
+                                      ),
+                                      if (_sendMobilePayment) ...[
+                                        const SizedBox(height: 16),
+                                        // Provider selector
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: _ProviderChip(
+                                                label: 'M-Pesa',
+                                                color: Colors.green,
+                                                selected:
+                                                    _paymentProvider == 'mpesa',
+                                                onTap: () => setState(() =>
+                                                    _paymentProvider = 'mpesa'),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: _ProviderChip(
+                                                label: 'Airtel Money',
+                                                color: Colors.red,
+                                                selected: _paymentProvider ==
+                                                    'airtel',
+                                                onTap: () => setState(() =>
+                                                    _paymentProvider =
+                                                        'airtel'),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 12),
+                                        TextFormField(
+                                          controller: _paymentPhoneCtrl,
+                                          keyboardType: TextInputType.phone,
+                                          decoration: InputDecoration(
+                                            labelText: 'Customer Phone Number',
+                                            hintText:
+                                                _paymentProvider == 'mpesa'
+                                                    ? '07XXXXXXXX'
+                                                    : '06XXXXXXXX',
+                                            prefixIcon: const Icon(
+                                                Icons.phone_outlined),
+                                            border: const OutlineInputBorder(),
+                                            helperText:
+                                                'A payment push will be sent to this number.',
+                                          ),
+                                          validator: (v) {
+                                            if (!_sendMobilePayment)
+                                              return null;
+                                            if (v == null || v.trim().isEmpty) {
+                                              return 'Enter a phone number or disable mobile payment';
+                                            }
+                                            final digits = v.trim().replaceAll(
+                                                RegExp(r'[\s\-+]'), '');
+                                            if (!RegExp(r'^\d{9,12}$')
+                                                .hasMatch(digits)) {
+                                              return 'Enter a valid phone number';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 24),
 
-                          // ── Submit ────────────────────────
-                          FilledButton(
-                            onPressed: _isSubmitting ? null : _submit,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
-                            ),
-                            child: _isSubmitting
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text('Place Order'),
+                              // ── Total card ────────────────────
+                              if (_lineItems.isNotEmpty) ...[
+                                _TotalCard(
+                                    total: _calculatedTotal, theme: theme),
+                                const SizedBox(height: 24),
+                              ],
+
+                              // ── Submit ────────────────────────
+                              FilledButton(
+                                onPressed: _isSubmitting ? null : _submit,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(52),
+                                ),
+                                child: _isSubmitting
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text('Place Order'),
+                              ),
+                              const SizedBox(height: 32),
+                            ],
                           ),
-                          const SizedBox(height: 32),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
       ),
     );
   }
@@ -320,9 +436,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Future<void> _addProduct() async {
     final alreadyAdded = _lineItems.map((e) => e.product.id).toSet();
-    final available = _products
-        .where((p) => !alreadyAdded.contains(p.id))
-        .toList();
+    final available =
+        _products.where((p) => !alreadyAdded.contains(p.id)).toList();
 
     if (available.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -379,8 +494,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Text(
                 'TZS ${product.price.toStringAsFixed(0)} per unit',
                 style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                ),
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
               ),
               const SizedBox(height: 4),
               if (available != null)
@@ -414,9 +529,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     icon: const Icon(Icons.remove),
                     onPressed: qty > 1
                         ? () => setS(() {
-                            qty--;
-                            controller.text = '$qty';
-                          })
+                              qty--;
+                              controller.text = '$qty';
+                            })
                         : null,
                   ),
                   const SizedBox(width: 8),
@@ -427,8 +542,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
                       style: Theme.of(ctx).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                            fontWeight: FontWeight.bold,
+                          ),
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(
@@ -458,9 +573,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     icon: const Icon(Icons.add),
                     onPressed: qty < maxQty
                         ? () => setS(() {
-                            qty++;
-                            controller.text = '$qty';
-                          })
+                              qty++;
+                              controller.text = '$qty';
+                            })
                         : null,
                   ),
                 ],
@@ -469,9 +584,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Text(
                 'Total: TZS ${(product.price * qty).toStringAsFixed(0)}',
                 style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(ctx).colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+                      color: Theme.of(ctx).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
             ],
           ),
@@ -501,28 +616,22 @@ class _OrderFormPageState extends State<OrderFormPage> {
       return;
     }
 
-    // Inventory check
     for (final line in _lineItems) {
       final available = line.product.quantityAvailable;
       if (available != null && available == 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${line.product.name} is out of stock.'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('${line.product.name} is out of stock.'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ));
         return;
       }
       if (available != null && line.quantity > available) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${line.product.name}: requested ${line.quantity} '
-              'but only $available available.',
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+            '${line.product.name}: requested ${line.quantity} but only $available available.',
           ),
-        );
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ));
         return;
       }
     }
@@ -530,30 +639,37 @@ class _OrderFormPageState extends State<OrderFormPage> {
     setState(() => _isSubmitting = true);
 
     final items = _lineItems
-        .map(
-          (e) => {
-            'productId': e.product.id,
-            'variantId': e.product.defaultVariantId ?? e.product.id,
-            'name': e.product.name,
-            'unitPrice': e.product.price,
-            'qty': e.quantity,
-            'subtotal': e.product.price * e.quantity,
-          },
-        )
+        .map((e) => {
+              'productId': e.product.id,
+              'variantId': e.product.defaultVariantId ?? e.product.id,
+              'name': e.product.name,
+              'unitPrice': e.product.price,
+              'qty': e.quantity,
+              'subtotal': e.product.price * e.quantity,
+            })
         .toList();
 
+    // Build effective paymentRef — append mobile payment info if provided
+    final baseRef = _paymentRefController.text.trim();
+    final mobileNote = _sendMobilePayment &&
+            _paymentPhoneCtrl.text.trim().isNotEmpty
+        ? 'MOBILE:${_paymentPhoneCtrl.text.trim()}:${_paymentProvider.toUpperCase()}'
+        : null;
+    final effectiveRef = [
+      if (baseRef.isNotEmpty) baseRef,
+      if (mobileNote != null) mobileNote,
+    ].join('|');
+
     context.read<OrderBloc>().add(
-      OrderCreateRequested(
-        CreateOrderParams(
-          customerId: _selectedCustomer!.id,
-          items: items,
-          total: _calculatedTotal,
-          paymentRef: _paymentRefController.text.trim().isEmpty
-              ? null
-              : _paymentRefController.text.trim(),
-        ),
-      ),
-    );
+          OrderCreateRequested(
+            CreateOrderParams(
+              customerId: _selectedCustomer!.id,
+              items: items,
+              total: _calculatedTotal,
+              paymentRef: effectiveRef.isEmpty ? null : effectiveRef,
+            ),
+          ),
+        );
   }
 }
 
@@ -959,13 +1075,13 @@ class _ProductListSheetState extends State<_ProductListSheet> {
     final filtered = _q.isEmpty
         ? widget.products
         : widget.products
-              .where(
-                (p) =>
-                    p.name.toLowerCase().contains(_q.toLowerCase()) ||
-                    (p.description?.toLowerCase().contains(_q.toLowerCase()) ??
-                        false),
-              )
-              .toList();
+            .where(
+              (p) =>
+                  p.name.toLowerCase().contains(_q.toLowerCase()) ||
+                  (p.description?.toLowerCase().contains(_q.toLowerCase()) ??
+                      false),
+            )
+            .toList();
 
     return DraggableScrollableSheet(
       initialChildSize: 0.6,
@@ -1093,6 +1209,49 @@ class _RetryView extends StatelessWidget {
           const SizedBox(height: 16),
           FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
         ],
+      ),
+    );
+  }
+}
+
+class _ProviderChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ProviderChip({
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        decoration: BoxDecoration(
+          color: selected
+              ? color.withValues(alpha: 0.10)
+              : scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? color : scheme.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Center(
+          child: Text(label,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: selected ? color : scheme.onSurfaceVariant,
+              )),
+        ),
       ),
     );
   }

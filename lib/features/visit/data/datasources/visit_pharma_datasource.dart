@@ -1,11 +1,4 @@
 // === FILE: lib/features/visit/data/datasources/visit_pharma_datasource.dart ===
-// Production implementation — no mocks, no invented endpoints.
-// Implements only the 5 endpoints that actually exist:
-//   GET    /pharma/orgs/{orgId}/visits
-//   GET    /pharma/visits/{id}
-//   POST   /pharma/orgs/{orgId}/visits/check-in
-//   POST   /pharma/visits/{id}/check-out          (NOTE: POST not PATCH)
-//   POST   /pharma/visits/{id}/attachments
 
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -24,7 +17,84 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
 
   String get _orgId => _orgContext.effectiveOrgId;
 
-  // ── GET /pharma/orgs/{orgId}/visits ───────────────────────────────────────
+  // ── Normalize file URLs to match the configured API host ─────────────────
+  // Handles: relative paths, localhost vs 127.0.0.1 mismatch, http vs https.
+  String _resolveUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    try {
+      final apiUri = Uri.parse(_dio.options.baseUrl);
+      // Relative URL → prepend server root (strip /api/v1 suffix)
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        final base = _dio.options.baseUrl
+            .replaceAll(RegExp(r'/api/v1/?$'), '')
+            .replaceAll(RegExp(r'/$'), '');
+        return '$base$url';
+      }
+      // Absolute URL → replace scheme+host+port with the configured API host
+      final fileUri = Uri.parse(url);
+      return fileUri
+          .replace(
+            scheme: apiUri.scheme,
+            host: apiUri.host,
+            port: apiUri.hasPort ? apiUri.port : null,
+          )
+          .toString();
+    } catch (_) {
+      return url;
+    }
+  }
+
+  // Apply URL normalization to all attachment file_url fields after parsing
+  VisitModel _normalizeAttachmentUrls(VisitModel model) {
+    if (model.attachments.isEmpty) return model;
+    final fixed = model.attachments.map((a) {
+      final resolved = _resolveUrl(a.fileUrl);
+      if (resolved == a.fileUrl) return a;
+      return VisitAttachmentModel(
+        id: a.id,
+        visitId: a.visitId,
+        type: a.type,
+        fileName: a.fileName,
+        fileUrl: resolved, // ← normalized
+        mimeType: a.mimeType,
+        fileSizeBytes: a.fileSizeBytes,
+        caption: a.caption,
+        latitude: a.latitude,
+        longitude: a.longitude,
+        createdAt: a.createdAt,
+      );
+    }).toList();
+    return VisitModel(
+      id: model.id,
+      customerId: model.customerId,
+      officerActorId: model.officerActorId,
+      orgId: model.orgId,
+      checkInAt: model.checkInAt,
+      checkInLatitude: model.checkInLatitude,
+      checkInLongitude: model.checkInLongitude,
+      checkInGpsAccuracyMeters: model.checkInGpsAccuracyMeters,
+      checkOutAt: model.checkOutAt,
+      checkOutLatitude: model.checkOutLatitude,
+      checkOutLongitude: model.checkOutLongitude,
+      durationMinutes: model.durationMinutes,
+      status: model.status,
+      visitType: model.visitType,
+      objective: model.objective,
+      discussionSummary: model.discussionSummary,
+      outcome: model.outcome,
+      outcomeStatus: model.outcomeStatus,
+      followUpNotes: model.followUpNotes,
+      followUpDate: model.followUpDate,
+      notes: model.notes,
+      products: model.products,
+      attachments: fixed,
+      customerName: model.customerName,
+      officerName: model.officerName,
+      weeklyPlanItemId: model.weeklyPlanItemId,
+      createdAt: model.createdAt,
+    );
+  }
+
   @override
   Future<List<VisitModel>> getAll({String? officerActorId}) async {
     try {
@@ -39,25 +109,25 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
       final list = (raw is Map ? (raw['data'] ?? []) : raw) as List? ?? [];
       return list
           .whereType<Map<String, dynamic>>()
-          .map(VisitModel.fromJson)
+          .map((j) => _normalizeAttachmentUrls(VisitModel.fromJson(j)))
           .toList();
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── GET /pharma/visits/{id} ───────────────────────────────────────────────
   @override
   Future<VisitModel> getById(String id) async {
     try {
       final response = await _dio.get('/pharma/visits/$id');
-      return VisitModel.fromJson(response.data as Map<String, dynamic>);
+      return _normalizeAttachmentUrls(
+        VisitModel.fromJson(response.data as Map<String, dynamic>),
+      );
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/orgs/{orgId}/visits/check-in ─────────────────────────────
   @override
   Future<VisitModel> checkIn(Map<String, dynamic> body) async {
     try {
@@ -65,34 +135,29 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
         '/pharma/orgs/$_orgId/visits/check-in',
         data: body,
       );
-      final visit = (response.data['visit'] ?? response.data)
-          as Map<String, dynamic>;
-      return VisitModel.fromJson(visit);
+      final visit =
+          (response.data['visit'] ?? response.data) as Map<String, dynamic>;
+      return _normalizeAttachmentUrls(VisitModel.fromJson(visit));
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/visits/{id}/check-out ───────────────────────────────────
-  // API spec uses POST (confirmed from nexora-api-endpoints.md:
-  //   POST api/v1/pharma/visits/{id}/check-out → FieldVisitController@checkOut)
   @override
   Future<VisitModel> checkOut(String id, Map<String, dynamic> body) async {
     try {
-      final response = await _dio.post(
+      final response = await _dio.patch(
         '/pharma/visits/$id/check-out',
         data: body,
       );
-      final visit = (response.data['visit'] ?? response.data)
-          as Map<String, dynamic>;
-      return VisitModel.fromJson(visit);
+      final visit =
+          (response.data['visit'] ?? response.data) as Map<String, dynamic>;
+      return _normalizeAttachmentUrls(VisitModel.fromJson(visit));
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/visits/{id}/attachments ─────────────────────────────────
-  // multipart/form-data. Max 20MB. jpg/jpeg/png or pdf/doc/docx.
   @override
   Future<Map<String, dynamic>> uploadAttachment({
     required String visitId,
@@ -114,7 +179,11 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
       final response = await _dio.post(
         '/pharma/visits/$visitId/attachments',
         data: formData,
-        options: Options(contentType: 'multipart/form-data'),
+        options: Options(
+          contentType: 'multipart/form-data',
+          sendTimeout: const Duration(seconds: 120),
+          receiveTimeout: const Duration(seconds: 120),
+        ),
       );
       return (response.data['attachment'] ?? response.data)
           as Map<String, dynamic>;

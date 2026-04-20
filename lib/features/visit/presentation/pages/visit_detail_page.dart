@@ -14,6 +14,7 @@ import '../../domain/value_objects/visit_status.dart';
 import '../bloc/visit_bloc.dart';
 import '../bloc/visit_event.dart';
 import '../bloc/visit_state.dart';
+import '../widgets/visit_image_viewer.dart';
 import '../../../../core/utils/map_launcher.dart';
 import '../../domain/usecases/visit_usecases.dart';
 
@@ -44,8 +45,7 @@ class VisitDetailPage extends StatelessWidget {
           }
           if (s is VisitFailure) {
             ScaffoldMessenger.of(c).showSnackBar(
-              SnackBar(
-                  content: Text(s.message), backgroundColor: scheme.error),
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
             );
           }
         },
@@ -247,15 +247,11 @@ class VisitDetailPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (item.followUpDate != null)
-                      _row(
-                          context,
-                          Icons.event,
-                          'Date',
+                      _row(context, Icons.event, 'Date',
                           '${item.followUpDate!.day}/${item.followUpDate!.month}/${item.followUpDate!.year}'),
                     if (item.followUpNotes != null &&
                         item.followUpNotes!.isNotEmpty)
-                      _row(context, Icons.notes, 'Notes',
-                          item.followUpNotes!),
+                      _row(context, Icons.notes, 'Notes', item.followUpNotes!),
                   ],
                 ),
               ),
@@ -288,13 +284,15 @@ class VisitDetailPage extends StatelessWidget {
                                         fontSize: 13)),
                                 Row(
                                   children: [
-                                    _badge(context,
+                                    _badge(
+                                        context,
                                         p.action.replaceAll('_', ' '),
                                         scheme.primary),
                                     if (p.samplesGiven != null &&
                                         p.samplesGiven! > 0) ...[
                                       const SizedBox(width: 8),
-                                      _badge(context,
+                                      _badge(
+                                          context,
                                           '${p.samplesGiven} samples',
                                           Colors.teal),
                                     ],
@@ -308,8 +306,7 @@ class VisitDetailPage extends StatelessWidget {
                                           .textTheme
                                           .bodySmall
                                           ?.copyWith(
-                                              color:
-                                                  scheme.onSurfaceVariant)),
+                                              color: scheme.onSurfaceVariant)),
                                 ],
                               ],
                             ),
@@ -345,8 +342,8 @@ class VisitDetailPage extends StatelessWidget {
                     _gpsRow(context, item.checkInLatitude!,
                         item.checkInLongitude!, displayName, 'Check-in GPS')
                   else
-                    _row(context, Icons.gps_not_fixed_outlined,
-                        'Check-in GPS', 'Not recorded',
+                    _row(context, Icons.gps_not_fixed_outlined, 'Check-in GPS',
+                        'Not recorded',
                         muted: true),
                   if (item.notes != null && item.notes!.isNotEmpty)
                     _row(context, Icons.notes, 'Notes', item.notes!),
@@ -436,21 +433,66 @@ class VisitDetailPage extends StatelessWidget {
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   itemCount: photos.length,
-                  itemBuilder: (_, i) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        photos[i],
-                        width: 120,
-                        height: 120,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: 120,
-                          height: 120,
-                          color: scheme.surfaceContainerHighest,
-                          child: Icon(Icons.broken_image,
-                              color: scheme.onSurfaceVariant),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => VisitImageViewer.show(
+                      context,
+                      imageUrls: photos,
+                      initialIndex: i,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Stack(
+                          children: [
+                            Image.network(
+                              photos[i],
+                              width: 120,
+                              height: 120,
+                              fit: BoxFit.cover,
+                              loadingBuilder: (_, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  width: 120,
+                                  height: 120,
+                                  color: scheme.surfaceContainerHighest,
+                                  child: const Center(
+                                      child: CircularProgressIndicator()),
+                                );
+                              },
+                              errorBuilder: (_, __, ___) => Container(
+                                width: 120,
+                                height: 120,
+                                color: scheme.surfaceContainerHighest,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.broken_image,
+                                        color: scheme.onSurfaceVariant),
+                                    const SizedBox(height: 4),
+                                    Text('Error',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // Tap hint overlay
+                            Positioned(
+                              bottom: 4,
+                              right: 4,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: Colors.black45,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Icon(Icons.zoom_in,
+                                    size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -464,8 +506,7 @@ class VisitDetailPage extends StatelessWidget {
                     ? 'No photos yet. Tap "Add" to upload.'
                     : 'No photos were uploaded for this visit.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color:
-                        scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7)),
               ),
             ],
           ],
@@ -489,7 +530,11 @@ class VisitDetailPage extends StatelessWidget {
               onTap: () async {
                 Navigator.pop(context);
                 final picked = await picker.pickImage(
-                    source: ImageSource.camera, imageQuality: 85);
+                  source: ImageSource.camera,
+                  imageQuality: 70, // ← was 85
+                  maxWidth: 1280, // ← add
+                  maxHeight: 1280, // ← add
+                );
                 if (picked != null && context.mounted) {
                   context.read<VisitBloc>().add(VisitUploadPhotoRequested(
                       visitId: visitId, file: File(picked.path)));
@@ -502,7 +547,11 @@ class VisitDetailPage extends StatelessWidget {
               onTap: () async {
                 Navigator.pop(context);
                 final picked = await picker.pickImage(
-                    source: ImageSource.gallery, imageQuality: 85);
+                  source: ImageSource.gallery,
+                  imageQuality: 70, // ← was 85
+                  maxWidth: 1280, // ← add
+                  maxHeight: 1280, // ← add
+                );
                 if (picked != null && context.mounted) {
                   context.read<VisitBloc>().add(VisitUploadPhotoRequested(
                       visitId: visitId, file: File(picked.path)));
@@ -519,10 +568,8 @@ class VisitDetailPage extends StatelessWidget {
   void _showCheckOutDialog(BuildContext context, VisitEntity item) {
     final summaryCtrl =
         TextEditingController(text: item.discussionSummary ?? '');
-    final outcomeCtrl =
-        TextEditingController(text: item.outcome ?? '');
-    final followUpCtrl =
-        TextEditingController(text: item.followUpNotes ?? '');
+    final outcomeCtrl = TextEditingController(text: item.outcome ?? '');
+    final followUpCtrl = TextEditingController(text: item.followUpNotes ?? '');
     String? selectedOutcomeStatus = item.outcomeStatus;
 
     showDialog(
@@ -563,16 +610,14 @@ class VisitDetailPage extends StatelessWidget {
                   items: const [
                     DropdownMenuItem(
                         value: 'positive', child: Text('Positive')),
-                    DropdownMenuItem(
-                        value: 'neutral', child: Text('Neutral')),
+                    DropdownMenuItem(value: 'neutral', child: Text('Neutral')),
                     DropdownMenuItem(
                         value: 'negative', child: Text('Negative')),
                     DropdownMenuItem(
                         value: 'follow_up_needed',
                         child: Text('Follow-up Needed')),
                   ],
-                  onChanged: (v) =>
-                      setState(() => selectedOutcomeStatus = v),
+                  onChanged: (v) => setState(() => selectedOutcomeStatus = v),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -598,18 +643,16 @@ class VisitDetailPage extends StatelessWidget {
                       VisitCheckOutRequested(
                         CheckOutParams(
                           visitId: item.id,
-                          discussionSummary:
-                              summaryCtrl.text.trim().isNotEmpty
-                                  ? summaryCtrl.text.trim()
-                                  : null,
+                          discussionSummary: summaryCtrl.text.trim().isNotEmpty
+                              ? summaryCtrl.text.trim()
+                              : null,
                           outcome: outcomeCtrl.text.trim().isNotEmpty
                               ? outcomeCtrl.text.trim()
                               : null,
                           outcomeStatus: selectedOutcomeStatus,
-                          followUpNotes:
-                              followUpCtrl.text.trim().isNotEmpty
-                                  ? followUpCtrl.text.trim()
-                                  : null,
+                          followUpNotes: followUpCtrl.text.trim().isNotEmpty
+                              ? followUpCtrl.text.trim()
+                              : null,
                         ),
                       ),
                     );
@@ -644,34 +687,28 @@ class VisitDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _badge(BuildContext context, String label, Color color) =>
-      Container(
+  Widget _badge(BuildContext context, String label, Color color) => Container(
         margin: const EdgeInsets.only(top: 4),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(label,
             style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: color)),
+                fontSize: 10, fontWeight: FontWeight.w600, color: color)),
       );
 
-  Widget _gpsRow(BuildContext context, double lat, double lng,
-      String label, String rowLabel) {
+  Widget _gpsRow(BuildContext context, double lat, double lng, String label,
+      String rowLabel) {
     final scheme = Theme.of(context).colorScheme;
-    final coords =
-        '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
+    final coords = '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Tooltip(
         message: 'Open in Map',
         child: InkWell(
-          onTap: () =>
-              MapLauncher.open(lat: lat, lng: lng, label: label),
+          onTap: () => MapLauncher.open(lat: lat, lng: lng, label: label),
           borderRadius: BorderRadius.circular(6),
           child: Row(
             children: [
@@ -686,14 +723,11 @@ class VisitDetailPage extends StatelessWidget {
                           ?.copyWith(color: scheme.onSurfaceVariant))),
               Expanded(
                 child: Text(coords,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: scheme.primary,
-                            decoration: TextDecoration.underline,
-                            decorationColor: scheme.primary)),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: scheme.primary,
+                        decoration: TextDecoration.underline,
+                        decorationColor: scheme.primary)),
               ),
               Icon(Icons.open_in_new, size: 14, color: scheme.primary),
             ],
@@ -719,23 +753,23 @@ class VisitDetailPage extends StatelessWidget {
           SizedBox(
               width: 100,
               child: Text(label,
-                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant))),
+                  style: Theme.of(c)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant))),
           Expanded(
               child: Text(value,
                   style: Theme.of(c).textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w500,
                       color: muted
-                          ? scheme.onSurfaceVariant
-                              .withValues(alpha: 0.45)
+                          ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
                           : null))),
         ],
       ),
     );
   }
 
-  String _formatDt(DateTime dt) =>
-      '${dt.day}/${dt.month}/${dt.year}  '
+  String _formatDt(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}  '
       '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}';
 }

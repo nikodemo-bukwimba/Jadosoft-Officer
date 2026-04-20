@@ -20,8 +20,8 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
   WeeklyPlanRemoteDataSourceImpl({
     required Dio dio,
     required OrgContext orgContext,
-  }) : _dio = dio,
-       _orgContext = orgContext;
+  })  : _dio = dio,
+        _orgContext = orgContext;
 
   String get _orgBase => '/pharma/orgs/${_orgContext.effectiveOrgId}/plans';
 
@@ -34,8 +34,7 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
       final response = await _dio.get(
         _orgBase,
         queryParameters: {
-          if (actorId != null && actorId.isNotEmpty)
-            'officer_actor_id': actorId,
+          if (actorId != null && actorId.isNotEmpty) 'officer_id': actorId,
         },
       );
       final raw = response.data;
@@ -79,17 +78,54 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
 
   @override
   Future<WeeklyPlanModel> update(String id, Map<String, dynamic> data) async {
-    // The API has no PATCH for the plan itself.
-    // For editing a draft, add only new items via POST /pharma/plans/{id}/items.
     try {
+      // 1. Build header patch — merge customer-less items into objectives
       final items = data['items'] as List<dynamic>? ?? [];
+
+      final noCustomerItems = items
+          .whereType<Map<String, dynamic>>()
+          .where((i) => i['id'] == null && i['customer_id'] == null)
+          .toList();
+
+      String objectives = (data['objectives'] as String? ?? '').trim();
+      if (noCustomerItems.isNotEmpty) {
+        final extra = noCustomerItems
+            .map((i) {
+              final parts = <String>[];
+              if ((i['title'] as String?)?.isNotEmpty == true)
+                parts.add(i['title'] as String);
+              if ((i['objective'] as String?)?.isNotEmpty == true)
+                parts.add(i['objective'] as String);
+              if ((i['notes'] as String?)?.isNotEmpty == true)
+                parts.add('Note: ${i['notes']}');
+              return parts.join(' — ');
+            })
+            .where((s) => s.isNotEmpty)
+            .join('\n');
+        if (extra.isNotEmpty) {
+          objectives = objectives.isEmpty ? extra : '$objectives\n$extra';
+        }
+      }
+
+      final headerData = <String, dynamic>{
+        if (objectives.isNotEmpty) 'objectives': objectives,
+        if ((data['notes'] as String?)?.isNotEmpty == true)
+          'notes': data['notes'],
+        if (data['week_start_date'] != null)
+          'week_start_date': data['week_start_date'],
+      };
+      if (headerData.isNotEmpty) {
+        await _dio.patch('/pharma/plans/$id', data: headerData);
+      }
+
+      // 2. POST only new items that HAVE a customer_id
       for (final item in items) {
         final itemMap = item as Map<String, dynamic>;
-        // Only POST items that have no id (new items)
-        if (itemMap['id'] == null) {
+        if (itemMap['id'] == null && itemMap['customer_id'] != null) {
           await _dio.post('/pharma/plans/$id/items', data: itemMap);
         }
       }
+
       return await getById(id);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);

@@ -1,21 +1,17 @@
-// === FILE: lib/features/visit/presentation/bloc/visit_bloc.dart ===
 // Production BLoC — no mock, no invented transitions.
 // Uses only the 5 real API endpoints.
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../data/datasources/visit_pharma_datasource.dart';
-import '../../data/datasources/visit_remote_datasource.dart';
 import '../../domain/usecases/visit_usecases.dart';
 import 'visit_event.dart';
 import 'visit_state.dart';
 
 class VisitBloc extends Bloc<VisitEvent, VisitState> {
-  final GetAllVisitUseCase    getAllUseCase;
-  final GetVisitUseCase       getUseCase;
-  final CheckInVisitUseCase   checkInUseCase;
-  final CheckOutVisitUseCase  checkOutUseCase;
+  final GetAllVisitUseCase getAllUseCase;
+  final GetVisitUseCase getUseCase;
+  final CheckInVisitUseCase checkInUseCase;
+  final CheckOutVisitUseCase checkOutUseCase;
   final UploadVisitAttachmentUseCase uploadAttachmentUseCase;
-  final VisitRemoteDataSource _dataSource;
 
   VisitBloc({
     required this.getAllUseCase,
@@ -23,9 +19,7 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
     required this.checkInUseCase,
     required this.checkOutUseCase,
     required this.uploadAttachmentUseCase,
-    required VisitRemoteDataSource dataSource,
-  })  : _dataSource = dataSource,
-        super(VisitInitial()) {
+  }) : super(VisitInitial()) {
     on<VisitLoadAllRequested>(_onLoadAll);
     on<VisitLoadOneRequested>(_onLoadOne);
     on<VisitCheckInRequested>(_onCheckIn);
@@ -35,10 +29,13 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
   }
 
   Future<void> _onLoadAll(
-      VisitLoadAllRequested event, Emitter<VisitState> emit) async {
+    VisitLoadAllRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await getAllUseCase(
-        GetAllVisitParams(officerActorId: event.officerActorId));
+      GetAllVisitParams(officerActorId: event.officerActorId),
+    );
     result.fold(
       (f) => emit(VisitFailure(f.message)),
       (items) =>
@@ -47,7 +44,9 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
   }
 
   Future<void> _onLoadOne(
-      VisitLoadOneRequested event, Emitter<VisitState> emit) async {
+    VisitLoadOneRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await getUseCase(GetVisitParams(id: event.id));
     result.fold(
@@ -56,63 +55,67 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
     );
   }
 
-  /// Check-in → then upload pending photos sequentially.
+  /// Check-in → then upload pending photos sequentially using the use case.
   Future<void> _onCheckIn(
-      VisitCheckInRequested event, Emitter<VisitState> emit) async {
+    VisitCheckInRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await checkInUseCase(event.params);
-    await result.fold(
-      (f) async => emit(VisitFailure(f.message)),
-      (newVisit) async {
-        int uploaded = 0;
-        final photos = event.pendingPhotos;
-        if (photos.isNotEmpty && _dataSource is VisitPharmaDataSource) {
-          final pharma = _dataSource as VisitPharmaDataSource;
-          for (final photo in photos) {
-            try {
-              await pharma.uploadAttachment(visitId: newVisit.id, file: photo);
-              uploaded++;
-            } catch (_) {
-              // Non-fatal — visit was created successfully.
-            }
-          }
-        }
-        final msg = photos.isEmpty
-            ? 'Checked in successfully.'
-            : uploaded == photos.length
-                ? 'Checked in. $uploaded photo(s) uploaded.'
-                : 'Checked in. $uploaded/${photos.length} photos uploaded.';
-        emit(VisitOperationSuccess(msg, updatedItem: newVisit));
-      },
-    );
+    await result.fold((f) async => emit(VisitFailure(f.message)), (
+      newVisit,
+    ) async {
+      int uploaded = 0;
+      final photos = event.pendingPhotos;
+      for (final photo in photos) {
+        final uploadResult = await uploadAttachmentUseCase(
+          UploadAttachmentParams(
+            visitId: newVisit.id,
+            file: photo,
+            // GPS coordinates not available at upload time here;
+            // they were already recorded in the check-in body.
+          ),
+        );
+        if (uploadResult.isRight()) uploaded++;
+      }
+      final msg = photos.isEmpty
+          ? 'Checked in successfully.'
+          : uploaded == photos.length
+          ? 'Checked in. $uploaded photo(s) uploaded.'
+          : 'Checked in. $uploaded/${photos.length} photos uploaded.';
+      emit(VisitOperationSuccess(msg, updatedItem: newVisit));
+    });
   }
 
   Future<void> _onCheckOut(
-      VisitCheckOutRequested event, Emitter<VisitState> emit) async {
+    VisitCheckOutRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await checkOutUseCase(event.params);
     result.fold(
       (f) => emit(VisitFailure(f.message)),
-      (item) => emit(
-          VisitOperationSuccess('Visit completed.', updatedItem: item)),
+      (item) =>
+          emit(VisitOperationSuccess('Visit completed.', updatedItem: item)),
     );
   }
 
-  /// Upload a single photo from detail page.
+  /// Upload a single photo from the detail page.
   Future<void> _onUploadPhoto(
-      VisitUploadPhotoRequested event, Emitter<VisitState> emit) async {
+    VisitUploadPhotoRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitPhotoUploading());
-    final result = await uploadAttachmentUseCase(UploadAttachmentParams(
-      visitId: event.visitId,
-      file: event.file,
-      caption: event.caption,
-    ));
-    result.fold(
-      (f) => emit(VisitFailure(f.message)),
-      (_) {
-        emit(VisitPhotoUploadSuccess());
-        add(VisitLoadOneRequested(event.visitId));
-      },
+    final result = await uploadAttachmentUseCase(
+      UploadAttachmentParams(
+        visitId: event.visitId,
+        file: event.file,
+        caption: event.caption,
+      ),
     );
+    result.fold((f) => emit(VisitFailure(f.message)), (_) {
+      emit(VisitPhotoUploadSuccess());
+      add(VisitLoadOneRequested(event.visitId));
+    });
   }
 }

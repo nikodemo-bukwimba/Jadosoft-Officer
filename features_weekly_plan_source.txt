@@ -1,8 +1,9 @@
 ﻿// ================================================================
 // features_weekly_plan_source.txt
-// Generated : 2026-04-13 00:27:09
-// Files     : 26
-// Usage     : Upload to Claude Project documents as reference.
+// Project Type : Flutter/Dart
+// Generated    : 2026-04-18 14:44:40
+// Files        : 26
+// Usage        : Upload to Claude Project documents as reference.
 // ================================================================
 
 // === FILE: lib/features/weekly_plan/data/datasources/weekly_plan_api_datasource.dart ===
@@ -178,8 +179,8 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
   WeeklyPlanRemoteDataSourceImpl({
     required Dio dio,
     required OrgContext orgContext,
-  }) : _dio = dio,
-       _orgContext = orgContext;
+  })  : _dio = dio,
+        _orgContext = orgContext;
 
   String get _orgBase => '/pharma/orgs/${_orgContext.effectiveOrgId}/plans';
 
@@ -192,8 +193,7 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
       final response = await _dio.get(
         _orgBase,
         queryParameters: {
-          if (actorId != null && actorId.isNotEmpty)
-            'officer_actor_id': actorId,
+          if (actorId != null && actorId.isNotEmpty) 'officer_id': actorId,
         },
       );
       final raw = response.data;
@@ -237,15 +237,24 @@ class WeeklyPlanRemoteDataSourceImpl implements WeeklyPlanRemoteDataSource {
 
   @override
   Future<WeeklyPlanModel> update(String id, Map<String, dynamic> data) async {
-    // The API has no PATCH for the plan itself.
-    // For editing a draft, add only new items via POST /pharma/plans/{id}/items.
     try {
+      // 1. PATCH the plan header (objectives, notes, week_start_date)
+      final headerData = <String, dynamic>{};
+      if (data['objectives'] != null)
+        headerData['objectives'] = data['objectives'];
+      if (data['notes'] != null) headerData['notes'] = data['notes'];
+      if (data['week_start_date'] != null)
+        headerData['week_start_date'] = data['week_start_date'];
+      if (headerData.isNotEmpty) {
+        await _dio.patch(_planBase(id), data: headerData);
+      }
+
+      // 2. POST only new items (those without an id)
       final items = data['items'] as List<dynamic>? ?? [];
       for (final item in items) {
         final itemMap = item as Map<String, dynamic>;
-        // Only POST items that have no id (new items)
         if (itemMap['id'] == null) {
-          await _dio.post('/pharma/plans/$id/items', data: itemMap);
+          await _dio.post('${_planBase(id)}/items', data: itemMap);
         }
       }
       return await getById(id);
@@ -327,7 +336,8 @@ class WeeklyPlanItemModel extends WeeklyPlanItemEntity {
         if (plannedStartTime != null) 'planned_start_time': plannedStartTime,
         if (plannedEndTime != null) 'planned_end_time': plannedEndTime,
         if (notes != null) 'notes': notes,
-        'item_type': customerId != null ? 'customer_visit' : 'general',
+        if (customerId != null) 'item_type': 'customer_visit',
+        // 'item_type': customerId != null ? 'customer_visit' : 'general',
       };
 
   factory WeeklyPlanItemModel.fromEntity(WeeklyPlanItemEntity e) =>
@@ -387,8 +397,7 @@ class WeeklyPlanModel extends WeeklyPlanEntity {
           : null,
       rejectionReason: json['rejection_reason'] as String?,
       items: rawItems
-          .map((e) =>
-              WeeklyPlanItemModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => WeeklyPlanItemModel.fromJson(e as Map<String, dynamic>))
           .toList(),
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'].toString())
@@ -423,6 +432,7 @@ class WeeklyPlanModel extends WeeklyPlanEntity {
         createdAt: e.createdAt,
       );
 }
+
 
 // === FILE: lib/features/weekly_plan/data/repositories/weekly_plan_repository_impl.dart ===
 import 'package:dartz/dartz.dart';

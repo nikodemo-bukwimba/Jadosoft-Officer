@@ -45,7 +45,7 @@ class CartPage extends StatelessWidget {
                 child: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   itemCount: state.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  separatorBuilder: (context, state) => const SizedBox(height: 12),
                   itemBuilder: (_, i) =>
                       _CartItemCard(item: state.items[i]),
                 ),

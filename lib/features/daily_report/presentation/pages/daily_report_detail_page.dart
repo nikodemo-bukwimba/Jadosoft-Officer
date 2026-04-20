@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿//Officer app
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/entities/daily_report_entity.dart';
@@ -89,7 +90,9 @@ class _DetailView extends StatelessWidget {
                 runSpacing: 12,
                 children: [
                   _InfoBlock(label: 'Report Number', value: item.reportNumber),
-                  _InfoBlock(label: 'Report Date', value: _formatDate(item.reportDate)),
+                  _InfoBlock(
+                      label: 'Report Date',
+                      value: _formatDate(item.reportDate)),
                   _InfoBlock(
                     label: 'Submitted At',
                     value: item.submittedAt != null
@@ -105,9 +108,11 @@ class _DetailView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _SectionCard(
-              title: 'Visited Customers (${item.visitedCustomers?.length ?? 0})',
+              title:
+                  'Visited Customers (${item.visitedCustomers?.length ?? 0})',
               icon: Icons.store_outlined,
-              child: item.visitedCustomers == null || item.visitedCustomers!.isEmpty
+              child: item.visitedCustomers == null ||
+                      item.visitedCustomers!.isEmpty
                   ? Text(
                       'No visits recorded for this report.',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -134,11 +139,14 @@ class _DetailView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _ReportBodyField(label: 'Key Outcomes', value: item.keyOutcomes),
+                  _ReportBodyField(
+                      label: 'Key Outcomes', value: item.keyOutcomes),
                   const SizedBox(height: 12),
-                  _ReportBodyField(label: 'Challenges Faced', value: item.challengesFaced),
+                  _ReportBodyField(
+                      label: 'Challenges Faced', value: item.challengesFaced),
                   const SizedBox(height: 12),
-                  _ReportBodyField(label: 'Next Day Plan', value: item.nextDayPlan),
+                  _ReportBodyField(
+                      label: 'Next Day Plan', value: item.nextDayPlan),
                   if (item.isCustomized && item.customBody != null) ...[
                     const SizedBox(height: 12),
                     _ReportBodyField(
@@ -165,7 +173,8 @@ class _DetailView extends StatelessWidget {
                       spacing: 32,
                       runSpacing: 12,
                       children: [
-                        _InfoBlock(label: 'Reviewed By', value: item.reviewedByName),
+                        _InfoBlock(
+                            label: 'Reviewed By', value: item.reviewedByName),
                         _InfoBlock(label: 'Role', value: item.reviewedByRole),
                         _InfoBlock(
                           label: 'Decision',
@@ -205,7 +214,8 @@ class _DetailView extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(item.adminFeedback!, style: theme.textTheme.bodyMedium),
+                          Text(item.adminFeedback!,
+                              style: theme.textTheme.bodyMedium),
                         ],
                       ),
                     ),
@@ -222,13 +232,40 @@ class _DetailView extends StatelessWidget {
                 color: Theme.of(context).colorScheme.primary,
                 onPressed: () => _confirmSubmit(context, resubmit: false),
               ),
-            if (status == DailyReportStatus.rejected)
-              _OfficerActionButton(
-                label: 'Resubmit Report',
-                icon: Icons.refresh,
-                color: Colors.orange,
-                onPressed: () => _confirmSubmit(context, resubmit: true),
+// WITH this:
+            if (status == DailyReportStatus.rejected) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline,
+                        color: Colors.orange, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'This report was rejected. Edit it and resubmit.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Colors.orange.shade800,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              _OfficerActionButton(
+                label: 'Edit & Resubmit',
+                icon: Icons.edit_outlined,
+                color: Colors.orange,
+                onPressed: () => context.push('/daily-reports/${item.id}/edit'),
+              ),
+            ],
             const SizedBox(height: 32),
           ],
         ),
@@ -240,7 +277,8 @@ class _DetailView extends StatelessWidget {
     final bloc = context.read<DailyReportBloc>();
     showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
+        // use dialogContext, not context
         title: Text(resubmit ? 'Resubmit Report?' : 'Submit Report?'),
         content: Text(
           resubmit
@@ -249,12 +287,12 @@ class _DetailView extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext), // ← dialogContext
             child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext); // ← dialogContext
               if (resubmit) {
                 bloc.add(DailyReportResubmitRequested(item.id));
               } else {
@@ -269,7 +307,20 @@ class _DetailView extends StatelessWidget {
   }
 
   String _formatDate(DateTime d) {
-    const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     return '${m[d.month - 1]} ${d.day}, ${d.year}';
   }
 
@@ -332,7 +383,8 @@ class _CustomerVisitCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: theme.colorScheme.primaryContainer.withOpacity(0.4),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(10)),
             ),
             child: Row(
               children: [
@@ -352,13 +404,15 @@ class _CustomerVisitCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     data['customerBusinessName'] ?? '—',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 if (data['visitTime'] != null)
                   Row(
                     children: [
-                      Icon(Icons.access_time, size: 13, color: theme.colorScheme.outline),
+                      Icon(Icons.access_time,
+                          size: 13, color: theme.colorScheme.outline),
                       const SizedBox(width: 4),
                       Text(
                         data['visitTime'],
@@ -380,10 +434,15 @@ class _CustomerVisitCard extends StatelessWidget {
                   spacing: 32,
                   runSpacing: 12,
                   children: [
-                    _InfoBlock(label: 'Owner', value: data['customerOwnerName']),
+                    _InfoBlock(
+                        label: 'Owner', value: data['customerOwnerName']),
                     _InfoBlock(label: 'Phone', value: data['customerPhone']),
-                    _InfoBlock(label: 'Contact Person', value: data['customerContactPerson']),
-                    _InfoBlock(label: 'Contact Phone', value: data['customerContactPhone']),
+                    _InfoBlock(
+                        label: 'Contact Person',
+                        value: data['customerContactPerson']),
+                    _InfoBlock(
+                        label: 'Contact Phone',
+                        value: data['customerContactPhone']),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -404,9 +463,11 @@ class _CustomerVisitCard extends StatelessWidget {
                     children: products
                         .map(
                           (p) => Chip(
-                            label: Text(p, style: const TextStyle(fontSize: 11)),
+                            label:
+                                Text(p, style: const TextStyle(fontSize: 11)),
                             padding: EdgeInsets.zero,
-                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                           ),
                         )
                         .toList(),
@@ -414,7 +475,9 @@ class _CustomerVisitCard extends StatelessWidget {
                 ],
                 if (data['discussionSummary'] != null) ...[
                   const SizedBox(height: 10),
-                  _ReportBodyField(label: 'Discussion Summary', value: data['discussionSummary']),
+                  _ReportBodyField(
+                      label: 'Discussion Summary',
+                      value: data['discussionSummary']),
                 ],
                 if (data['visitNotes'] != null) ...[
                   const SizedBox(height: 8),
@@ -462,7 +525,8 @@ class _SectionCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: color.withOpacity(0.06),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(12)),
               border: Border(bottom: BorderSide(color: color.withOpacity(0.2))),
             ),
             child: Row(
@@ -521,7 +585,8 @@ class _ReportBodyField extends StatelessWidget {
   final String? value;
   final bool highlight;
 
-  const _ReportBodyField({required this.label, this.value, this.highlight = false});
+  const _ReportBodyField(
+      {required this.label, this.value, this.highlight = false});
 
   @override
   Widget build(BuildContext context) {

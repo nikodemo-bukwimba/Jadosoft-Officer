@@ -188,7 +188,7 @@ class AppRouter {
       redirect: (context, state) =>
           _redirect(authBloc.state, state.matchedLocation),
       routes: [
-        GoRoute(path: splash, builder: (_, _) => const _SplashScreen()),
+        GoRoute(path: splash, builder: (context, state) => const _SplashScreen()),
 
         GoRoute(
           path: login,
@@ -217,11 +217,11 @@ class AppRouter {
         ),
         GoRoute(
           path: wrongApp,
-          builder: (_, _) => const WrongAppPage(officerInAdminApp: false),
+          builder: (context, state) => const WrongAppPage(officerInAdminApp: false),
         ),
         GoRoute(
           path: pendingActivation,
-          builder: (_, _) => const PendingActivationPage(),
+          builder: (context, state) => const PendingActivationPage(),
         ),
 
         GoRoute(
@@ -270,16 +270,16 @@ class AppRouter {
             );
           },
           routes: [
-            GoRoute(path: home, builder: (_, _) => const HomeTab()),
-            GoRoute(path: profile, builder: (_, _) => const ProfilePage()),
+            GoRoute(path: home, builder: (context, state) => const HomeTab()),
+            GoRoute(path: profile, builder: (context, state) => const ProfilePage()),
 
             // ── Cart ───────────────────────────────────────
-            GoRoute(path: cart, builder: (_, _) => const CartPage()),
+            GoRoute(path: cart, builder: (context, state) => const CartPage()),
 
             // ── Checkout ───────────────────────────────────
             GoRoute(
               path: checkout,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<OrderBloc>(),
                 child: const CheckoutPage(),
               ),
@@ -289,7 +289,7 @@ class AppRouter {
             // List MUST come before detail so GoRouter evaluates it first.
             GoRoute(
               path: productCatalogList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<ProductBloc>()..add(ProductLoadAllRequested()),
                 child: const ProductListPage(),
@@ -310,7 +310,7 @@ class AppRouter {
             // ── Promotions (read-only feed) ────────────────
             GoRoute(
               path: promotionFeedList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<PromotionBloc>()..add(PromotionLoadAllRequested()),
                 child: const PromotionListPage(),
@@ -331,7 +331,7 @@ class AppRouter {
             // ── Conversations ──────────────────────────────
             GoRoute(
               path: conversationList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<ConversationBloc>()..add(ConversationLoadAllRequested()),
                 child: const ConversationListPage(),
@@ -353,7 +353,7 @@ class AppRouter {
             // ── Customers ──────────────────────────────────
             GoRoute(
               path: customerList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<CustomerBloc>()..add(CustomerLoadAllRequested()),
                 child: const CustomerListPage(),
@@ -361,7 +361,7 @@ class AppRouter {
             ),
             GoRoute(
               path: customerCreate,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<CustomerBloc>(),
                 child: const CustomerFormPage(),
               ),
@@ -392,7 +392,7 @@ class AppRouter {
             // ── Notification Inbox ─────────────────────────
             GoRoute(
               path: notificationInboxList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<NotificationInboxBloc>()
                       ..add(NotificationInboxLoadAllRequested()),
@@ -415,7 +415,7 @@ class AppRouter {
             // ── Officer Dashboard ──────────────────────────
             GoRoute(
               path: officerDashboard,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<OfficerDashboardCubit>(),
                 child: const OfficerDashboardDashboardPage(),
               ),
@@ -424,14 +424,14 @@ class AppRouter {
             // ── Orders ─────────────────────────────────────────
             GoRoute(
               path: orderCreate,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<OrderBloc>(),
                 child: const OrderFormPage(),
               ),
             ),
             GoRoute(
               path: orderList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<OrderBloc>()..add(OrderLoadAllRequested()),
                 child: const OrderListPage(),
               ),
@@ -451,7 +451,7 @@ class AppRouter {
             // ── Payments ───────────────────────────────────
             GoRoute(
               path: paymentList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<PaymentBloc>()..add(PaymentLoadAllRequested()),
                 child: const PaymentListPage(),
@@ -472,7 +472,7 @@ class AppRouter {
             // ── Weekly Plan ────────────────────────────────
             GoRoute(
               path: weeklyPlanList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<WeeklyPlanBloc>()..add(WeeklyPlanLoadAllRequested()),
                 child: const WeeklyPlanListPage(),
@@ -480,7 +480,7 @@ class AppRouter {
             ),
             GoRoute(
               path: weeklyPlanCreate,
-              builder: (_, _) => MultiBlocProvider(
+              builder: (context, state) => MultiBlocProvider(
                 providers: [
                   BlocProvider(create: (_) => sl<WeeklyPlanBloc>()),
                   BlocProvider(
@@ -548,7 +548,7 @@ class AppRouter {
             // ── Daily Report ───────────────────────────────
             GoRoute(
               path: dailyReportList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) =>
                     sl<DailyReportBloc>()..add(DailyReportLoadAllRequested()),
                 child: const DailyReportListPage(),
@@ -556,7 +556,7 @@ class AppRouter {
             ),
             GoRoute(
               path: dailyReportCreate,
-              builder: (_, _) => MultiBlocProvider(
+              builder: (context, state) => MultiBlocProvider(
                 providers: [
                   BlocProvider(create: (_) => sl<DailyReportBloc>()),
                   BlocProvider(create: (_) => sl<VisitBloc>()),
@@ -585,14 +585,14 @@ class AppRouter {
             // as a literal path, not as an :id parameter.
             GoRoute(
               path: visitList,
-              builder: (_, _) => BlocProvider(
+              builder: (context, state) => BlocProvider(
                 create: (_) => sl<VisitBloc>()..add(VisitLoadAllRequested()),
                 child: const VisitListPage(),
               ),
             ),
             GoRoute(
               path: visitCreate,
-              builder: (_, _) => MultiBlocProvider(
+              builder: (context, state) => MultiBlocProvider(
                 providers: [
                   BlocProvider(create: (_) => sl<VisitBloc>()),
                   BlocProvider(

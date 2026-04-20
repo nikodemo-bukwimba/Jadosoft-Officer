@@ -1,6 +1,4 @@
-﻿// === FILE: lib/features/visit/presentation/pages/visit_list_page.dart ===
-// Uses real statuses. Loads only officer's own visits via officerActorId filter.
-
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -22,15 +20,34 @@ class VisitListPage extends StatefulWidget {
 }
 
 class _VisitListPageState extends State<VisitListPage> {
+  Timer? _pollTimer;
+
   @override
   void initState() {
     super.initState();
-    // Pass officer's actorId so API filters to this officer's visits only
+    _load();
+    // Poll every 30s to pick up admin review/flag actions
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (mounted) _load();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  void _load() {
     final auth = context.read<AuthBloc>().state;
-    final actorId = auth is AuthAuthenticated
-        ? auth.activeSession.user.actorId
-        : null;
-    context.read<VisitBloc>().add(VisitLoadAllRequested(officerActorId: actorId));
+    final actorId =
+        auth is AuthAuthenticated ? auth.activeSession.user.actorId : null;
+    context
+        .read<VisitBloc>()
+        .add(VisitLoadAllRequested(officerActorId: actorId));
   }
 
   @override
@@ -49,18 +66,11 @@ class _VisitListPageState extends State<VisitListPage> {
           if (s is VisitOperationSuccess) {
             ScaffoldMessenger.of(c)
                 .showSnackBar(SnackBar(content: Text(s.message)));
-            final auth = c.read<AuthBloc>().state;
-            final actorId = auth is AuthAuthenticated
-                ? auth.activeSession.user.actorId
-                : null;
-            c.read<VisitBloc>().add(
-                VisitLoadAllRequested(officerActorId: actorId));
+            _load();
           }
           if (s is VisitFailure) {
             ScaffoldMessenger.of(c).showSnackBar(
-              SnackBar(
-                  content: Text(s.message),
-                  backgroundColor: scheme.error),
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
             );
           }
         },
@@ -77,13 +87,15 @@ class _VisitListPageState extends State<VisitListPage> {
                       size: 64, color: scheme.outlineVariant),
                   const SizedBox(height: 16),
                   Text('No visits yet.',
-                      style: Theme.of(c).textTheme.titleMedium?.copyWith(
-                          color: scheme.onSurfaceVariant)),
+                      style: Theme.of(c)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 8),
                   Text('Tap Check In to start a visit.',
                       style: Theme.of(c).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant
-                              .withValues(alpha: 0.7))),
+                          color:
+                              scheme.onSurfaceVariant.withValues(alpha: 0.7))),
                 ],
               ),
             );
@@ -98,14 +110,7 @@ class _VisitListPageState extends State<VisitListPage> {
                   Text(s.message),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: () {
-                      final auth = c.read<AuthBloc>().state;
-                      final actorId = auth is AuthAuthenticated
-                          ? auth.activeSession.user.actorId
-                          : null;
-                      c.read<VisitBloc>().add(
-                          VisitLoadAllRequested(officerActorId: actorId));
-                    },
+                    onPressed: _load,
                     icon: const Icon(Icons.refresh),
                     label: const Text('Retry'),
                   ),
@@ -115,21 +120,14 @@ class _VisitListPageState extends State<VisitListPage> {
           }
           if (s is VisitListLoaded) {
             return RefreshIndicator(
-              onRefresh: () async {
-                final auth = c.read<AuthBloc>().state;
-                final actorId = auth is AuthAuthenticated
-                    ? auth.activeSession.user.actorId
-                    : null;
-                c.read<VisitBloc>().add(
-                    VisitLoadAllRequested(officerActorId: actorId));
-              },
+              onRefresh: () async => _load(),
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                 itemCount: s.items.length,
                 itemBuilder: (_, i) => _VisitCard(
                   item: s.items[i],
-                  onTap: () => context
-                      .push(AppRouter.visitDetailPath(s.items[i].id)),
+                  onTap: () =>
+                      context.push(AppRouter.visitDetailPath(s.items[i].id)),
                 ),
               ),
             );
@@ -151,6 +149,7 @@ class _VisitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final st = VisitStatusX.fromString(item.status);
+    final adminSt = VisitAdminStatusX.fromString(item.adminStatus);
     final hasGps =
         item.checkInLatitude != null && item.checkInLongitude != null;
     final name = item.customerName ?? 'Unknown Customer';
@@ -197,14 +196,15 @@ class _VisitCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // Visit status badge
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: st.color.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                          color: st.color.withValues(alpha: 0.4)),
+                      border:
+                          Border.all(color: st.color.withValues(alpha: 0.4)),
                     ),
                     child: Text(st.displayName,
                         style: TextStyle(
@@ -214,13 +214,57 @@ class _VisitCard extends StatelessWidget {
                   ),
                 ],
               ),
+
+              // ── Admin status banner ─────────────────────────────
+              if (adminSt != VisitAdminStatus.none) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: adminSt.color.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                    border:
+                        Border.all(color: adminSt.color.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(adminSt.icon, size: 14, color: adminSt.color),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          adminSt == VisitAdminStatus.reviewed
+                              ? item.adminNotes != null &&
+                                      item.adminNotes!.isNotEmpty
+                                  ? 'Reviewed: ${item.adminNotes}'
+                                  : 'Reviewed by admin'
+                              : item.flagReason != null &&
+                                      item.flagReason!.isNotEmpty
+                                  ? 'Flagged: ${item.flagReason}'
+                                  : 'Flagged by admin',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: adminSt.color,
+                              fontWeight: FontWeight.w600),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
               if (item.discussionSummary != null &&
                   item.discussionSummary!.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
                   item.discussionSummary!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -228,7 +272,8 @@ class _VisitCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(Icons.schedule, size: 14, color: scheme.onSurfaceVariant),
+                  Icon(Icons.schedule,
+                      size: 14, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 4),
                   Text(
                     _formatDt(item.checkInAt),
@@ -271,8 +316,7 @@ class _VisitCard extends StatelessWidget {
                                     ?.copyWith(
                                         color: scheme.primary,
                                         fontWeight: FontWeight.w600,
-                                        decoration:
-                                            TextDecoration.underline,
+                                        decoration: TextDecoration.underline,
                                         decorationColor: scheme.primary)),
                           ],
                         ),
@@ -304,8 +348,7 @@ class _VisitCard extends StatelessWidget {
     );
   }
 
-  String _formatDt(DateTime dt) =>
-      '${dt.day}/${dt.month}/${dt.year}  '
+  String _formatDt(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}  '
       '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}';
 }

@@ -1,8 +1,9 @@
 ﻿// ================================================================
 // features_visit_source.txt
-// Generated : 2026-04-13 16:53:38
-// Files     : 29
-// Usage     : Upload to Claude Project documents as reference.
+// Project Type : Flutter/Dart
+// Generated    : 2026-04-18 13:57:12
+// Files        : 30
+// Usage        : Upload to Claude Project documents as reference.
 // ================================================================
 
 // === FILE: lib/features/visit/data/datasources/visit_api_datasource.dart ===
@@ -134,13 +135,6 @@
 
 // === FILE: lib/features/visit/data/datasources/visit_pharma_datasource.dart ===
 // === FILE: lib/features/visit/data/datasources/visit_pharma_datasource.dart ===
-// Production implementation — no mocks, no invented endpoints.
-// Implements only the 5 endpoints that actually exist:
-//   GET    /pharma/orgs/{orgId}/visits
-//   GET    /pharma/visits/{id}
-//   POST   /pharma/orgs/{orgId}/visits/check-in
-//   POST   /pharma/visits/{id}/check-out          (NOTE: POST not PATCH)
-//   POST   /pharma/visits/{id}/attachments
 
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -159,7 +153,84 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
 
   String get _orgId => _orgContext.effectiveOrgId;
 
-  // ── GET /pharma/orgs/{orgId}/visits ───────────────────────────────────────
+  // ── Normalize file URLs to match the configured API host ─────────────────
+  // Handles: relative paths, localhost vs 127.0.0.1 mismatch, http vs https.
+  String _resolveUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    try {
+      final apiUri = Uri.parse(_dio.options.baseUrl);
+      // Relative URL → prepend server root (strip /api/v1 suffix)
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        final base = _dio.options.baseUrl
+            .replaceAll(RegExp(r'/api/v1/?$'), '')
+            .replaceAll(RegExp(r'/$'), '');
+        return '$base$url';
+      }
+      // Absolute URL → replace scheme+host+port with the configured API host
+      final fileUri = Uri.parse(url);
+      return fileUri
+          .replace(
+            scheme: apiUri.scheme,
+            host: apiUri.host,
+            port: apiUri.hasPort ? apiUri.port : null,
+          )
+          .toString();
+    } catch (_) {
+      return url;
+    }
+  }
+
+  // Apply URL normalization to all attachment file_url fields after parsing
+  VisitModel _normalizeAttachmentUrls(VisitModel model) {
+    if (model.attachments.isEmpty) return model;
+    final fixed = model.attachments.map((a) {
+      final resolved = _resolveUrl(a.fileUrl);
+      if (resolved == a.fileUrl) return a;
+      return VisitAttachmentModel(
+        id: a.id,
+        visitId: a.visitId,
+        type: a.type,
+        fileName: a.fileName,
+        fileUrl: resolved, // ← normalized
+        mimeType: a.mimeType,
+        fileSizeBytes: a.fileSizeBytes,
+        caption: a.caption,
+        latitude: a.latitude,
+        longitude: a.longitude,
+        createdAt: a.createdAt,
+      );
+    }).toList();
+    return VisitModel(
+      id: model.id,
+      customerId: model.customerId,
+      officerActorId: model.officerActorId,
+      orgId: model.orgId,
+      checkInAt: model.checkInAt,
+      checkInLatitude: model.checkInLatitude,
+      checkInLongitude: model.checkInLongitude,
+      checkInGpsAccuracyMeters: model.checkInGpsAccuracyMeters,
+      checkOutAt: model.checkOutAt,
+      checkOutLatitude: model.checkOutLatitude,
+      checkOutLongitude: model.checkOutLongitude,
+      durationMinutes: model.durationMinutes,
+      status: model.status,
+      visitType: model.visitType,
+      objective: model.objective,
+      discussionSummary: model.discussionSummary,
+      outcome: model.outcome,
+      outcomeStatus: model.outcomeStatus,
+      followUpNotes: model.followUpNotes,
+      followUpDate: model.followUpDate,
+      notes: model.notes,
+      products: model.products,
+      attachments: fixed,
+      customerName: model.customerName,
+      officerName: model.officerName,
+      weeklyPlanItemId: model.weeklyPlanItemId,
+      createdAt: model.createdAt,
+    );
+  }
+
   @override
   Future<List<VisitModel>> getAll({String? officerActorId}) async {
     try {
@@ -174,25 +245,25 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
       final list = (raw is Map ? (raw['data'] ?? []) : raw) as List? ?? [];
       return list
           .whereType<Map<String, dynamic>>()
-          .map(VisitModel.fromJson)
+          .map((j) => _normalizeAttachmentUrls(VisitModel.fromJson(j)))
           .toList();
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── GET /pharma/visits/{id} ───────────────────────────────────────────────
   @override
   Future<VisitModel> getById(String id) async {
     try {
       final response = await _dio.get('/pharma/visits/$id');
-      return VisitModel.fromJson(response.data as Map<String, dynamic>);
+      return _normalizeAttachmentUrls(
+        VisitModel.fromJson(response.data as Map<String, dynamic>),
+      );
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/orgs/{orgId}/visits/check-in ─────────────────────────────
   @override
   Future<VisitModel> checkIn(Map<String, dynamic> body) async {
     try {
@@ -200,34 +271,29 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
         '/pharma/orgs/$_orgId/visits/check-in',
         data: body,
       );
-      final visit = (response.data['visit'] ?? response.data)
-          as Map<String, dynamic>;
-      return VisitModel.fromJson(visit);
+      final visit =
+          (response.data['visit'] ?? response.data) as Map<String, dynamic>;
+      return _normalizeAttachmentUrls(VisitModel.fromJson(visit));
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/visits/{id}/check-out ───────────────────────────────────
-  // API spec uses POST (confirmed from nexora-api-endpoints.md:
-  //   POST api/v1/pharma/visits/{id}/check-out → FieldVisitController@checkOut)
   @override
   Future<VisitModel> checkOut(String id, Map<String, dynamic> body) async {
     try {
-      final response = await _dio.post(
+      final response = await _dio.patch(
         '/pharma/visits/$id/check-out',
         data: body,
       );
-      final visit = (response.data['visit'] ?? response.data)
-          as Map<String, dynamic>;
-      return VisitModel.fromJson(visit);
+      final visit =
+          (response.data['visit'] ?? response.data) as Map<String, dynamic>;
+      return _normalizeAttachmentUrls(VisitModel.fromJson(visit));
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── POST /pharma/visits/{id}/attachments ─────────────────────────────────
-  // multipart/form-data. Max 20MB. jpg/jpeg/png or pdf/doc/docx.
   @override
   Future<Map<String, dynamic>> uploadAttachment({
     required String visitId,
@@ -249,7 +315,11 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
       final response = await _dio.post(
         '/pharma/visits/$visitId/attachments',
         data: formData,
-        options: Options(contentType: 'multipart/form-data'),
+        options: Options(
+          contentType: 'multipart/form-data',
+          sendTimeout: const Duration(seconds: 120),
+          receiveTimeout: const Duration(seconds: 120),
+        ),
       );
       return (response.data['attachment'] ?? response.data)
           as Map<String, dynamic>;
@@ -266,6 +336,7 @@ class VisitPharmaDataSource implements VisitRemoteDataSource {
     return 'An error occurred. Please try again.';
   }
 }
+
 
 // === FILE: lib/features/visit/data/datasources/visit_remote_datasource.dart ===
 // === FILE: lib/features/visit/data/datasources/visit_remote_datasource.dart ===
@@ -303,6 +374,22 @@ abstract class VisitRemoteDataSource {
 
 import '../../domain/entities/visit_entity.dart';
 
+double? _parseDouble(dynamic v) {
+  if (v == null) return null;
+  if (v is double) return v;
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v);
+  return null;
+}
+
+int? _parseInt(dynamic v) {
+  if (v == null) return null;
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  if (v is String) return int.tryParse(v);
+  return null;
+}
+
 class VisitProductModel extends VisitProduct {
   const VisitProductModel({
     required super.id,
@@ -319,7 +406,7 @@ class VisitProductModel extends VisitProduct {
         productId: j['product_id']?.toString() ?? '',
         productName: j['product_name'] as String? ?? '',
         action: j['action'] as String? ?? 'promoted',
-        samplesGiven: j['samples_given'] as int?,
+        samplesGiven: _parseInt(j['samples_given']), // ← fixed
         customerFeedback: j['customer_feedback'] as String?,
       );
 }
@@ -347,10 +434,10 @@ class VisitAttachmentModel extends VisitAttachment {
         fileName: j['file_name'] as String? ?? '',
         fileUrl: j['file_url'] as String? ?? '',
         mimeType: j['mime_type'] as String?,
-        fileSizeBytes: j['file_size_bytes'] as int?,
+        fileSizeBytes: _parseInt(j['file_size_bytes']), // ← fixed
         caption: j['caption'] as String?,
-        latitude: (j['latitude'] as num?)?.toDouble(),
-        longitude: (j['longitude'] as num?)?.toDouble(),
+        latitude: _parseDouble(j['latitude']), // ← fixed
+        longitude: _parseDouble(j['longitude']), // ← fixed
         createdAt: j['created_at'] != null
             ? DateTime.parse(j['created_at'].toString())
             : DateTime.now(),
@@ -389,21 +476,18 @@ class VisitModel extends VisitEntity {
   });
 
   factory VisitModel.fromJson(Map<String, dynamic> j) {
-    // Products from check-out
     final rawProducts = j['products'] as List? ?? [];
     final products = rawProducts
         .whereType<Map<String, dynamic>>()
         .map((p) => VisitProductModel.fromJson(p))
         .toList();
 
-    // Attachments
     final rawAttachments = j['attachments'] as List? ?? [];
     final attachments = rawAttachments
         .whereType<Map<String, dynamic>>()
         .map((a) => VisitAttachmentModel.fromJson(a))
         .toList();
 
-    // Customer name from nested object
     final customer = j['customer'] as Map<String, dynamic>?;
     final customerName = customer?['name'] as String?;
 
@@ -415,15 +499,16 @@ class VisitModel extends VisitEntity {
       checkInAt: j['check_in_at'] != null
           ? DateTime.parse(j['check_in_at'].toString())
           : DateTime.now(),
-      checkInLatitude: (j['check_in_latitude'] as num?)?.toDouble(),
-      checkInLongitude: (j['check_in_longitude'] as num?)?.toDouble(),
-      checkInGpsAccuracyMeters: j['check_in_gps_accuracy_meters'] as int?,
+      checkInLatitude: _parseDouble(j['check_in_latitude']), // ← fixed
+      checkInLongitude: _parseDouble(j['check_in_longitude']), // ← fixed
+      checkInGpsAccuracyMeters:
+          _parseInt(j['check_in_gps_accuracy_meters']), // ← fixed
       checkOutAt: j['check_out_at'] != null
           ? DateTime.parse(j['check_out_at'].toString())
           : null,
-      checkOutLatitude: (j['check_out_latitude'] as num?)?.toDouble(),
-      checkOutLongitude: (j['check_out_longitude'] as num?)?.toDouble(),
-      durationMinutes: j['duration_minutes'] as int?,
+      checkOutLatitude: _parseDouble(j['check_out_latitude']), // ← fixed
+      checkOutLongitude: _parseDouble(j['check_out_longitude']), // ← fixed
+      durationMinutes: _parseInt(j['duration_minutes']), // ← fixed
       status: j['status'] as String? ?? 'in_progress',
       visitType: j['visit_type'] as String? ?? 'routine',
       objective: j['objective'] as String?,
@@ -446,6 +531,24 @@ class VisitModel extends VisitEntity {
     );
   }
 
+  /// Safely parse any numeric-like value to double.
+  static double? _parseDouble(dynamic v) {
+    if (v == null) return null;
+    if (v is double) return v;
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v);
+    return null;
+  }
+
+  /// Safely parse any numeric-like value to int.
+  static int? _parseInt(dynamic v) {
+    if (v == null) return null;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v);
+    return null;
+  }
+
   Map<String, dynamic> toCheckInJson() => {
         'customer_id': customerId,
         if (visitType.isNotEmpty) 'visit_type': visitType,
@@ -454,8 +557,7 @@ class VisitModel extends VisitEntity {
         if (checkInGpsAccuracyMeters != null)
           'gps_accuracy': checkInGpsAccuracyMeters,
         if (objective != null && objective!.isNotEmpty) 'objective': objective,
-        if (weeklyPlanItemId != null)
-          'weekly_plan_item_id': weeklyPlanItemId,
+        if (weeklyPlanItemId != null) 'weekly_plan_item_id': weeklyPlanItemId,
       };
 
   Map<String, dynamic> toCheckOutJson() => {
@@ -485,6 +587,7 @@ class VisitModel extends VisitEntity {
       };
 }
 
+
 // === FILE: lib/features/visit/data/repositories/visit_repository_impl.dart ===
 // === FILE: lib/features/visit/data/repositories/visit_repository_impl.dart ===
 
@@ -495,16 +598,16 @@ import '../../../../core/error/failures.dart';
 import '../../domain/entities/visit_entity.dart';
 import '../../domain/repositories/visit_repository.dart';
 import '../datasources/visit_remote_datasource.dart';
-import '../models/visit_model.dart';
 
 class VisitRepositoryImpl implements VisitRepository {
   final VisitRemoteDataSource _remote;
   VisitRepositoryImpl({required VisitRemoteDataSource remoteDataSource})
-      : _remote = remoteDataSource;
+    : _remote = remoteDataSource;
 
   @override
-  Future<Either<Failure, List<VisitEntity>>> getAll(
-      {String? officerActorId}) async {
+  Future<Either<Failure, List<VisitEntity>>> getAll({
+    String? officerActorId,
+  }) async {
     try {
       final result = await _remote.getAll(officerActorId: officerActorId);
       return Right(result);
@@ -531,8 +634,20 @@ class VisitRepositoryImpl implements VisitRepository {
   @override
   Future<Either<Failure, VisitEntity>> checkIn(VisitEntity entity) async {
     try {
-      final model = entity as VisitModel;
-      return Right(await _remote.checkIn(model.toCheckInJson()));
+      final body = <String, dynamic>{
+        'customer_id': entity.customerId,
+        if (entity.visitType.isNotEmpty) 'visit_type': entity.visitType,
+        if (entity.checkInLatitude != null) 'latitude': entity.checkInLatitude,
+        if (entity.checkInLongitude != null)
+          'longitude': entity.checkInLongitude,
+        if (entity.checkInGpsAccuracyMeters != null)
+          'gps_accuracy': entity.checkInGpsAccuracyMeters,
+        if (entity.objective != null && entity.objective!.isNotEmpty)
+          'objective': entity.objective,
+        if (entity.weeklyPlanItemId != null)
+          'weekly_plan_item_id': entity.weeklyPlanItemId,
+      };
+      return Right(await _remote.checkIn(body));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
@@ -542,10 +657,46 @@ class VisitRepositoryImpl implements VisitRepository {
 
   @override
   Future<Either<Failure, VisitEntity>> checkOut(
-      String id, VisitEntity entity) async {
+    String id,
+    VisitEntity entity,
+  ) async {
     try {
-      final model = entity as VisitModel;
-      return Right(await _remote.checkOut(id, model.toCheckOutJson()));
+      final body = <String, dynamic>{
+        if (entity.checkOutLatitude != null)
+          'latitude': entity.checkOutLatitude,
+        if (entity.checkOutLongitude != null)
+          'longitude': entity.checkOutLongitude,
+        if (entity.discussionSummary != null &&
+            entity.discussionSummary!.isNotEmpty)
+          'discussion_summary': entity.discussionSummary,
+        if (entity.outcome != null && entity.outcome!.isNotEmpty)
+          'outcome': entity.outcome,
+        if (entity.outcomeStatus != null)
+          'outcome_status': entity.outcomeStatus,
+        if (entity.followUpNotes != null && entity.followUpNotes!.isNotEmpty)
+          'follow_up_notes': entity.followUpNotes,
+        if (entity.followUpDate != null)
+          'follow_up_date':
+              '${entity.followUpDate!.year}-'
+              '${entity.followUpDate!.month.toString().padLeft(2, '0')}-'
+              '${entity.followUpDate!.day.toString().padLeft(2, '0')}',
+        if (entity.notes != null && entity.notes!.isNotEmpty)
+          'notes': entity.notes,
+        if (entity.products.isNotEmpty)
+          'products': entity.products
+              .map(
+                (p) => {
+                  'product_id': p.productId,
+                  'product_name': p.productName,
+                  'action': p.action,
+                  if (p.samplesGiven != null) 'samples_given': p.samplesGiven,
+                  if (p.customerFeedback != null)
+                    'customer_feedback': p.customerFeedback,
+                },
+              )
+              .toList(),
+      };
+      return Right(await _remote.checkOut(id, body));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
@@ -577,6 +728,7 @@ class VisitRepositoryImpl implements VisitRepository {
     }
   }
 }
+
 
 // === FILE: lib/features/visit/domain/entities/visit_entity.dart ===
 // === FILE: lib/features/visit/domain/entities/visit_entity.dart ===
@@ -1317,24 +1469,20 @@ extension VisitStatusX on VisitStatus {
 
 
 // === FILE: lib/features/visit/presentation/bloc/visit_bloc.dart ===
-// === FILE: lib/features/visit/presentation/bloc/visit_bloc.dart ===
 // Production BLoC — no mock, no invented transitions.
 // Uses only the 5 real API endpoints.
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../data/datasources/visit_pharma_datasource.dart';
-import '../../data/datasources/visit_remote_datasource.dart';
 import '../../domain/usecases/visit_usecases.dart';
 import 'visit_event.dart';
 import 'visit_state.dart';
 
 class VisitBloc extends Bloc<VisitEvent, VisitState> {
-  final GetAllVisitUseCase    getAllUseCase;
-  final GetVisitUseCase       getUseCase;
-  final CheckInVisitUseCase   checkInUseCase;
-  final CheckOutVisitUseCase  checkOutUseCase;
+  final GetAllVisitUseCase getAllUseCase;
+  final GetVisitUseCase getUseCase;
+  final CheckInVisitUseCase checkInUseCase;
+  final CheckOutVisitUseCase checkOutUseCase;
   final UploadVisitAttachmentUseCase uploadAttachmentUseCase;
-  final VisitRemoteDataSource _dataSource;
 
   VisitBloc({
     required this.getAllUseCase,
@@ -1342,9 +1490,7 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
     required this.checkInUseCase,
     required this.checkOutUseCase,
     required this.uploadAttachmentUseCase,
-    required VisitRemoteDataSource dataSource,
-  })  : _dataSource = dataSource,
-        super(VisitInitial()) {
+  }) : super(VisitInitial()) {
     on<VisitLoadAllRequested>(_onLoadAll);
     on<VisitLoadOneRequested>(_onLoadOne);
     on<VisitCheckInRequested>(_onCheckIn);
@@ -1354,10 +1500,13 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
   }
 
   Future<void> _onLoadAll(
-      VisitLoadAllRequested event, Emitter<VisitState> emit) async {
+    VisitLoadAllRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await getAllUseCase(
-        GetAllVisitParams(officerActorId: event.officerActorId));
+      GetAllVisitParams(officerActorId: event.officerActorId),
+    );
     result.fold(
       (f) => emit(VisitFailure(f.message)),
       (items) =>
@@ -1366,7 +1515,9 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
   }
 
   Future<void> _onLoadOne(
-      VisitLoadOneRequested event, Emitter<VisitState> emit) async {
+    VisitLoadOneRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await getUseCase(GetVisitParams(id: event.id));
     result.fold(
@@ -1375,66 +1526,71 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
     );
   }
 
-  /// Check-in → then upload pending photos sequentially.
+  /// Check-in → then upload pending photos sequentially using the use case.
   Future<void> _onCheckIn(
-      VisitCheckInRequested event, Emitter<VisitState> emit) async {
+    VisitCheckInRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await checkInUseCase(event.params);
-    await result.fold(
-      (f) async => emit(VisitFailure(f.message)),
-      (newVisit) async {
-        int uploaded = 0;
-        final photos = event.pendingPhotos;
-        if (photos.isNotEmpty && _dataSource is VisitPharmaDataSource) {
-          final pharma = _dataSource as VisitPharmaDataSource;
-          for (final photo in photos) {
-            try {
-              await pharma.uploadAttachment(visitId: newVisit.id, file: photo);
-              uploaded++;
-            } catch (_) {
-              // Non-fatal — visit was created successfully.
-            }
-          }
-        }
-        final msg = photos.isEmpty
-            ? 'Checked in successfully.'
-            : uploaded == photos.length
-                ? 'Checked in. $uploaded photo(s) uploaded.'
-                : 'Checked in. $uploaded/${photos.length} photos uploaded.';
-        emit(VisitOperationSuccess(msg, updatedItem: newVisit));
-      },
-    );
+    await result.fold((f) async => emit(VisitFailure(f.message)), (
+      newVisit,
+    ) async {
+      int uploaded = 0;
+      final photos = event.pendingPhotos;
+      for (final photo in photos) {
+        final uploadResult = await uploadAttachmentUseCase(
+          UploadAttachmentParams(
+            visitId: newVisit.id,
+            file: photo,
+            // GPS coordinates not available at upload time here;
+            // they were already recorded in the check-in body.
+          ),
+        );
+        if (uploadResult.isRight()) uploaded++;
+      }
+      final msg = photos.isEmpty
+          ? 'Checked in successfully.'
+          : uploaded == photos.length
+          ? 'Checked in. $uploaded photo(s) uploaded.'
+          : 'Checked in. $uploaded/${photos.length} photos uploaded.';
+      emit(VisitOperationSuccess(msg, updatedItem: newVisit));
+    });
   }
 
   Future<void> _onCheckOut(
-      VisitCheckOutRequested event, Emitter<VisitState> emit) async {
+    VisitCheckOutRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitLoading());
     final result = await checkOutUseCase(event.params);
     result.fold(
       (f) => emit(VisitFailure(f.message)),
-      (item) => emit(
-          VisitOperationSuccess('Visit completed.', updatedItem: item)),
+      (item) =>
+          emit(VisitOperationSuccess('Visit completed.', updatedItem: item)),
     );
   }
 
-  /// Upload a single photo from detail page.
+  /// Upload a single photo from the detail page.
   Future<void> _onUploadPhoto(
-      VisitUploadPhotoRequested event, Emitter<VisitState> emit) async {
+    VisitUploadPhotoRequested event,
+    Emitter<VisitState> emit,
+  ) async {
     emit(VisitPhotoUploading());
-    final result = await uploadAttachmentUseCase(UploadAttachmentParams(
-      visitId: event.visitId,
-      file: event.file,
-      caption: event.caption,
-    ));
-    result.fold(
-      (f) => emit(VisitFailure(f.message)),
-      (_) {
-        emit(VisitPhotoUploadSuccess());
-        add(VisitLoadOneRequested(event.visitId));
-      },
+    final result = await uploadAttachmentUseCase(
+      UploadAttachmentParams(
+        visitId: event.visitId,
+        file: event.file,
+        caption: event.caption,
+      ),
     );
+    result.fold((f) => emit(VisitFailure(f.message)), (_) {
+      emit(VisitPhotoUploadSuccess());
+      add(VisitLoadOneRequested(event.visitId));
+    });
   }
 }
+
 
 // === FILE: lib/features/visit/presentation/bloc/visit_event.dart ===
 // === FILE: lib/features/visit/presentation/bloc/visit_event.dart ===
@@ -1542,6 +1698,7 @@ import '../../domain/value_objects/visit_status.dart';
 import '../bloc/visit_bloc.dart';
 import '../bloc/visit_event.dart';
 import '../bloc/visit_state.dart';
+import '../widgets/visit_image_viewer.dart';
 import '../../../../core/utils/map_launcher.dart';
 import '../../domain/usecases/visit_usecases.dart';
 
@@ -1572,8 +1729,7 @@ class VisitDetailPage extends StatelessWidget {
           }
           if (s is VisitFailure) {
             ScaffoldMessenger.of(c).showSnackBar(
-              SnackBar(
-                  content: Text(s.message), backgroundColor: scheme.error),
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
             );
           }
         },
@@ -1775,15 +1931,11 @@ class VisitDetailPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (item.followUpDate != null)
-                      _row(
-                          context,
-                          Icons.event,
-                          'Date',
+                      _row(context, Icons.event, 'Date',
                           '${item.followUpDate!.day}/${item.followUpDate!.month}/${item.followUpDate!.year}'),
                     if (item.followUpNotes != null &&
                         item.followUpNotes!.isNotEmpty)
-                      _row(context, Icons.notes, 'Notes',
-                          item.followUpNotes!),
+                      _row(context, Icons.notes, 'Notes', item.followUpNotes!),
                   ],
                 ),
               ),
@@ -1816,13 +1968,15 @@ class VisitDetailPage extends StatelessWidget {
                                         fontSize: 13)),
                                 Row(
                                   children: [
-                                    _badge(context,
+                                    _badge(
+                                        context,
                                         p.action.replaceAll('_', ' '),
                                         scheme.primary),
                                     if (p.samplesGiven != null &&
                                         p.samplesGiven! > 0) ...[
                                       const SizedBox(width: 8),
-                                      _badge(context,
+                                      _badge(
+                                          context,
                                           '${p.samplesGiven} samples',
                                           Colors.teal),
                                     ],
@@ -1836,8 +1990,7 @@ class VisitDetailPage extends StatelessWidget {
                                           .textTheme
                                           .bodySmall
                                           ?.copyWith(
-                                              color:
-                                                  scheme.onSurfaceVariant)),
+                                              color: scheme.onSurfaceVariant)),
                                 ],
                               ],
                             ),
@@ -1873,8 +2026,8 @@ class VisitDetailPage extends StatelessWidget {
                     _gpsRow(context, item.checkInLatitude!,
                         item.checkInLongitude!, displayName, 'Check-in GPS')
                   else
-                    _row(context, Icons.gps_not_fixed_outlined,
-                        'Check-in GPS', 'Not recorded',
+                    _row(context, Icons.gps_not_fixed_outlined, 'Check-in GPS',
+                        'Not recorded',
                         muted: true),
                   if (item.notes != null && item.notes!.isNotEmpty)
                     _row(context, Icons.notes, 'Notes', item.notes!),
@@ -1964,21 +2117,66 @@ class VisitDetailPage extends StatelessWidget {
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   itemCount: photos.length,
-                  itemBuilder: (_, i) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        photos[i],
-                        width: 120,
-                        height: 120,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: 120,
-                          height: 120,
-                          color: scheme.surfaceContainerHighest,
-                          child: Icon(Icons.broken_image,
-                              color: scheme.onSurfaceVariant),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => VisitImageViewer.show(
+                      context,
+                      imageUrls: photos,
+                      initialIndex: i,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Stack(
+                          children: [
+                            Image.network(
+                              photos[i],
+                              width: 120,
+                              height: 120,
+                              fit: BoxFit.cover,
+                              loadingBuilder: (_, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  width: 120,
+                                  height: 120,
+                                  color: scheme.surfaceContainerHighest,
+                                  child: const Center(
+                                      child: CircularProgressIndicator()),
+                                );
+                              },
+                              errorBuilder: (_, __, ___) => Container(
+                                width: 120,
+                                height: 120,
+                                color: scheme.surfaceContainerHighest,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.broken_image,
+                                        color: scheme.onSurfaceVariant),
+                                    const SizedBox(height: 4),
+                                    Text('Error',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // Tap hint overlay
+                            Positioned(
+                              bottom: 4,
+                              right: 4,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: Colors.black45,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Icon(Icons.zoom_in,
+                                    size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -1992,8 +2190,7 @@ class VisitDetailPage extends StatelessWidget {
                     ? 'No photos yet. Tap "Add" to upload.'
                     : 'No photos were uploaded for this visit.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color:
-                        scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7)),
               ),
             ],
           ],
@@ -2017,7 +2214,11 @@ class VisitDetailPage extends StatelessWidget {
               onTap: () async {
                 Navigator.pop(context);
                 final picked = await picker.pickImage(
-                    source: ImageSource.camera, imageQuality: 85);
+                  source: ImageSource.camera,
+                  imageQuality: 70, // ← was 85
+                  maxWidth: 1280, // ← add
+                  maxHeight: 1280, // ← add
+                );
                 if (picked != null && context.mounted) {
                   context.read<VisitBloc>().add(VisitUploadPhotoRequested(
                       visitId: visitId, file: File(picked.path)));
@@ -2030,7 +2231,11 @@ class VisitDetailPage extends StatelessWidget {
               onTap: () async {
                 Navigator.pop(context);
                 final picked = await picker.pickImage(
-                    source: ImageSource.gallery, imageQuality: 85);
+                  source: ImageSource.gallery,
+                  imageQuality: 70, // ← was 85
+                  maxWidth: 1280, // ← add
+                  maxHeight: 1280, // ← add
+                );
                 if (picked != null && context.mounted) {
                   context.read<VisitBloc>().add(VisitUploadPhotoRequested(
                       visitId: visitId, file: File(picked.path)));
@@ -2047,10 +2252,8 @@ class VisitDetailPage extends StatelessWidget {
   void _showCheckOutDialog(BuildContext context, VisitEntity item) {
     final summaryCtrl =
         TextEditingController(text: item.discussionSummary ?? '');
-    final outcomeCtrl =
-        TextEditingController(text: item.outcome ?? '');
-    final followUpCtrl =
-        TextEditingController(text: item.followUpNotes ?? '');
+    final outcomeCtrl = TextEditingController(text: item.outcome ?? '');
+    final followUpCtrl = TextEditingController(text: item.followUpNotes ?? '');
     String? selectedOutcomeStatus = item.outcomeStatus;
 
     showDialog(
@@ -2091,16 +2294,14 @@ class VisitDetailPage extends StatelessWidget {
                   items: const [
                     DropdownMenuItem(
                         value: 'positive', child: Text('Positive')),
-                    DropdownMenuItem(
-                        value: 'neutral', child: Text('Neutral')),
+                    DropdownMenuItem(value: 'neutral', child: Text('Neutral')),
                     DropdownMenuItem(
                         value: 'negative', child: Text('Negative')),
                     DropdownMenuItem(
                         value: 'follow_up_needed',
                         child: Text('Follow-up Needed')),
                   ],
-                  onChanged: (v) =>
-                      setState(() => selectedOutcomeStatus = v),
+                  onChanged: (v) => setState(() => selectedOutcomeStatus = v),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -2126,18 +2327,16 @@ class VisitDetailPage extends StatelessWidget {
                       VisitCheckOutRequested(
                         CheckOutParams(
                           visitId: item.id,
-                          discussionSummary:
-                              summaryCtrl.text.trim().isNotEmpty
-                                  ? summaryCtrl.text.trim()
-                                  : null,
+                          discussionSummary: summaryCtrl.text.trim().isNotEmpty
+                              ? summaryCtrl.text.trim()
+                              : null,
                           outcome: outcomeCtrl.text.trim().isNotEmpty
                               ? outcomeCtrl.text.trim()
                               : null,
                           outcomeStatus: selectedOutcomeStatus,
-                          followUpNotes:
-                              followUpCtrl.text.trim().isNotEmpty
-                                  ? followUpCtrl.text.trim()
-                                  : null,
+                          followUpNotes: followUpCtrl.text.trim().isNotEmpty
+                              ? followUpCtrl.text.trim()
+                              : null,
                         ),
                       ),
                     );
@@ -2172,34 +2371,28 @@ class VisitDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _badge(BuildContext context, String label, Color color) =>
-      Container(
+  Widget _badge(BuildContext context, String label, Color color) => Container(
         margin: const EdgeInsets.only(top: 4),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(label,
             style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: color)),
+                fontSize: 10, fontWeight: FontWeight.w600, color: color)),
       );
 
-  Widget _gpsRow(BuildContext context, double lat, double lng,
-      String label, String rowLabel) {
+  Widget _gpsRow(BuildContext context, double lat, double lng, String label,
+      String rowLabel) {
     final scheme = Theme.of(context).colorScheme;
-    final coords =
-        '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
+    final coords = '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Tooltip(
         message: 'Open in Map',
         child: InkWell(
-          onTap: () =>
-              MapLauncher.open(lat: lat, lng: lng, label: label),
+          onTap: () => MapLauncher.open(lat: lat, lng: lng, label: label),
           borderRadius: BorderRadius.circular(6),
           child: Row(
             children: [
@@ -2214,14 +2407,11 @@ class VisitDetailPage extends StatelessWidget {
                           ?.copyWith(color: scheme.onSurfaceVariant))),
               Expanded(
                 child: Text(coords,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: scheme.primary,
-                            decoration: TextDecoration.underline,
-                            decorationColor: scheme.primary)),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: scheme.primary,
+                        decoration: TextDecoration.underline,
+                        decorationColor: scheme.primary)),
               ),
               Icon(Icons.open_in_new, size: 14, color: scheme.primary),
             ],
@@ -2247,36 +2437,38 @@ class VisitDetailPage extends StatelessWidget {
           SizedBox(
               width: 100,
               child: Text(label,
-                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant))),
+                  style: Theme.of(c)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant))),
           Expanded(
               child: Text(value,
                   style: Theme.of(c).textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w500,
                       color: muted
-                          ? scheme.onSurfaceVariant
-                              .withValues(alpha: 0.45)
+                          ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
                           : null))),
         ],
       ),
     );
   }
 
-  String _formatDt(DateTime dt) =>
-      '${dt.day}/${dt.month}/${dt.year}  '
+  String _formatDt(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}  '
       '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}';
 }
 
-// === FILE: lib/features/visit/presentation/pages/visit_form_page.dart ===
+
 // === FILE: lib/features/visit/presentation/pages/visit_form_page.dart ===
 // Check-in form. Uses real API fields only.
 // Customer picker: dropdown (≤5) or searchable list (>5).
 // Photo picker: camera or gallery, shown as thumbnails before check-in.
+// GPS: auto-captured when form opens; officer can retry manually.
 
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -2294,11 +2486,7 @@ class VisitFormPage extends StatefulWidget {
   final VisitFormNode mode;
   final String? id;
 
-  const VisitFormPage({
-    super.key,
-    this.mode = VisitFormNode.create,
-    this.id,
-  });
+  const VisitFormPage({super.key, this.mode = VisitFormNode.create, this.id});
 
   @override
   State<VisitFormPage> createState() => _VisitFormPageState();
@@ -2315,6 +2503,13 @@ class _VisitFormPageState extends State<VisitFormPage> {
   final List<File> _pendingPhotos = [];
   final _imagePicker = ImagePicker();
 
+  // GPS state
+  double? _latitude;
+  double? _longitude;
+  int? _gpsAccuracy;
+  bool _gpsLoading = false;
+  String? _gpsError;
+
   static const _visitTypes = [
     ('routine', 'Routine'),
     ('follow_up', 'Follow-up'),
@@ -2322,6 +2517,13 @@ class _VisitFormPageState extends State<VisitFormPage> {
     ('collection', 'Collection'),
     ('urgent', 'Urgent'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Auto-capture GPS when the form opens
+    WidgetsBinding.instance.addPostFrameCallback((_) => _captureGps());
+  }
 
   @override
   void dispose() {
@@ -2332,17 +2534,71 @@ class _VisitFormPageState extends State<VisitFormPage> {
 
   String? get _officerActorId {
     final auth = context.read<AuthBloc>().state;
-    return auth is AuthAuthenticated
-        ? auth.activeSession.user.actorId
-        : null;
+    return auth is AuthAuthenticated ? auth.activeSession.user.actorId : null;
   }
 
+  // ── GPS capture ───────────────────────────────────────────────────────────
+  Future<void> _captureGps() async {
+    if (!mounted) return;
+    setState(() {
+      _gpsLoading = true;
+      _gpsError = null;
+    });
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) setState(() => _gpsError = 'Location services disabled.');
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          setState(
+            () => _gpsError = permission == LocationPermission.deniedForever
+                ? 'Location permission permanently denied. Enable in settings.'
+                : 'Location permission denied.',
+          );
+        }
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 20),
+      );
+
+      if (mounted) {
+        setState(() {
+          _latitude = position.latitude;
+          _longitude = position.longitude;
+          _gpsAccuracy = position.accuracy.round();
+          _gpsError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _gpsError =
+              'GPS unavailable. Check-in will proceed without location.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _gpsLoading = false);
+    }
+  }
+
+  // ── Submit ────────────────────────────────────────────────────────────────
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedCustomer == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a customer')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select a customer')));
       return;
     }
     context.read<VisitBloc>().add(
@@ -2353,17 +2609,22 @@ class _VisitFormPageState extends State<VisitFormPage> {
               objective: _objectiveCtrl.text.trim().isNotEmpty
                   ? _objectiveCtrl.text.trim()
                   : null,
+              latitude: _latitude,
+              longitude: _longitude,
+              gpsAccuracyMeters: _gpsAccuracy,
             ),
             pendingPhotos: List.unmodifiable(_pendingPhotos),
           ),
         );
   }
 
+  // ── Photo picker ──────────────────────────────────────────────────────────
   Future<void> _pickPhoto(ImageSource source) async {
     final picked = await _imagePicker.pickImage(
       source: source,
-      imageQuality: 85,
-      maxWidth: 1920,
+      imageQuality: 70, // ← was 85
+      maxWidth: 1280, // ← was 1920
+      maxHeight: 1280, // ← add this
     );
     if (picked != null) {
       setState(() => _pendingPhotos.add(File(picked.path)));
@@ -2399,6 +2660,7 @@ class _VisitFormPageState extends State<VisitFormPage> {
     );
   }
 
+  // ── Build ─────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -2406,99 +2668,104 @@ class _VisitFormPageState extends State<VisitFormPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Check In')),
       body: BlocListener<VisitBloc, VisitState>(
-            listener: (c, s) {
-              if (s is VisitOperationSuccess) {
-                ScaffoldMessenger.of(c)
-                    .showSnackBar(SnackBar(content: Text(s.message)));
-                Navigator.of(c).pop();
-              }
-              if (s is VisitFailure) {
-                ScaffoldMessenger.of(c).showSnackBar(
-                  SnackBar(
-                      content: Text(s.message),
-                      backgroundColor: scheme.error),
-                );
-              }
-            },
-            child: BlocBuilder<VisitBloc, VisitState>(
-              builder: (c, visitState) {
-                if (visitState is VisitLoading) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _infoBanner(scheme),
-                        const SizedBox(height: 24),
+        listener: (c, s) {
+          if (s is VisitOperationSuccess) {
+            ScaffoldMessenger.of(
+              c,
+            ).showSnackBar(SnackBar(content: Text(s.message)));
+            Navigator.of(c).pop();
+          }
+          if (s is VisitFailure) {
+            ScaffoldMessenger.of(c).showSnackBar(
+              SnackBar(content: Text(s.message), backgroundColor: scheme.error),
+            );
+          }
+        },
+        child: BlocBuilder<VisitBloc, VisitState>(
+          builder: (c, visitState) {
+            if (visitState is VisitLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── GPS status banner ─────────────────────────
+                    _gpsBanner(scheme),
+                    const SizedBox(height: 24),
 
-                        // ── Customer picker ───────────────────────────
-                        BlocBuilder<CustomerBloc, CustomerState>(
-                          builder: (_, custState) =>
-                              _customerPicker(scheme, custState),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // ── Visit Type ────────────────────────────────
-                        DropdownButtonFormField<String>(
-                          initialValue: _visitType,
-                          decoration: const InputDecoration(
-                            labelText: 'Visit Type',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.category_outlined),
-                          ),
-                          items: _visitTypes
-                              .map((t) => DropdownMenuItem(
-                                    value: t.$1,
-                                    child: Text(t.$2),
-                                  ))
-                              .toList(),
-                          onChanged: (v) =>
-                              setState(() => _visitType = v!),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // ── Objective ─────────────────────────────────
-                        TextFormField(
-                          controller: _objectiveCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Objective (optional)',
-                            hintText: 'Purpose of this visit...',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.flag_outlined),
-                          ),
-                          maxLines: 2,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // ── Photos ────────────────────────────────────
-                        _photoPicker(scheme),
-                        const SizedBox(height: 32),
-
-                        // ── Submit ────────────────────────────────────
-                        FilledButton.icon(
-                          onPressed: _submit,
-                          icon: const Icon(Icons.login),
-                          label: const Text('Check In'),
-                          style: FilledButton.styleFrom(
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                        ),
-                      ],
+                    // ── Customer picker ───────────────────────────
+                    BlocBuilder<CustomerBloc, CustomerState>(
+                      builder: (_, custState) =>
+                          _customerPicker(scheme, custState),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        );
+                    const SizedBox(height: 16),
+
+                    // ── Visit Type ────────────────────────────────
+                    DropdownButtonFormField<String>(
+                      initialValue: _visitType,
+                      decoration: const InputDecoration(
+                        labelText: 'Visit Type',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.category_outlined),
+                      ),
+                      items: _visitTypes
+                          .map(
+                            (t) => DropdownMenuItem(
+                              value: t.$1,
+                              child: Text(t.$2),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => _visitType = v!),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Objective ─────────────────────────────────
+                    TextFormField(
+                      controller: _objectiveCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Objective (optional)',
+                        hintText: 'Purpose of this visit...',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.flag_outlined),
+                      ),
+                      maxLines: 2,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Photos ────────────────────────────────────
+                    _photoPicker(scheme),
+                    const SizedBox(height: 32),
+
+                    // ── Submit ────────────────────────────────────
+                    FilledButton.icon(
+                      onPressed: _submit,
+                      icon: const Icon(Icons.login),
+                      label: const Text('Check In'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
-  Widget _infoBanner(ColorScheme scheme) => Container(
+  // ── GPS banner ────────────────────────────────────────────────────────────
+  Widget _gpsBanner(ColorScheme scheme) {
+    final hasGps = _latitude != null && _longitude != null;
+
+    if (_gpsLoading) {
+      return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: scheme.primaryContainer.withValues(alpha: 0.4),
@@ -2506,34 +2773,124 @@ class _VisitFormPageState extends State<VisitFormPage> {
         ),
         child: Row(
           children: [
-            Icon(Icons.gps_fixed, color: scheme.primary, size: 20),
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Capturing GPS location...',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (hasGps) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.green.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.gps_fixed, color: Colors.green, size: 18),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Your GPS location will be recorded at check-in.',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: scheme.onPrimaryContainer),
+                'GPS captured (±${_gpsAccuracy ?? '?'}m)',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: Colors.green.shade700),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _captureGps,
+              icon: const Icon(Icons.refresh, size: 14),
+              label: const Text('Retry'),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                foregroundColor: Colors.green.shade700,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ),
           ],
         ),
       );
+    }
+
+    // GPS failed or not available
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: (_gpsError != null ? Colors.orange : scheme.primaryContainer)
+            .withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: (_gpsError != null ? Colors.orange : scheme.primary)
+              .withValues(alpha: 0.3),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            _gpsError != null ? Icons.gps_not_fixed : Icons.gps_fixed,
+            color: _gpsError != null ? Colors.orange : scheme.primary,
+            size: 18,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _gpsError ?? 'GPS location will be recorded at check-in.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: _gpsError != null
+                        ? Colors.orange.shade800
+                        : scheme.onPrimaryContainer,
+                  ),
+            ),
+          ),
+          if (_gpsError != null)
+            TextButton.icon(
+              onPressed: _captureGps,
+              icon: const Icon(Icons.refresh, size: 14),
+              label: const Text('Retry'),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                foregroundColor: Colors.orange.shade800,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _photoPicker(ColorScheme scheme) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.photo_library_outlined,
-                  size: 18, color: scheme.onSurfaceVariant),
+              Icon(
+                Icons.photo_library_outlined,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Photos',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600),
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
               const Spacer(),
               TextButton.icon(
@@ -2557,8 +2914,8 @@ class _VisitFormPageState extends State<VisitFormPage> {
             Text(
               'You can also add photos after check-in.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color:
-                      scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
             ),
         ],
       );
@@ -2580,16 +2937,14 @@ class _VisitFormPageState extends State<VisitFormPage> {
               top: 4,
               right: 4,
               child: GestureDetector(
-                onTap: () =>
-                    setState(() => _pendingPhotos.removeAt(i)),
+                onTap: () => setState(() => _pendingPhotos.removeAt(i)),
                 child: Container(
                   decoration: BoxDecoration(
                     color: Colors.black54,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   padding: const EdgeInsets.all(3),
-                  child: const Icon(Icons.close,
-                      size: 14, color: Colors.white),
+                  child: const Icon(Icons.close, size: 14, color: Colors.white),
                 ),
               ),
             ),
@@ -2607,7 +2962,9 @@ class _VisitFormPageState extends State<VisitFormPage> {
           prefixIcon: Icon(Icons.store_outlined),
         ),
         child: const SizedBox(
-            height: 20, child: Center(child: LinearProgressIndicator())),
+          height: 20,
+          child: Center(child: LinearProgressIndicator()),
+        ),
       );
     }
 
@@ -2620,9 +2977,8 @@ class _VisitFormPageState extends State<VisitFormPage> {
           errorText: 'Failed to load — tap to retry',
           suffix: IconButton(
             icon: const Icon(Icons.refresh, size: 18),
-            onPressed: () => context
-                .read<CustomerBloc>()
-                .add(CustomerLoadAllRequested()),
+            onPressed: () =>
+                context.read<CustomerBloc>().add(CustomerLoadAllRequested()),
           ),
         ),
         child: const SizedBox.shrink(),
@@ -2632,15 +2988,13 @@ class _VisitFormPageState extends State<VisitFormPage> {
     final List<CustomerEntity> all =
         state is CustomerListLoaded ? state.items : <CustomerEntity>[];
 
-    // Client-side filter: only customers assigned to this officer.
-    // The API supports ?officer_id= on GET /customers but CustomerBloc
-    // loads all — filter here as a safety net.
     final actorId = _officerActorId;
     final customers = (actorId != null && actorId.isNotEmpty)
         ? all
-            .where((c) =>
-                c.assignedOfficerId == actorId ||
-                c.assignedOfficerId == null)
+            .where(
+              (c) =>
+                  c.assignedOfficerId == actorId || c.assignedOfficerId == null,
+            )
             .toList()
         : all;
 
@@ -2654,12 +3008,12 @@ class _VisitFormPageState extends State<VisitFormPage> {
         child: Text(
           'No customers assigned to you.',
           style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       );
     }
 
-    // Search filter using CustomerEntity.name (confirmed field)
     final filtered = _searchQuery.isEmpty
         ? customers
         : customers.where((c) {
@@ -2681,11 +3035,12 @@ class _VisitFormPageState extends State<VisitFormPage> {
       ),
       hint: const Text('Select customer'),
       items: customers
-          .map((c) => DropdownMenuItem(
-                value: c,
-                child: Text(c.displayName,
-                    overflow: TextOverflow.ellipsis),
-              ))
+          .map(
+            (c) => DropdownMenuItem(
+              value: c,
+              child: Text(c.displayName, overflow: TextOverflow.ellipsis),
+            ),
+          )
           .toList(),
       onChanged: (v) => setState(() => _selectedCustomer = v),
       validator: (_) =>
@@ -2693,8 +3048,7 @@ class _VisitFormPageState extends State<VisitFormPage> {
     );
   }
 
-  Widget _searchablePicker(
-      ColorScheme scheme, List<CustomerEntity> filtered) {
+  Widget _searchablePicker(ColorScheme scheme, List<CustomerEntity> filtered) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2717,12 +3071,10 @@ class _VisitFormPageState extends State<VisitFormPage> {
           ),
           onChanged: (v) => setState(() => _searchQuery = v),
         ),
-
         if (_selectedCustomer != null) ...[
           const SizedBox(height: 8),
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: scheme.primaryContainer.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(8),
@@ -2738,44 +3090,49 @@ class _VisitFormPageState extends State<VisitFormPage> {
                       Text(
                         _selectedCustomer!.displayName,
                         style: TextStyle(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13),
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
                       ),
                       if (_selectedCustomer!.code != null)
-                        Text(_selectedCustomer!.code!,
-                            style: TextStyle(
-                                fontSize: 10,
-                                color: scheme.onSurfaceVariant)),
+                        Text(
+                          _selectedCustomer!.code!,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
                     ],
                   ),
                 ),
                 GestureDetector(
-                  onTap: () =>
-                      setState(() => _selectedCustomer = null),
-                  child: Icon(Icons.close,
-                      size: 16, color: scheme.onSurfaceVariant),
+                  onTap: () => setState(() => _selectedCustomer = null),
+                  child: Icon(
+                    Icons.close,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
           ),
         ],
-
         if (_selectedCustomer == null || _searchQuery.isNotEmpty) ...[
           const SizedBox(height: 4),
           Container(
             constraints: const BoxConstraints(maxHeight: 220),
             decoration: BoxDecoration(
-              border: Border.all(
-                  color: scheme.outline.withValues(alpha: 0.5)),
+              border: Border.all(color: scheme.outline.withValues(alpha: 0.5)),
               borderRadius: BorderRadius.circular(8),
             ),
             child: filtered.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text('No customers found.',
-                        style:
-                            TextStyle(color: scheme.onSurfaceVariant)),
+                    child: Text(
+                      'No customers found.',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
                   )
                 : ListView.builder(
                     shrinkWrap: true,
@@ -2786,25 +3143,28 @@ class _VisitFormPageState extends State<VisitFormPage> {
                       return ListTile(
                         dense: true,
                         selected: selected,
-                        selectedTileColor: scheme.primaryContainer
-                            .withValues(alpha: 0.3),
+                        selectedTileColor: scheme.primaryContainer.withValues(
+                          alpha: 0.3,
+                        ),
                         leading: CircleAvatar(
                           radius: 16,
-                          backgroundColor:
-                              scheme.surfaceContainerHighest,
+                          backgroundColor: scheme.surfaceContainerHighest,
                           child: Text(
-                            c.name.isNotEmpty
-                                ? c.name[0].toUpperCase()
-                                : '?',
+                            c.name.isNotEmpty ? c.name[0].toUpperCase() : '?',
                             style: TextStyle(
-                                fontSize: 12, color: scheme.primary),
+                              fontSize: 12,
+                              color: scheme.primary,
+                            ),
                           ),
                         ),
-                        title: Text(c.displayName,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13),
-                            overflow: TextOverflow.ellipsis),
+                        title: Text(
+                          c.displayName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         subtitle: Text(
                           [
                             if (c.code != null) c.code!,
@@ -2816,8 +3176,9 @@ class _VisitFormPageState extends State<VisitFormPage> {
                                 ].join(' · ')
                               : c.id,
                           style: TextStyle(
-                              fontSize: 10,
-                              color: scheme.onSurfaceVariant),
+                            fontSize: 10,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                         onTap: () => setState(() {
                           _selectedCustomer = c;
@@ -2833,6 +3194,7 @@ class _VisitFormPageState extends State<VisitFormPage> {
     );
   }
 }
+
 
 // === FILE: lib/features/visit/presentation/pages/visit_list_page.dart ===
 // === FILE: lib/features/visit/presentation/pages/visit_list_page.dart ===
@@ -3367,6 +3729,181 @@ class _StatusChip extends StatelessWidget {
       style: TextStyle(color: status.color, fontSize: 11, fontWeight: FontWeight.w600),
     ),
   );
+}
+
+// === FILE: lib/features/visit/presentation/widgets/visit_image_viewer.dart ===
+// === FILE: lib/features/visit/presentation/widgets/visit_image_viewer.dart ===
+import 'package:flutter/material.dart';
+
+/// Full-screen pinch-to-zoom image viewer.
+/// Push as a route or show as a dialog.
+class VisitImageViewer extends StatelessWidget {
+  final List<String> imageUrls;
+  final int initialIndex;
+
+  const VisitImageViewer({
+    super.key,
+    required this.imageUrls,
+    this.initialIndex = 0,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    required List<String> imageUrls,
+    int initialIndex = 0,
+  }) {
+    return Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: false,
+        barrierColor: Colors.black87,
+        pageBuilder: (_, __, ___) => VisitImageViewer(
+          imageUrls: imageUrls,
+          initialIndex: initialIndex,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        title: imageUrls.length > 1
+            ? _PageIndicator(total: imageUrls.length)
+            : null,
+        centerTitle: true,
+      ),
+      body: imageUrls.isEmpty
+          ? const Center(
+              child: Text('No images', style: TextStyle(color: Colors.white54)),
+            )
+          : _ImagePageView(imageUrls: imageUrls, initialIndex: initialIndex),
+    );
+  }
+}
+
+class _ImagePageView extends StatefulWidget {
+  final List<String> imageUrls;
+  final int initialIndex;
+  const _ImagePageView(
+      {required this.imageUrls, required this.initialIndex});
+
+  @override
+  State<_ImagePageView> createState() => _ImagePageViewState();
+}
+
+class _ImagePageViewState extends State<_ImagePageView> {
+  late PageController _controller;
+  late int _current;
+
+  @override
+  void initState() {
+    super.initState();
+    _current = widget.initialIndex;
+    _controller = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        PageView.builder(
+          controller: _controller,
+          itemCount: widget.imageUrls.length,
+          onPageChanged: (i) => setState(() => _current = i),
+          itemBuilder: (_, i) => _ZoomableImage(url: widget.imageUrls[i]),
+        ),
+        // Page dots
+        if (widget.imageUrls.length > 1)
+          Positioned(
+            bottom: 24,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(widget.imageUrls.length, (i) {
+                final active = i == _current;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: active ? 18 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                );
+              }),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ZoomableImage extends StatelessWidget {
+  final String url;
+  const _ZoomableImage({required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveViewer(
+      minScale: 0.5,
+      maxScale: 5.0,
+      child: Center(
+        child: Image.network(
+          url,
+          fit: BoxFit.contain,
+          loadingBuilder: (_, child, progress) {
+            if (progress == null) return child;
+            return Center(
+              child: CircularProgressIndicator(
+                value: progress.expectedTotalBytes != null
+                    ? progress.cumulativeBytesLoaded /
+                        progress.expectedTotalBytes!
+                    : null,
+                color: Colors.white,
+              ),
+            );
+          },
+          errorBuilder: (_, __, ___) => Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.broken_image_outlined,
+                  color: Colors.white38, size: 64),
+              const SizedBox(height: 12),
+              Text(
+                'Could not load image',
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageIndicator extends StatelessWidget {
+  final int total;
+  const _PageIndicator({required this.total});
+
+  @override
+  Widget build(BuildContext context) => Text(
+        'Photos ($total)',
+        style: const TextStyle(color: Colors.white, fontSize: 14),
+      );
 }
 
 // === FILE: lib/features/visit/presentation/widgets/visit_list_row.dart ===

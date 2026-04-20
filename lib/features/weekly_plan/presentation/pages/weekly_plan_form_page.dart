@@ -127,9 +127,8 @@ class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
               key: _formKey,
               child: SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
-                  horizontal: isWide
-                      ? MediaQuery.of(context).size.width * 0.1
-                      : 16,
+                  horizontal:
+                      isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
                   vertical: 16,
                 ),
                 child: ConstrainedBox(
@@ -157,8 +156,8 @@ class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
                                 : Theme.of(
                                     context,
                                   ).textTheme.bodyMedium?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                           ),
                         ),
                       ),
@@ -245,7 +244,9 @@ class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
     setState(() => _isSubmitting = true);
 
     final itemEntities = _items
-        .where((i) => i.plannedDate != null)
+        .where((i) =>
+            i.plannedDate != null &&
+            (i.customerId != null || (i.title != null && i.title!.isNotEmpty)))
         .map(
           (i) => WeeklyPlanItemEntity(
             customerId: i.customerId,
@@ -262,28 +263,28 @@ class _WeeklyPlanFormPageState extends State<WeeklyPlanFormPage> {
       final s = context.read<WeeklyPlanBloc>().state;
       if (s is WeeklyPlanDetailLoaded) {
         context.read<WeeklyPlanBloc>().add(
-          WeeklyPlanUpdateRequested(
-            s.item.copyWith(
-              weekStartDate: _weekStartDate,
-              weekEndDate: _weekStartDate!.add(const Duration(days: 6)),
-              objectives: _objectivesCtl.text.trim(),
-              notes: _notesCtl.text.trim(),
-              items: itemEntities,
-            ),
-          ),
-        );
+              WeeklyPlanUpdateRequested(
+                s.item.copyWith(
+                  weekStartDate: _weekStartDate,
+                  weekEndDate: _weekStartDate!.add(const Duration(days: 6)),
+                  objectives: _objectivesCtl.text.trim(),
+                  notes: _notesCtl.text.trim(),
+                  items: itemEntities,
+                ),
+              ),
+            );
       }
     } else {
       context.read<WeeklyPlanBloc>().add(
-        WeeklyPlanCreateRequested(
-          CreateWeeklyPlanParams(
-            weekStartDate: _weekStartDate!,
-            objectives: _objectivesCtl.text.trim(),
-            notes: _notesCtl.text.trim(),
-            items: itemEntities,
-          ),
-        ),
-      );
+            WeeklyPlanCreateRequested(
+              CreateWeeklyPlanParams(
+                weekStartDate: _weekStartDate!,
+                objectives: _objectivesCtl.text.trim(),
+                notes: _notesCtl.text.trim(),
+                items: itemEntities,
+              ),
+            ),
+          );
     }
   }
 }
@@ -329,9 +330,9 @@ class _ItemsSection extends StatelessWidget {
             Text(
               'Planned Visits / Activities',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
             ),
             const Spacer(),
             TextButton.icon(
@@ -548,12 +549,13 @@ class _ItemCardState extends State<_ItemCard> {
             ),
             const SizedBox(height: 10),
 
-            // Title
             TextField(
               controller: _titleCtl,
-              decoration: const InputDecoration(
-                labelText: 'Title (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: widget.item.customerId == null
+                    ? 'Title (required when no customer)'
+                    : 'Title (optional)',
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               textCapitalization: TextCapitalization.sentences,
@@ -595,6 +597,17 @@ class _ItemCardState extends State<_ItemCard> {
                 widget.onChanged();
               },
             ),
+            if (widget.item.customerId == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Items without a customer will be saved as plan notes only.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                ),
+              ),
           ],
         ),
       ),

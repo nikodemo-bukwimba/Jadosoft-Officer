@@ -19,10 +19,10 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   DailyReportRemoteDataSourceImpl({
     required Dio dio,
     required OrgContext orgContext,
-  }) : _dio = dio,
-       _orgContext = orgContext;
+  })  : _dio = dio,
+        _orgContext = orgContext;
 
-  String get _base => '/pharma/${_orgContext.effectiveOrgId}/reports';
+  String get _base => '/pharma/orgs/${_orgContext.effectiveOrgId}/reports';
 
   @override
   Future<List<DailyReportModel>> getAll() async {
@@ -43,7 +43,8 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   @override
   Future<DailyReportModel> getById(String id) async {
     try {
-      final response = await _dio.get('$_base/$id');
+      // Correct route: /pharma/reports/{id} not /pharma/orgs/{orgId}/reports/{id}
+      final response = await _dio.get('/pharma/reports/$id');
       final data = response.data['data'] ?? response.data;
       return DailyReportModel.fromJson(data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -54,9 +55,36 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   @override
   Future<DailyReportModel> create(Map<String, dynamic> data) async {
     try {
-      final response = await _dio.post(_base, data: data);
-      final body = response.data['data'] ?? response.data;
-      return DailyReportModel.fromJson(body as Map<String, dynamic>);
+      // Backend uses get-or-create pattern: GET today auto-creates the draft.
+      // We first get/create via today endpoint, then PATCH the content.
+      final todayResponse = await _dio.get(
+        '/pharma/reports/today',
+        queryParameters: {'org_id': _orgContext.effectiveOrgId},
+      );
+      final body = todayResponse.data['data'] ?? todayResponse.data;
+      final report = DailyReportModel.fromJson(body as Map<String, dynamic>);
+
+      // Now patch the content fields onto the created draft
+      final patchData = <String, dynamic>{};
+      if (data['key_outcomes'] != null)
+        patchData['summary'] = data['key_outcomes'];
+      if (data['challenges_faced'] != null)
+        patchData['challenges'] = data['challenges_faced'];
+      if (data['next_day_plan'] != null)
+        patchData['next_day_plan'] = data['next_day_plan'];
+      if (data['custom_body'] != null)
+        patchData['achievements'] = data['custom_body'];
+
+      if (patchData.isNotEmpty) {
+        final patchResponse = await _dio.patch(
+          '/pharma/reports/${report.id}',
+          data: patchData,
+        );
+        final patched = patchResponse.data['data'] ?? patchResponse.data;
+        return DailyReportModel.fromJson(patched as Map<String, dynamic>);
+      }
+
+      return report;
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
@@ -85,7 +113,9 @@ class DailyReportRemoteDataSourceImpl implements DailyReportRemoteDataSource {
   @override
   Future<DailyReportModel> submit(String id) async {
     try {
-      final response = await _dio.post('$_base/$id/submit');
+      // BEFORE (wrong): final response = await _dio.post('$_base/$id/submit');
+      // AFTER (correct):
+      final response = await _dio.post('/pharma/reports/$id/submit');
       final body = response.data['data'] ?? response.data;
       return DailyReportModel.fromJson(body as Map<String, dynamic>);
     } on DioException catch (e) {

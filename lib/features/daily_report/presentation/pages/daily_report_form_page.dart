@@ -7,6 +7,7 @@ import '../bloc/daily_report_bloc.dart';
 import '../bloc/daily_report_event.dart';
 import '../bloc/daily_report_state.dart';
 import '../widgets/rich_text_field.dart';
+import '../../domain/entities/daily_report_entity.dart';
 import '../../domain/usecases/create_daily_report_usecase.dart';
 import '../../../visit/presentation/bloc/visit_bloc.dart';
 import '../../../visit/presentation/bloc/visit_event.dart';
@@ -42,10 +43,17 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
   @override
   void initState() {
     super.initState();
-    _reportDateController.text = DateTime.now()
-        .toIso8601String()
-        .split('T')
-        .first;
+    _reportDateController.text =
+        DateTime.now().toIso8601String().split('T').first;
+
+    // In edit mode, load existing report and pre-populate fields
+    if (widget.mode == DailyReportFormNode.edit && widget.id != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context
+            .read<DailyReportBloc>()
+            .add(DailyReportLoadOneRequested(widget.id!));
+      });
+    }
   }
 
   @override
@@ -67,6 +75,23 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
       listeners: [
         BlocListener<DailyReportBloc, DailyReportState>(
           listener: (context, state) {
+            // ── Pre-populate form when editing ──────────────────
+            if (state is DailyReportDetailLoaded &&
+                widget.mode == DailyReportFormNode.edit) {
+              final r = state.item;
+              _reportDateController.text =
+                  r.reportDate.toIso8601String().split('T').first;
+              _keyOutcomesController.text = r.keyOutcomes ?? '';
+              _challengesFacedController.text = r.challengesFaced ?? '';
+              _nextDayPlanController.text = r.nextDayPlan ?? '';
+              _customBodyController.text = r.customBody ?? '';
+              if (r.visitedCustomers != null &&
+                  r.visitedCustomers!.isNotEmpty) {
+                setState(
+                    () => _visitedCustomers = List.from(r.visitedCustomers!));
+              }
+            }
+
             if (state is DailyReportOperationSuccess) {
               setState(() => _isSubmitting = false);
               Navigator.of(context).pop(true);
@@ -88,8 +113,7 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    '${state.visitedCustomers.length} visit${state.visitedCustomers.length == 1 ? '' : 's'} imported',
-                  ),
+                      '${state.visitedCustomers.length} visit(s) imported'),
                   backgroundColor: Colors.green,
                 ),
               );
@@ -118,8 +142,8 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
               }
 
               context.read<DailyReportBloc>().add(
-                DailyReportImportVisitsRequested(todayVisits),
-              );
+                    DailyReportImportVisitsRequested(todayVisits),
+                  );
             }
             // VisitEmpty: API returned 0 visits at all (new officer / no history)
             if (state is VisitEmpty) {
@@ -219,10 +243,8 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
                       lastDate: DateTime.now(),
                     );
                     if (picked != null) {
-                      _reportDateController.text = picked
-                          .toIso8601String()
-                          .split('T')
-                          .first;
+                      _reportDateController.text =
+                          picked.toIso8601String().split('T').first;
                     }
                   },
                   child: AbsorbPointer(
@@ -251,17 +273,19 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
                   ),
                   const SizedBox(height: 8),
                   ..._visitedCustomers.asMap().entries.map(
-                    (entry) => _VisitCustomerEditor(
-                      index: entry.key,
-                      data: entry.value,
-                      onChanged: (updated) {
-                        setState(() => _visitedCustomers[entry.key] = updated);
-                      },
-                      onRemove: () {
-                        setState(() => _visitedCustomers.removeAt(entry.key));
-                      },
-                    ),
-                  ),
+                        (entry) => _VisitCustomerEditor(
+                          index: entry.key,
+                          data: entry.value,
+                          onChanged: (updated) {
+                            setState(
+                                () => _visitedCustomers[entry.key] = updated);
+                          },
+                          onRemove: () {
+                            setState(
+                                () => _visitedCustomers.removeAt(entry.key));
+                          },
+                        ),
+                      ),
                   const SizedBox(height: 8),
                 ],
 
@@ -331,30 +355,61 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
 
     final officerId = GetIt.instance<OrgContext>().actorId ?? '';
 
-    context.read<DailyReportBloc>().add(
-      DailyReportCreateRequested(
-        CreateDailyReportParams(
-          officerId: officerId,
-          reportDate:
-              DateTime.tryParse(_reportDateController.text) ?? DateTime.now(),
-          keyOutcomes: _keyOutcomesController.text.trim().isEmpty
-              ? null
-              : _keyOutcomesController.text.trim(),
-          challengesFaced: _challengesFacedController.text.trim().isEmpty
-              ? null
-              : _challengesFacedController.text.trim(),
-          nextDayPlan: _nextDayPlanController.text.trim().isEmpty
-              ? null
-              : _nextDayPlanController.text.trim(),
-          customBody: _customBodyController.text.trim().isEmpty
-              ? null
-              : _customBodyController.text.trim(),
-          visitedCustomers: _visitedCustomers.isEmpty
-              ? null
-              : _visitedCustomers,
-        ),
-      ),
-    );
+    if (widget.mode == DailyReportFormNode.edit && widget.id != null) {
+      // Edit mode — update existing report
+      context.read<DailyReportBloc>().add(
+            DailyReportUpdateRequested(
+              DailyReportEntity(
+                id: widget.id!,
+                officerId: officerId,
+                reportDate: DateTime.tryParse(_reportDateController.text) ??
+                    DateTime.now(),
+                keyOutcomes: _keyOutcomesController.text.trim().isEmpty
+                    ? null
+                    : _keyOutcomesController.text.trim(),
+                challengesFaced: _challengesFacedController.text.trim().isEmpty
+                    ? null
+                    : _challengesFacedController.text.trim(),
+                nextDayPlan: _nextDayPlanController.text.trim().isEmpty
+                    ? null
+                    : _nextDayPlanController.text.trim(),
+                customBody: _customBodyController.text.trim().isEmpty
+                    ? null
+                    : _customBodyController.text.trim(),
+                visitedCustomers:
+                    _visitedCustomers.isEmpty ? null : _visitedCustomers,
+                isCustomized: _customBodyController.text.trim().isNotEmpty,
+                status: 'rejected', // still rejected until submitted
+                createdAt: DateTime.now(),
+              ),
+            ),
+          );
+    } else {
+      // Create mode — existing flow
+      context.read<DailyReportBloc>().add(
+            DailyReportCreateRequested(
+              CreateDailyReportParams(
+                officerId: officerId,
+                reportDate: DateTime.tryParse(_reportDateController.text) ??
+                    DateTime.now(),
+                keyOutcomes: _keyOutcomesController.text.trim().isEmpty
+                    ? null
+                    : _keyOutcomesController.text.trim(),
+                challengesFaced: _challengesFacedController.text.trim().isEmpty
+                    ? null
+                    : _challengesFacedController.text.trim(),
+                nextDayPlan: _nextDayPlanController.text.trim().isEmpty
+                    ? null
+                    : _nextDayPlanController.text.trim(),
+                customBody: _customBodyController.text.trim().isEmpty
+                    ? null
+                    : _customBodyController.text.trim(),
+                visitedCustomers:
+                    _visitedCustomers.isEmpty ? null : _visitedCustomers,
+              ),
+            ),
+          );
+    }
   }
 }
 
@@ -413,8 +468,7 @@ class _VisitCustomerEditorState extends State<_VisitCustomerEditor> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name =
-        widget.data['customerBusinessName'] as String? ??
+    final name = widget.data['customerBusinessName'] as String? ??
         'Visit ${widget.index + 1}';
 
     return Card(
