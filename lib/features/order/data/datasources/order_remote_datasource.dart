@@ -15,6 +15,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/context/org_context.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/order_model.dart';
+import '../../domain/entities/order_entity.dart';
 
 abstract class OrderRemoteDataSource {
   Future<List<OrderModel>> getAll();
@@ -31,8 +32,8 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
   final OrgContext _orgContext;
 
   OrderRemoteDataSourceImpl({required Dio dio, required OrgContext orgContext})
-    : _dio = dio,
-      _orgContext = orgContext;
+      : _dio = dio,
+        _orgContext = orgContext;
 
   // Seller-scoped list — org is the seller (Barick / branch)
   String get _sellerBase =>
@@ -69,28 +70,35 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
       final json = body is Map<String, dynamic> && body.containsKey('order')
           ? body['order'] as Map<String, dynamic>
           : body is Map<String, dynamic> && body.containsKey('data')
-          ? body['data'] as Map<String, dynamic>
-          : body as Map<String, dynamic>;
+              ? body['data'] as Map<String, dynamic>
+              : body as Map<String, dynamic>;
       return OrderModel.fromJson(json);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── Create (admin endpoint — on behalf of customer) ─────────
-
+// ── Create (admin endpoint — on behalf of customer) ─────────
   @override
   Future<OrderModel> create(Map<String, dynamic> data) async {
     try {
       final orgId = _orgContext.effectiveOrgId;
-      final items = (data['items'] as List<dynamic>)
-          .map(
-            (item) => {
-              'variant_id': item['variantId']?.toString(),
-              'quantity': item['qty'],
-            },
-          )
-          .toList();
+
+      // Items arrive as List<OrderItemEntity> — use property access, not []
+      final items = (data['items'] as List<dynamic>).map((item) {
+        if (item is OrderItemEntity) {
+          return {
+            'variant_id': item.variantId,
+            'quantity': item.quantity,
+          };
+        }
+        // Fallback: legacy Map path (shouldn't happen after the usecase fix)
+        final m = item as Map<String, dynamic>;
+        return {
+          'variant_id': m['variantId']?.toString(),
+          'quantity': m['qty'],
+        };
+      }).toList();
 
       final response = await _dio.post(
         '/commerce/orgs/$orgId/orders/admin',

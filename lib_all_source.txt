@@ -1,7 +1,7 @@
 ﻿// ================================================================
 // lib_all_source.txt
 // Project Type : Flutter/Dart
-// Generated    : 2026-04-20 07:47:20
+// Generated    : 2026-04-20 10:54:43
 // Files        : 420
 // Usage        : Upload to Claude Project documents as reference.
 // ================================================================
@@ -33352,6 +33352,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/context/org_context.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/order_model.dart';
+import '../../domain/entities/order_entity.dart';
 
 abstract class OrderRemoteDataSource {
   Future<List<OrderModel>> getAll();
@@ -33368,8 +33369,8 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
   final OrgContext _orgContext;
 
   OrderRemoteDataSourceImpl({required Dio dio, required OrgContext orgContext})
-    : _dio = dio,
-      _orgContext = orgContext;
+      : _dio = dio,
+        _orgContext = orgContext;
 
   // Seller-scoped list — org is the seller (Barick / branch)
   String get _sellerBase =>
@@ -33406,28 +33407,35 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
       final json = body is Map<String, dynamic> && body.containsKey('order')
           ? body['order'] as Map<String, dynamic>
           : body is Map<String, dynamic> && body.containsKey('data')
-          ? body['data'] as Map<String, dynamic>
-          : body as Map<String, dynamic>;
+              ? body['data'] as Map<String, dynamic>
+              : body as Map<String, dynamic>;
       return OrderModel.fromJson(json);
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
 
-  // ── Create (admin endpoint — on behalf of customer) ─────────
-
+// ── Create (admin endpoint — on behalf of customer) ─────────
   @override
   Future<OrderModel> create(Map<String, dynamic> data) async {
     try {
       final orgId = _orgContext.effectiveOrgId;
-      final items = (data['items'] as List<dynamic>)
-          .map(
-            (item) => {
-              'variant_id': item['variantId']?.toString(),
-              'quantity': item['qty'],
-            },
-          )
-          .toList();
+
+      // Items arrive as List<OrderItemEntity> — use property access, not []
+      final items = (data['items'] as List<dynamic>).map((item) {
+        if (item is OrderItemEntity) {
+          return {
+            'variant_id': item.variantId,
+            'quantity': item.quantity,
+          };
+        }
+        // Fallback: legacy Map path (shouldn't happen after the usecase fix)
+        final m = item as Map<String, dynamic>;
+        return {
+          'variant_id': m['variantId']?.toString(),
+          'quantity': m['qty'],
+        };
+      }).toList();
 
       final response = await _dio.post(
         '/commerce/orgs/$orgId/orders/admin',
@@ -34062,11 +34070,6 @@ class OrderDomainService {
 
 // === FILE: lib/features/order/domain/usecases/create_order_usecase.dart ===
 // create_order_usecase.dart — Officer App
-// ─────────────────────────────────────────────────────────────
-// Officer creates an order on behalf of a customer pharmacy via
-// POST /commerce/orgs/{orgId}/orders/admin.
-// Nexora handles inventory deduction server-side — no local deduct.
-// ─────────────────────────────────────────────────────────────
 
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
@@ -34105,12 +34108,25 @@ class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
       return const Left(ValidationFailure('Total must be positive'));
     }
 
-    // Nexora handles inventory deduction server-side on order creation.
+    // Convert List<Map> → List<OrderItemEntity> so the entity type matches.
+    final orderItems = p.items
+        .map((m) => OrderItemEntity(
+              id: '',
+              productId: m['productId']?.toString() ?? '',
+              productName: m['name']?.toString() ?? '',
+              variantId: m['variantId']?.toString() ?? '',
+              variantName: m['name']?.toString() ?? '',
+              quantity: (m['qty'] as num).toInt(),
+              unitPrice: (m['unitPrice'] as num).toDouble(),
+              subtotal: (m['subtotal'] as num).toDouble(),
+            ))
+        .toList();
+
     return repository.create(
       OrderEntity(
         id: '',
         customerId: p.customerId.trim(),
-        items: const [],
+        items: orderItems,
         total: p.total,
         paymentRef: p.paymentRef?.trim(),
         status: '',
@@ -34119,6 +34135,7 @@ class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
     );
   }
 }
+
 
 // === FILE: lib/features/order/domain/usecases/delete_order_usecase.dart ===
 // delete_order_usecase.dart — Officer App

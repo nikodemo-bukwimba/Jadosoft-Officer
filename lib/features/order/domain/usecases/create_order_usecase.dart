@@ -1,9 +1,4 @@
 ﻿// create_order_usecase.dart — Officer App
-// ─────────────────────────────────────────────────────────────
-// Officer creates an order on behalf of a customer pharmacy via
-// POST /commerce/orgs/{orgId}/orders/admin.
-// Nexora handles inventory deduction server-side — no local deduct.
-// ─────────────────────────────────────────────────────────────
 
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
@@ -42,12 +37,25 @@ class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
       return const Left(ValidationFailure('Total must be positive'));
     }
 
-    // Nexora handles inventory deduction server-side on order creation.
+    // Convert List<Map> → List<OrderItemEntity> so the entity type matches.
+    final orderItems = p.items
+        .map((m) => OrderItemEntity(
+              id: '',
+              productId: m['productId']?.toString() ?? '',
+              productName: m['name']?.toString() ?? '',
+              variantId: m['variantId']?.toString() ?? '',
+              variantName: m['name']?.toString() ?? '',
+              quantity: (m['qty'] as num).toInt(),
+              unitPrice: (m['unitPrice'] as num).toDouble(),
+              subtotal: (m['subtotal'] as num).toDouble(),
+            ))
+        .toList();
+
     return repository.create(
       OrderEntity(
         id: '',
         customerId: p.customerId.trim(),
-        items: const [],
+        items: orderItems,
         total: p.total,
         paymentRef: p.paymentRef?.trim(),
         status: '',
