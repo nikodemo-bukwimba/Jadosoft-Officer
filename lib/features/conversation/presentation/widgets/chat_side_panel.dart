@@ -1,7 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
-import '../../data/datasources/conversation_mock_datasource.dart';
 import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
 
@@ -9,13 +8,14 @@ class ChatSidePanel extends StatefulWidget {
   final ConversationEntity conversation;
   final List<MessageEntity> messages;
   final List<MessageEntity> pinnedMessages;
+  final String currentUserId;
   final void Function(String query)? onSearch;
   final VoidCallback? onClearSearch;
   final void Function(String participantId, String name, String role)?
-  onAddParticipant;
+      onAddParticipant;
   final void Function(String participantId, String name)? onRemoveParticipant;
   final void Function(String participantId, String name, String role)?
-  onPrivateMessage;
+      onPrivateMessage;
   final List<MessageEntity>? searchResults;
   final String? searchQuery;
   final void Function(String messageId)? onScrollToMessage;
@@ -24,6 +24,7 @@ class ChatSidePanel extends StatefulWidget {
     super.key,
     required this.conversation,
     required this.messages,
+    required this.currentUserId,
     this.pinnedMessages = const [],
     this.onSearch,
     this.onClearSearch,
@@ -60,7 +61,7 @@ class _ChatSidePanelState extends State<ChatSidePanel>
     super.dispose();
   }
 
-  bool get _isAdmin => widget.conversation.hasParticipant(kAdminId);
+  bool get _isAdmin => widget.conversation.hasParticipant(widget.currentUserId);
   bool get _isGroup => widget.conversation.type == ConversationType.group;
 
   @override
@@ -95,7 +96,7 @@ class _ChatSidePanelState extends State<ChatSidePanel>
                   child: _isGroup
                       ? Icon(Icons.group, size: 28, color: cs.primary)
                       : Text(
-                          conv.displayName(kAdminId)[0],
+                          conv.displayName(widget.currentUserId)[0],
                           style: TextStyle(
                             fontSize: 24,
                             color: cs.primary,
@@ -105,32 +106,34 @@ class _ChatSidePanelState extends State<ChatSidePanel>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  conv.displayName(kAdminId),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                  conv.displayName(widget.currentUserId),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 2),
                 if (_isGroup)
                   Text(
-                    '${conv.participants.length} members â€¢ ${conv.onlineCount} online',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelSmall?.copyWith(color: cs.outline),
+                    '${conv.participants.length} members • ${conv.onlineCount} online',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: cs.outline),
                   )
-                else if (conv.otherParticipant(kAdminId) != null)
+                else if (conv.otherParticipant(widget.currentUserId) != null)
                   _OnlineIndicator(
-                    participant: conv.otherParticipant(kAdminId)!,
+                    participant: conv.otherParticipant(widget.currentUserId)!,
                   ),
                 const SizedBox(height: 4),
                 Text(
                   conv.id.toUpperCase(),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: cs.outline,
-                    fontSize: 10,
-                    letterSpacing: 0.5,
-                  ),
+                        color: cs.outline,
+                        fontSize: 10,
+                        letterSpacing: 0.5,
+                      ),
                 ),
               ],
             ),
@@ -154,11 +157,13 @@ class _ChatSidePanelState extends State<ChatSidePanel>
                   conversation: conv,
                   messages: widget.messages,
                   isAdmin: _isAdmin,
+                  currentUserId: widget.currentUserId,
                 ),
                 if (_isGroup)
                   _MembersTab(
                     conversation: conv,
                     isAdmin: _isAdmin,
+                    currentUserId: widget.currentUserId,
                     onAdd: widget.onAddParticipant,
                     onRemove: widget.onRemoveParticipant,
                     onPrivateMessage: widget.onPrivateMessage,
@@ -202,17 +207,17 @@ class _OnlineIndicator extends StatelessWidget {
             color: isOnline
                 ? Colors.green
                 : (participant.onlineStatus == OnlineStatus.away
-                      ? Colors.amber
-                      : cs.outline),
+                    ? Colors.amber
+                    : cs.outline),
           ),
         ),
         const SizedBox(width: 6),
         Text(
           participant.lastSeenLabel,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: isOnline ? Colors.green : cs.outline,
-            fontWeight: isOnline ? FontWeight.w600 : FontWeight.w400,
-          ),
+                color: isOnline ? Colors.green : cs.outline,
+                fontWeight: isOnline ? FontWeight.w600 : FontWeight.w400,
+              ),
         ),
       ],
     );
@@ -223,16 +228,18 @@ class _InfoTab extends StatelessWidget {
   final ConversationEntity conversation;
   final List<MessageEntity> messages;
   final bool isAdmin;
+  final String currentUserId;
   const _InfoTab({
     required this.conversation,
     required this.messages,
     required this.isAdmin,
+    required this.currentUserId,
   });
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final isGroup = conversation.type == ConversationType.group;
-    final other = conversation.otherParticipant(kAdminId);
+    final other = conversation.otherParticipant(currentUserId);
     final imageCount = messages.where((m) => m.isImage).length;
 
     return ListView(
@@ -262,9 +269,10 @@ class _InfoTab extends StatelessWidget {
         ],
         Text(
           'Statistics',
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         _statCard(
@@ -286,20 +294,18 @@ class _InfoTab extends StatelessWidget {
           'Starred',
           messages.where((m) => m.isStarred).length.toString(),
         ),
-
-        // Fix #5: View Full Profile navigates to officer/customer detail
         if (!isGroup && isAdmin && other != null) ...[
           const SizedBox(height: 24),
           Text(
             'Quick Actions',
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () {
-              final id = other.id;
               if (other.role == 'officer') {
                 context.go(AppRouter.profile);
               } else if (other.role == 'customer') {
@@ -324,53 +330,56 @@ class _InfoTab extends StatelessWidget {
     IconData icon,
     String label,
     String value,
-  ) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        Icon(icon, size: 16, color: Theme.of(ctx).colorScheme.outline),
-        const SizedBox(width: 10),
-        Text(
-          '$label: ',
-          style: TextStyle(
-            color: Theme.of(ctx).colorScheme.outline,
-            fontSize: 13,
-          ),
+  ) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: Theme.of(ctx).colorScheme.outline),
+            const SizedBox(width: 10),
+            Text(
+              '$label: ',
+              style: TextStyle(
+                color: Theme.of(ctx).colorScheme.outline,
+                fontSize: 13,
+              ),
+            ),
+            Expanded(
+              child: Text(
+                value,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
         ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-          ),
-        ),
-      ],
-    ),
-  );
+      );
 
   Widget _statCard(
     BuildContext ctx,
     IconData icon,
     String label,
     String value,
-  ) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Row(
-      children: [
-        Icon(icon, size: 16, color: Theme.of(ctx).colorScheme.primary),
-        const SizedBox(width: 10),
-        Text(label, style: const TextStyle(fontSize: 13)),
-        const Spacer(),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Theme.of(ctx).colorScheme.primary,
-          ),
+  ) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: Theme.of(ctx).colorScheme.primary),
+            const SizedBox(width: 10),
+            Text(label, style: const TextStyle(fontSize: 13)),
+            const Spacer(),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Theme.of(ctx).colorScheme.primary,
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 
   String _fmtDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}';
 }
@@ -378,12 +387,15 @@ class _InfoTab extends StatelessWidget {
 class _MembersTab extends StatelessWidget {
   final ConversationEntity conversation;
   final bool isAdmin;
+  final String currentUserId;
   final void Function(String, String, String)? onAdd;
   final void Function(String, String)? onRemove;
   final void Function(String, String, String)? onPrivateMessage;
+
   const _MembersTab({
     required this.conversation,
     required this.isAdmin,
+    required this.currentUserId,
     this.onAdd,
     this.onRemove,
     this.onPrivateMessage,
@@ -393,6 +405,7 @@ class _MembersTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isClosed = conversation.status == ConversationStatus.closed;
+
     return ListView(
       padding: const EdgeInsets.only(top: 8, bottom: 16),
       children: [
@@ -409,7 +422,7 @@ class _MembersTab extends StatelessWidget {
             ),
           ),
         ...conversation.participants.map((p) {
-          final isMe = p.id == kAdminId;
+          final isMe = p.id == currentUserId;
           final isOnline = p.onlineStatus == OnlineStatus.online;
           return ListTile(
             dense: true,
@@ -438,8 +451,8 @@ class _MembersTab extends StatelessWidget {
                       color: isOnline
                           ? Colors.green
                           : (p.onlineStatus == OnlineStatus.away
-                                ? Colors.amber
-                                : cs.outline),
+                              ? Colors.amber
+                              : cs.outline),
                       border: Border.all(color: cs.surface, width: 2),
                     ),
                   ),
@@ -469,7 +482,7 @@ class _MembersTab extends StatelessWidget {
               ],
             ),
             subtitle: Text(
-              '${p.role.toUpperCase()} â€¢ ${p.lastSeenLabel}',
+              '${p.role.toUpperCase()} • ${p.lastSeenLabel}',
               style: TextStyle(fontSize: 10, color: cs.outline),
             ),
             trailing: !isMe && isAdmin
@@ -477,8 +490,9 @@ class _MembersTab extends StatelessWidget {
                     icon: const Icon(Icons.more_vert, size: 18),
                     onSelected: (v) {
                       if (v == 'remove') onRemove?.call(p.id, p.name);
-                      if (v == 'private')
+                      if (v == 'private') {
                         onPrivateMessage?.call(p.id, p.name, p.role);
+                      }
                     },
                     itemBuilder: (_) => [
                       const PopupMenuItem(
@@ -502,18 +516,11 @@ class _MembersTab extends StatelessWidget {
     );
   }
 
+  /// Shows a bottom sheet with existing conversation participants as candidates.
+  /// The caller (onAdd callback) handles the actual BLoC event.
   void _showAddSheet(BuildContext context) {
-    final contacts = ConversationMockDataSource().getAvailableContacts();
-    final existingIds = conversation.participants.map((p) => p.id).toSet();
-    final available = contacts
-        .where((c) => !existingIds.contains(c['id']))
-        .toList();
-    if (available.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('No contacts to add')));
-      return;
-    }
+    // No mock data — show a simple prompt. The actual participant picker
+    // should be driven from real org members data via the parent page.
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -524,68 +531,51 @@ class _MembersTab extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
                 'Add Member',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-            ),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: available
-                    .map(
-                      (c) => ListTile(
-                        leading: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: _roleColor(
-                            c['role']!,
-                          ).withValues(alpha: 0.15),
-                          child: Text(
-                            c['name']![0],
-                            style: TextStyle(color: _roleColor(c['role']!)),
-                          ),
-                        ),
-                        title: Text(c['name']!),
-                        subtitle: Text(
-                          c['role']!.toUpperCase(),
-                          style: const TextStyle(fontSize: 10),
-                        ),
-                        onTap: () {
-                          Navigator.pop(context);
-                          onAdd?.call(c['id']!, c['name']!, c['role']!);
-                        },
-                      ),
-                    )
-                    .toList(),
+              const SizedBox(height: 12),
+              Text(
+                'Use the admin panel to search and add org members to this conversation.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                textAlign: TextAlign.center,
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Color _roleColor(String r) => switch (r) {
-    'officer' => Colors.teal,
-    'customer' => Colors.orange,
-    _ => Colors.green,
-  };
+        'officer' => Colors.teal,
+        'customer' => Colors.orange,
+        _ => Colors.green,
+      };
 }
 
-// Fix #2: Pinned tab taps scroll to message
 class _PinnedTab extends StatelessWidget {
   final List<MessageEntity> pinnedMessages;
   final void Function(String messageId)? onTap;
   const _PinnedTab({required this.pinnedMessages, this.onTap});
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    if (pinnedMessages.isEmpty)
+    if (pinnedMessages.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -596,6 +586,7 @@ class _PinnedTab extends StatelessWidget {
           ],
         ),
       );
+    }
     return ListView(
       padding: const EdgeInsets.all(8),
       children: pinnedMessages
@@ -612,11 +603,8 @@ class _PinnedTab extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 child: ListTile(
                   dense: true,
-                  leading: Icon(
-                    Icons.push_pin,
-                    size: 16,
-                    color: Colors.amber.shade700,
-                  ),
+                  leading: Icon(Icons.push_pin,
+                      size: 16, color: Colors.amber.shade700),
                   title: Text(
                     m.content,
                     maxLines: 2,
@@ -624,14 +612,11 @@ class _PinnedTab extends StatelessWidget {
                     style: const TextStyle(fontSize: 13),
                   ),
                   subtitle: Text(
-                    '${m.senderName} â€¢ ${_fmtTime(m.sentAt)}',
+                    '${m.senderName} • ${_fmtTime(m.sentAt)}',
                     style: TextStyle(fontSize: 10, color: cs.outline),
                   ),
-                  trailing: Icon(
-                    Icons.chevron_right,
-                    size: 16,
-                    color: cs.outline,
-                  ),
+                  trailing:
+                      Icon(Icons.chevron_right, size: 16, color: cs.outline),
                 ),
               ),
             ),
@@ -644,7 +629,6 @@ class _PinnedTab extends StatelessWidget {
       '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
 }
 
-// Fix #2: Search results tap scroll to message
 class _SearchTab extends StatelessWidget {
   final TextEditingController searchController;
   final void Function(String)? onSearch;
@@ -652,6 +636,7 @@ class _SearchTab extends StatelessWidget {
   final List<MessageEntity>? results;
   final String? query;
   final void Function(String messageId)? onTapResult;
+
   const _SearchTab({
     required this.searchController,
     this.onSearch,
@@ -660,6 +645,7 @@ class _SearchTab extends StatelessWidget {
     this.query,
     this.onTapResult,
   });
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -698,9 +684,10 @@ class _SearchTab extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               '${results!.length} result${results!.length == 1 ? '' : 's'}',
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: cs.outline),
+              style: Theme.of(context)
+                  .textTheme
+                  .labelSmall
+                  ?.copyWith(color: cs.outline),
             ),
           ),
         Expanded(
@@ -745,7 +732,7 @@ class _SearchTab extends StatelessWidget {
                                 style: const TextStyle(fontSize: 13),
                               ),
                               subtitle: Text(
-                                '${m.senderName} â€¢ ${m.sentAt.hour.toString().padLeft(2, '0')}:${m.sentAt.minute.toString().padLeft(2, '0')}',
+                                '${m.senderName} • ${m.sentAt.hour.toString().padLeft(2, '0')}:${m.sentAt.minute.toString().padLeft(2, '0')}',
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: cs.outline,
@@ -767,4 +754,3 @@ class _SearchTab extends StatelessWidget {
     );
   }
 }
-

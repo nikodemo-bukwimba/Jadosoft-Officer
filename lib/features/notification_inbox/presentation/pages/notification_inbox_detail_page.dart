@@ -1,7 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/notification_inbox_bloc.dart';
-import '../bloc/notification_inbox_event.dart';
 import '../bloc/notification_inbox_state.dart';
 
 class NotificationInboxDetailPage extends StatelessWidget {

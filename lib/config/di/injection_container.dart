@@ -1,7 +1,7 @@
 ﻿// injection_container.dart
 // -------------------------------------------------------------
 // Dependency injection setup using get_it.
-// Jado Lite — Customer App
+// Jado Lite — Officer App
 // -------------------------------------------------------------
 
 import 'package:dio/dio.dart';
@@ -67,9 +67,8 @@ import 'package:jadosoft_officer/features/promotion/domain/services/promotion_do
 import 'package:jadosoft_officer/features/promotion/domain/guards/promotion_transition_guard.dart';
 import 'package:jadosoft_officer/features/promotion/presentation/bloc/promotion_bloc.dart';
 
-// Conversations (L1)
+// Conversations (PRODUCTION — real API)
 import 'package:jadosoft_officer/features/conversation/data/datasources/conversation_remote_datasource.dart';
-import 'package:jadosoft_officer/features/conversation/data/datasources/conversation_mock_datasource.dart';
 import 'package:jadosoft_officer/features/conversation/data/repositories/conversation_repository_impl.dart';
 import 'package:jadosoft_officer/features/conversation/domain/repositories/conversation_repository.dart';
 import 'package:jadosoft_officer/features/conversation/domain/usecases/get_all_conversation_usecase.dart';
@@ -152,7 +151,7 @@ import 'package:jadosoft_officer/features/officer_dashboard/domain/providers/cus
 import 'package:jadosoft_officer/features/officer_dashboard/domain/usecases/get_officer_dashboard_usecase.dart';
 import 'package:jadosoft_officer/features/officer_dashboard/presentation/cubit/officer_dashboard_cubit.dart';
 
-// Visit (domain only — no bloc yet)
+// Visit
 import 'package:jadosoft_officer/features/visit/data/datasources/visit_pharma_datasource.dart';
 import 'package:jadosoft_officer/features/visit/data/datasources/visit_remote_datasource.dart';
 import 'package:jadosoft_officer/features/visit/data/repositories/visit_repository_impl.dart';
@@ -160,19 +159,23 @@ import 'package:jadosoft_officer/features/visit/domain/repositories/visit_reposi
 import 'package:jadosoft_officer/features/visit/domain/usecases/visit_usecases.dart';
 import 'package:jadosoft_officer/features/visit/presentation/bloc/visit_bloc.dart';
 
-// Weekly Plan (domain only — no bloc yet)
+// Weekly Plan
 import 'package:jadosoft_officer/features/weekly_plan/data/datasources/weekly_plan_remote_datasource.dart';
 import 'package:jadosoft_officer/features/weekly_plan/data/repositories/weekly_plan_repository_impl.dart';
 import 'package:jadosoft_officer/features/weekly_plan/domain/repositories/weekly_plan_repository.dart';
 import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/get_all_weekly_plan_usecase.dart';
+import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/get_weekly_plan_usecase.dart';
+import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/create_weekly_plan_usecase.dart';
+import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/update_weekly_plan_usecase.dart';
+import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/delete_weekly_plan_usecase.dart';
+import 'package:jadosoft_officer/features/weekly_plan/domain/services/weekly_plan_domain_service.dart';
+import 'package:jadosoft_officer/features/weekly_plan/presentation/bloc/weekly_plan_bloc.dart';
 
-// Daily Report (domain only — no bloc yet)
+// Daily Report
 import 'package:jadosoft_officer/features/daily_report/data/datasources/daily_report_remote_datasource.dart';
 import 'package:jadosoft_officer/features/daily_report/data/repositories/daily_report_repository_impl.dart';
 import 'package:jadosoft_officer/features/daily_report/domain/repositories/daily_report_repository.dart';
 import 'package:jadosoft_officer/features/daily_report/domain/usecases/get_all_daily_report_usecase.dart';
-
-// Daily Report — full BLoC (was domain-only)
 import 'package:jadosoft_officer/features/daily_report/domain/usecases/get_daily_report_usecase.dart';
 import 'package:jadosoft_officer/features/daily_report/domain/usecases/create_daily_report_usecase.dart';
 import 'package:jadosoft_officer/features/daily_report/domain/usecases/update_daily_report_usecase.dart';
@@ -180,14 +183,6 @@ import 'package:jadosoft_officer/features/daily_report/domain/usecases/delete_da
 import 'package:jadosoft_officer/features/daily_report/domain/guards/daily_report_transition_guard.dart';
 import 'package:jadosoft_officer/features/daily_report/domain/services/daily_report_domain_service.dart';
 import 'package:jadosoft_officer/features/daily_report/presentation/bloc/daily_report_bloc.dart';
-
-// Weekly Plan — full BLoC (officer-scoped)
-import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/get_weekly_plan_usecase.dart';
-import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/create_weekly_plan_usecase.dart';
-import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/update_weekly_plan_usecase.dart';
-import 'package:jadosoft_officer/features/weekly_plan/domain/usecases/delete_weekly_plan_usecase.dart';
-import 'package:jadosoft_officer/features/weekly_plan/domain/services/weekly_plan_domain_service.dart';
-import 'package:jadosoft_officer/features/weekly_plan/presentation/bloc/weekly_plan_bloc.dart';
 
 // Cart
 import 'package:jadosoft_officer/features/cart/cart_cubit.dart';
@@ -224,7 +219,7 @@ Future<void> initDependencies() async {
     () => sl<AppDatabase>().profileCacheDao,
   );
 
-  // ── 3. Auth ────────────────────────────────────────────────
+// ── 3. Auth ────────────────────────────────────────────────
   sl.registerLazySingleton<AuthLocalDataSource>(
     () => AuthLocalDataSourceImpl(sl<SecureStorageService>()),
   );
@@ -256,6 +251,7 @@ Future<void> initDependencies() async {
       getSavedAccounts: sl<GetSavedAccountsUseCase>(),
       refreshSession: sl<RefreshSessionUseCase>(),
       orgContext: sl<OrgContext>(),
+      authRepository: sl<AuthRepository>(), // ← added
     ),
   );
 
@@ -275,7 +271,6 @@ Future<void> initDependencies() async {
   sl.registerFactory<MobileMoneyCubit>(() => MobileMoneyCubit(service: sl()));
 
   // ── 6. Cart ────────────────────────────────────────────────
-  // Singleton so cart persists across pages during session.
   sl.registerLazySingleton<CartCubit>(() => CartCubit());
 
   // ── 7. Products (L2) ───────────────────────────────────────
@@ -306,9 +301,6 @@ Future<void> initDependencies() async {
   );
 
   // ── 8. Promotions (L3) ─────────────────────────────────────
-  // sl.registerLazySingleton<PromotionRemoteDataSource>(
-  //   () => PromotionMockDataSource(),
-  // );
   sl.registerLazySingleton<PromotionRemoteDataSource>(
     () => PromotionRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
@@ -335,15 +327,16 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 9. Conversations (L1) ──────────────────────────────────
+  // ── 9. Conversations (PRODUCTION — real API) ───────────────
+  // Register the real datasource as a singleton so the name cache
+  // (actor_id → display name) is shared across all BLoC instances.
   sl.registerLazySingleton<ConversationRemoteDataSource>(
-    () => ConversationMockDataSource(),
+    () => ConversationRemoteDataSourceImpl(dio: sl<Dio>()),
   );
-  // sl.registerLazySingleton<ConversationRemoteDataSource>(
-  //   () => ConversationRemoteDataSourceImpl(),
-  // );
   sl.registerLazySingleton<ConversationRepository>(
-    () => ConversationRepositoryImpl(remoteDataSource: sl()),
+    () => ConversationRepositoryImpl(
+      remoteDataSource: sl<ConversationRemoteDataSource>(),
+    ),
   );
   sl.registerLazySingleton(() => GetAllConversationUseCase(sl()));
   sl.registerLazySingleton(() => GetConversationUseCase(sl()));
@@ -357,27 +350,24 @@ Future<void> initDependencies() async {
       createUseCase: sl(),
       updateUseCase: sl(),
       deleteUseCase: sl(),
+      dataSource: sl<ConversationRemoteDataSource>(),
     ),
   );
 
-// ── 10. Orders (L3) ────────────────────────────────────────
+  // ── 10. Orders (L3) ────────────────────────────────────────
   sl.registerLazySingleton<OrderRemoteDataSource>(
     () => OrderRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
   sl.registerLazySingleton<OrderRepository>(
     () => OrderRepositoryImpl(remoteDataSource: sl()),
   );
-  sl.registerLazySingleton(() => GetAllOrderUseCase(sl())); // positional
-  sl.registerLazySingleton(() => GetOrderUseCase(sl())); // positional
-  sl.registerLazySingleton(
-    () => CreateOrderUseCase(repository: sl()),
-  );
+  sl.registerLazySingleton(() => GetAllOrderUseCase(sl()));
+  sl.registerLazySingleton(() => GetOrderUseCase(sl()));
+  sl.registerLazySingleton(() => CreateOrderUseCase(repository: sl()));
   sl.registerLazySingleton(() => UpdateOrderUseCase(sl()));
   sl.registerLazySingleton(() => DeleteOrderUseCase(sl()));
   sl.registerLazySingleton(() => MarkOrderPaidUseCase(sl()));
-  sl.registerLazySingleton(
-    () => OrderDomainService(repository: sl()),
-  );
+  sl.registerLazySingleton(() => OrderDomainService(repository: sl()));
   sl.registerFactory<OrderBloc>(
     () => OrderBloc(
       getAllUseCase: sl(),
@@ -487,7 +477,7 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 17. Visit (L2 — production, all 5 endpoints) ──────────────────────────
+  // ── 17. Visit ──────────────────────────────────────────────
   sl.registerLazySingleton<VisitRemoteDataSource>(
     () => VisitPharmaDataSource(dio: sl<Dio>(), orgContext: sl<OrgContext>()),
   );
@@ -509,15 +499,10 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 18. Weekly Plan (L2 — officer-scoped, full BLoC) ────────
-  // PRODUCTION (real API — confirmed live):
+  // ── 18. Weekly Plan ────────────────────────────────────────
   sl.registerLazySingleton<WeeklyPlanRemoteDataSource>(
     () => WeeklyPlanRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
-  // DEVELOPMENT (mock — uncomment to go offline):
-  // sl.registerLazySingleton<WeeklyPlanRemoteDataSource>(
-  //   () => WeeklyPlanMockDataSource(),
-  // );
   sl.registerLazySingleton<WeeklyPlanRepository>(
     () => WeeklyPlanRepositoryImpl(remoteDataSource: sl()),
   );
@@ -538,15 +523,10 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 19. Daily Report (L3 — full BLoC) ──────────────────────
-  // PRODUCTION (real — active):
+  // ── 19. Daily Report ───────────────────────────────────────
   sl.registerLazySingleton<DailyReportRemoteDataSource>(
     () => DailyReportRemoteDataSourceImpl(dio: sl(), orgContext: sl()),
   );
-  // DEVELOPMENT (mock — swap when going offline):
-  // sl.registerLazySingleton<DailyReportRemoteDataSource>(
-  //   () => DailyReportMockDataSource(),
-  // );
   sl.registerLazySingleton<DailyReportRepository>(
     () => DailyReportRepositoryImpl(remoteDataSource: sl()),
   );

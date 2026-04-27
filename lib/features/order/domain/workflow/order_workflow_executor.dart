@@ -80,6 +80,4 @@ class OrderWorkflowExecutor {
       }
     }
   }
-
-  void _emit(OrderDomainEvent event) => _emittedEvents.add(event);
 }

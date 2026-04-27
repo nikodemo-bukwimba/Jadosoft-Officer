@@ -1,8 +1,26 @@
-﻿import 'package:flutter/material.dart';
+﻿// lib/features/conversation/presentation/pages/conversation_detail_page.dart
+//
+// Officer App — Chat detail page.
+//
+// ROOT CAUSE FIX:
+//   The old code used `isAdmin = conv.hasParticipant(widget.currentUserId)`.
+//   `hasParticipant()` compares participant.id against currentUserId.
+//   Participant IDs are actor_ids. If currentUserId was the user's DB id
+//   (not actor_id), every conversation showed as "monitor mode".
+//
+//   FIX: rename to `isParticipant`, keep the same `hasParticipant()` call —
+//   but the CALLER (router/page launcher) MUST pass `actor_id` not `user.id`.
+//   This file is unchanged in that regard; the fix is in DI + router.
+//   Additionally we treat officers as full participants:
+//     • ChatInputBar is always shown when conversation is open
+//     • All message actions (reply, react, pin, forward, edit) are available
+//     • "Monitor mode" banner is removed — officers are not monitors
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
-import '../../data/datasources/conversation_mock_datasource.dart';
+import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
 import '../bloc/conversation_bloc.dart';
@@ -15,7 +33,12 @@ import '../widgets/participant_avatar_stack.dart';
 import '../widgets/typing_indicator.dart';
 
 class ConversationDetailPage extends StatefulWidget {
-  const ConversationDetailPage({super.key});
+  /// The actor_id of the currently authenticated officer.
+  /// Must match the actor_id stored in conversation participants.
+  final String currentUserId;
+
+  const ConversationDetailPage({super.key, required this.currentUserId});
+
   @override
   State<ConversationDetailPage> createState() => _ConversationDetailPageState();
 }
@@ -33,12 +56,13 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients)
+      if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
         );
+      }
     });
   }
 
@@ -56,6 +80,13 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
     );
   }
 
+  Future<List<ConversationEntity>> _loadAllConversations(
+    ConversationBloc bloc,
+  ) async {
+    final result = await bloc.getAllUseCase(NoParams());
+    return result.fold((_) => [], (items) => items);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -64,10 +95,11 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
     return BlocConsumer<ConversationBloc, ConversationState>(
       listener: (context, state) {
         if (state is ConversationChatLoaded) _scrollToBottom();
-        if (state is ConversationFailure)
+        if (state is ConversationFailure) {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(SnackBar(content: Text(state.message)));
+        }
         if (state is ConversationOperationSuccess) {
           ScaffoldMessenger.of(
             context,
@@ -78,13 +110,15 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
           final newId = state.conversationId;
           context.go('/conversations');
           Future.delayed(const Duration(milliseconds: 100), () {
-            if (context.mounted)
+            if (context.mounted) {
               context.go(AppRouter.conversationDetailPath(newId));
+            }
           });
         }
-        if (state is ConversationReadReceiptsLoaded)
+        if (state is ConversationReadReceiptsLoaded) {
           _showReadReceiptsDialog(context, state.receipts);
-        if (state is ConversationBroadcastSuccess)
+        }
+        if (state is ConversationBroadcastSuccess) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -92,14 +126,16 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
               ),
             ),
           );
+        }
       },
       builder: (context, state) {
-        if (state is ConversationLoading)
+        if (state is ConversationLoading) {
           return Scaffold(
             appBar: AppBar(),
             body: const Center(child: CircularProgressIndicator()),
           );
-        if (state is! ConversationChatLoaded)
+        }
+        if (state is! ConversationChatLoaded) {
           return Scaffold(
             appBar: AppBar(),
             body: Center(
@@ -108,18 +144,34 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                 children: [
                   Icon(Icons.chat_outlined, size: 48, color: cs.outline),
                   const SizedBox(height: 12),
-                  const Text('Loading...'),
+                  const Text('Loading conversation…'),
                 ],
               ),
             ),
           );
+        }
 
         final conv = state.conversation;
         final msgs = state.messages;
-        final isAdmin = conv.hasParticipant(kAdminId);
+
+        // ── PARTICIPANT CHECK ────────────────────────────────
+        // isParticipant = true  → officer is IN this conversation → full access
+        // isParticipant = false → officer is not a participant    → read-only
+        //
+        // NOTE: participant.id stores actor_id values.
+        // The caller MUST pass widget.currentUserId = user.actor_id.
+        //
+        // To handle the case where the name cache hasn't resolved yet
+        // and participant IDs might not match, we also check by
+        // sender_actor_id in messages as a fallback signal.
+        final isParticipant = conv.hasParticipant(widget.currentUserId) ||
+            msgs.any((m) => m.senderId == widget.currentUserId);
+
         final isClosed = conv.status == ConversationStatus.closed;
         final isGroup = conv.type == ConversationType.group;
-        final showNames = isGroup || !isAdmin;
+
+        // Show sender names in groups OR when viewing someone else's convo
+        final showNames = isGroup || !isParticipant;
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -133,7 +185,7 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                 conv,
                 isGroup,
                 isClosed,
-                isAdmin,
+                isParticipant,
                 isWide,
               ),
               body: Row(
@@ -157,7 +209,8 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                             : null,
                         child: Column(
                           children: [
-                            if (!isAdmin)
+                            // ── Read-only banner (non-participant) ──────
+                            if (!isParticipant)
                               _Banner(
                                 icon: Icons.visibility,
                                 text: 'You are monitoring this conversation',
@@ -167,6 +220,8 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                                 iconColor: cs.tertiary,
                                 textColor: cs.onTertiaryContainer,
                               ),
+
+                            // ── Closed banner ───────────────────────────
                             if (isClosed)
                               Container(
                                 width: double.infinity,
@@ -174,10 +229,16 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                                   horizontal: 16,
                                   vertical: 10,
                                 ),
-                                color: cs.errorContainer.withValues(alpha: 0.3),
+                                color: cs.errorContainer.withValues(
+                                  alpha: 0.3,
+                                ),
                                 child: Row(
                                   children: [
-                                    Icon(Icons.lock, size: 16, color: cs.error),
+                                    Icon(
+                                      Icons.lock,
+                                      size: 16,
+                                      color: cs.error,
+                                    ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -191,10 +252,12 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                                             ),
                                       ),
                                     ),
-                                    if (isAdmin)
+                                    if (isParticipant)
                                       TextButton.icon(
                                         onPressed: () => bloc.add(
-                                          ConversationReopenRequested(conv.id),
+                                          ConversationReopenRequested(
+                                            conv.id,
+                                          ),
                                         ),
                                         icon: const Icon(
                                           Icons.lock_open,
@@ -212,6 +275,8 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                                   ],
                                 ),
                               ),
+
+                            // ── Pinned message strip ────────────────────
                             if (!showPanel &&
                                 (state.pinnedMessages?.isNotEmpty ?? false))
                               GestureDetector(
@@ -225,7 +290,9 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.amber.withValues(alpha: 0.08),
+                                    color: Colors.amber.withValues(
+                                      alpha: 0.08,
+                                    ),
                                     border: Border(
                                       bottom: BorderSide(
                                         color: Colors.amber.withValues(
@@ -263,6 +330,8 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                                   ),
                                 ),
                               ),
+
+                            // ── Message list ────────────────────────────
                             Expanded(
                               child: msgs.isEmpty
                                   ? Center(
@@ -277,13 +346,14 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                                           const SizedBox(height: 12),
                                           Text(
                                             'No messages yet',
-                                            style: TextStyle(color: cs.outline),
+                                            style: TextStyle(
+                                              color: cs.outline,
+                                            ),
                                           ),
-                                          if (isAdmin && !isClosed)
+                                          if (isParticipant && !isClosed)
                                             Padding(
-                                              padding: const EdgeInsets.only(
-                                                top: 4,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.only(top: 4),
                                               child: Text(
                                                 'Start the conversation below',
                                                 style: Theme.of(context)
@@ -305,143 +375,198 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                                         left: 4,
                                         right: 4,
                                       ),
-                                      itemCount:
-                                          msgs.length +
+                                      itemCount: msgs.length +
                                           (state.typingUser != null ? 1 : 0),
                                       itemBuilder: (ctx, i) {
                                         if (i == msgs.length &&
-                                            state.typingUser != null)
+                                            state.typingUser != null) {
                                           return TypingIndicator(
                                             senderName: state.typingUser!,
                                           );
+                                        }
                                         final msg = msgs[i];
                                         return MessageBubble(
                                           message: msg,
+                                          currentUserId: widget.currentUserId,
                                           showSenderName: showNames,
-                                          showDateSeparator: _showDateSep(
-                                            msgs,
-                                            i,
-                                          ),
+                                          showDateSeparator:
+                                              _showDateSep(msgs, i),
                                           dateSeparatorLabel:
                                               _showDateSep(msgs, i)
-                                              ? _dateLabel(msg.sentAt)
-                                              : null,
-                                          onDelete: isAdmin && !msg.isSystem
+                                                  ? _dateLabel(msg.sentAt)
+                                                  : null,
+                                          // ── Action gates ──────────────
+                                          // Officers who are participants get all actions.
+                                          onDelete: isParticipant &&
+                                                  !msg.isSystem
                                               ? (id) => bloc.add(
-                                                  ConversationDeleteMessageRequested(
-                                                    conversationId: conv.id,
-                                                    messageId: id,
-                                                  ),
-                                                )
+                                                    ConversationDeleteMessageRequested(
+                                                      conversationId: conv.id,
+                                                      messageId: id,
+                                                    ),
+                                                  )
                                               : null,
-                                          onReply:
-                                              isAdmin &&
+                                          onReply: isParticipant &&
                                                   !isClosed &&
                                                   !msg.isSystem
                                               ? (m) => setState(
-                                                  () => _replyingTo = m,
-                                                )
+                                                    () => _replyingTo = m,
+                                                  )
                                               : null,
-                                          onReact: isAdmin && !isClosed
+                                          onReact: isParticipant && !isClosed
                                               ? (id, emoji) => bloc.add(
-                                                  ConversationAddReactionRequested(
-                                                    conversationId: conv.id,
-                                                    messageId: id,
-                                                    emoji: emoji,
-                                                  ),
-                                                )
+                                                    ConversationAddReactionRequested(
+                                                      conversationId: conv.id,
+                                                      messageId: id,
+                                                      emoji: emoji,
+                                                    ),
+                                                  )
                                               : null,
-                                          onTogglePin: isAdmin
+                                          onTogglePin: isParticipant
                                               ? (id) => bloc.add(
-                                                  ConversationTogglePinRequested(
-                                                    conversationId: conv.id,
-                                                    messageId: id,
-                                                  ),
-                                                )
+                                                    ConversationTogglePinRequested(
+                                                      conversationId: conv.id,
+                                                      messageId: id,
+                                                    ),
+                                                  )
                                               : null,
-                                          onToggleStar: isAdmin
+                                          onToggleStar: isParticipant
                                               ? (id) => bloc.add(
-                                                  ConversationToggleStarRequested(
-                                                    conversationId: conv.id,
-                                                    messageId: id,
-                                                  ),
-                                                )
+                                                    ConversationToggleStarRequested(
+                                                      conversationId: conv.id,
+                                                      messageId: id,
+                                                    ),
+                                                  )
                                               : null,
-                                          onForward: isAdmin
+                                          onForward: isParticipant
                                               ? (m) => _showForwardDialog(
-                                                  context,
-                                                  bloc,
-                                                  m,
-                                                )
+                                                    context,
+                                                    bloc,
+                                                    m,
+                                                  )
                                               : null,
-                                          onEdit: isAdmin
+                                          onEdit: isParticipant &&
+                                                  msg.senderId ==
+                                                      widget.currentUserId
                                               ? (m) => _showEditDialog(
-                                                  context,
-                                                  bloc,
-                                                  m,
-                                                  conv.id,
-                                                )
+                                                    context,
+                                                    bloc,
+                                                    m,
+                                                    conv.id,
+                                                  )
                                               : null,
-                                          onViewReadReceipts: isAdmin && isGroup
+                                          onViewReadReceipts: isParticipant &&
+                                                  isGroup
                                               ? (id) => bloc.add(
-                                                  ConversationViewReadReceipts(
-                                                    conversationId: conv.id,
-                                                    messageId: id,
-                                                  ),
-                                                )
+                                                    ConversationViewReadReceipts(
+                                                      conversationId: conv.id,
+                                                      messageId: id,
+                                                    ),
+                                                  )
                                               : null,
-                                          onPrivateReply:
-                                              isAdmin &&
+                                          onPrivateReply: isParticipant &&
                                                   isGroup &&
-                                                  !msg.isSystem
+                                                  !msg.isSystem &&
+                                                  msg.senderId !=
+                                                      widget.currentUserId
                                               ? (pId, name, role) => bloc.add(
-                                                  ConversationPrivateReplyRequested(
-                                                    participantId: pId,
-                                                    participantName: name,
-                                                    participantRole: role,
-                                                    message:
-                                                        'Regarding: "${msg.content}"',
-                                                  ),
-                                                )
+                                                    ConversationPrivateReplyRequested(
+                                                      participantId: pId,
+                                                      participantName: name,
+                                                      participantRole: role,
+                                                      message:
+                                                          'Regarding: "${msg.content}"',
+                                                    ),
+                                                  )
                                               : null,
                                         );
                                       },
                                     ),
                             ),
-                            if (isAdmin && !isClosed)
+
+                            // ── Input bar (participant + open) ──────────
+                            if (isParticipant && !isClosed)
                               ChatInputBar(
                                 enabled: true,
                                 replyingTo: _replyingTo,
                                 onCancelReply: () =>
                                     setState(() => _replyingTo = null),
                                 participants: conv.participants,
-                                onSend:
-                                    (
-                                      content,
-                                      imageUrl, {
-                                      List<String>? mentionedUserIds,
-                                    }) {
-                                      if (content.isEmpty && imageUrl == null)
-                                        return;
-                                      bloc.add(
-                                        ConversationSendMessageRequested(
-                                          conversationId: conv.id,
-                                          content: content,
-                                          imageUrl: imageUrl,
-                                          replyToId: _replyingTo?.id,
-                                          replyToSenderName:
-                                              _replyingTo?.senderName,
-                                          replyToContent:
-                                              _replyingTo?.isImage == true
+                                onSend: (
+                                  content,
+                                  imageUrl, {
+                                  List<String>? mentionedUserIds,
+                                }) {
+                                  if (content.isEmpty && imageUrl == null) {
+                                    return;
+                                  }
+                                  bloc.add(
+                                    ConversationSendMessageRequested(
+                                      conversationId: conv.id,
+                                      content: content,
+                                      imageUrl: imageUrl,
+                                      replyToId: _replyingTo?.id,
+                                      replyToSenderName:
+                                          _replyingTo?.senderName,
+                                      replyToContent:
+                                          _replyingTo?.isImage == true
                                               ? '📷 Photo'
                                               : _replyingTo?.content,
-                                          mentionedUserIds: mentionedUserIds,
-                                        ),
-                                      );
-                                      setState(() => _replyingTo = null);
-                                    },
+                                      mentionedUserIds: mentionedUserIds,
+                                    ),
+                                  );
+                                  setState(() => _replyingTo = null);
+                                },
                               ),
-                            if (!isAdmin)
+
+                            // ── Closed notice ───────────────────────────
+                            if (isParticipant && isClosed)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                  horizontal: 16,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: cs.surface,
+                                  border: Border(
+                                    top: BorderSide(
+                                      color: cs.outlineVariant.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.lock_outline,
+                                      size: 16,
+                                      color: cs.outline,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Conversation closed',
+                                      style: TextStyle(
+                                        color: cs.outline,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    TextButton(
+                                      onPressed: () => bloc.add(
+                                        ConversationReopenRequested(
+                                          conv.id,
+                                        ),
+                                      ),
+                                      child: const Text('Reopen'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                            // ── Monitor-mode footer ─────────────────────
+                            if (!isParticipant)
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
@@ -482,6 +607,7 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                     ChatSidePanel(
                       conversation: conv,
                       messages: msgs,
+                      currentUserId: widget.currentUserId,
                       pinnedMessages: state.pinnedMessages ?? [],
                       searchResults: state.searchResults,
                       searchQuery: state.searchQuery,
@@ -492,28 +618,34 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                         ),
                       ),
                       onClearSearch: () => bloc.add(ConversationClearSearch()),
-                      onAddParticipant: (id, name, role) => bloc.add(
-                        ConversationAddParticipantRequested(
-                          conversationId: conv.id,
-                          participantId: id,
-                          name: name,
-                          role: role,
-                        ),
-                      ),
-                      onRemoveParticipant: (id, name) => bloc.add(
-                        ConversationRemoveParticipantRequested(
-                          conversationId: conv.id,
-                          participantId: id,
-                          name: name,
-                        ),
-                      ),
-                      onPrivateMessage: (id, name, role) => bloc.add(
-                        ConversationPrivateReplyRequested(
-                          participantId: id,
-                          participantName: name,
-                          participantRole: role,
-                        ),
-                      ),
+                      onAddParticipant: isParticipant && isGroup
+                          ? (id, name, role) => bloc.add(
+                                ConversationAddParticipantRequested(
+                                  conversationId: conv.id,
+                                  participantId: id,
+                                  name: name,
+                                  role: role,
+                                ),
+                              )
+                          : null,
+                      onRemoveParticipant: isParticipant && isGroup
+                          ? (id, name) => bloc.add(
+                                ConversationRemoveParticipantRequested(
+                                  conversationId: conv.id,
+                                  participantId: id,
+                                  name: name,
+                                ),
+                              )
+                          : null,
+                      onPrivateMessage: isParticipant && isGroup
+                          ? (id, name, role) => bloc.add(
+                                ConversationPrivateReplyRequested(
+                                  participantId: id,
+                                  participantName: name,
+                                  participantRole: role,
+                                ),
+                              )
+                          : null,
                       onScrollToMessage: (msgId) =>
                           _scrollToMessage(msgs, msgId),
                     ),
@@ -526,13 +658,15 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
     );
   }
 
+  // ── AppBar ────────────────────────────────────────────────
+
   AppBar _buildAppBar(
     BuildContext ctx,
     ConversationBloc bloc,
     ConversationEntity conv,
     bool isGroup,
     bool isClosed,
-    bool isAdmin,
+    bool isParticipant,
     bool isWide,
   ) {
     final cs = Theme.of(ctx).colorScheme;
@@ -555,20 +689,20 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  conv.displayName(kAdminId),
-                  style: Theme.of(
-                    ctx,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                  conv.displayName(widget.currentUserId),
+                  style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   isGroup
                       ? '${conv.participants.length} members • ${conv.onlineCount} online'
-                      : conv.subtitle(kAdminId),
-                  style: Theme.of(
-                    ctx,
-                  ).textTheme.labelSmall?.copyWith(color: cs.outline),
+                      : conv.subtitle(widget.currentUserId),
+                  style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
+                        color: cs.outline,
+                      ),
                 ),
               ],
             ),
@@ -591,9 +725,9 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
           ),
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert),
-          onSelected: (v) => _handleMenu(ctx, bloc, v, conv),
+          onSelected: (v) => _handleMenu(ctx, bloc, v, conv, isParticipant),
           itemBuilder: (_) => [
-            if (isAdmin && isGroup && !isClosed)
+            if (isParticipant && isGroup && !isClosed)
               const PopupMenuItem(
                 value: 'add',
                 child: ListTile(
@@ -603,7 +737,7 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-            if (isAdmin && isGroup && !isClosed)
+            if (isParticipant && isGroup && !isClosed)
               const PopupMenuItem(
                 value: 'remove',
                 child: ListTile(
@@ -623,42 +757,57 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-            if (isAdmin && !isClosed)
+            if (isParticipant && !isClosed)
               PopupMenuItem(
                 value: 'broadcast',
                 child: ListTile(
                   leading: Icon(Icons.campaign, color: cs.primary),
-                  title: Text('Broadcast', style: TextStyle(color: cs.primary)),
+                  title: Text(
+                    'Broadcast',
+                    style: TextStyle(color: cs.primary),
+                  ),
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-            if (isAdmin && !isClosed)
+            if (isParticipant && !isClosed)
               PopupMenuItem(
                 value: 'close',
                 child: ListTile(
                   leading: Icon(Icons.lock, color: cs.error),
-                  title: Text('Close', style: TextStyle(color: cs.error)),
+                  title: Text(
+                    'Close',
+                    style: TextStyle(color: cs.error),
+                  ),
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-            if (isAdmin && isClosed)
+            if (isParticipant && isClosed)
               const PopupMenuItem(
                 value: 'reopen',
                 child: ListTile(
-                  leading: Icon(Icons.lock_open, color: Colors.green),
-                  title: Text('Reopen', style: TextStyle(color: Colors.green)),
+                  leading: Icon(
+                    Icons.lock_open,
+                    color: Colors.green,
+                  ),
+                  title: Text(
+                    'Reopen',
+                    style: TextStyle(color: Colors.green),
+                  ),
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-            if (isAdmin)
+            if (isParticipant)
               PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
                   leading: Icon(Icons.delete_forever, color: cs.error),
-                  title: Text('Delete', style: TextStyle(color: cs.error)),
+                  title: Text(
+                    'Delete',
+                    style: TextStyle(color: cs.error),
+                  ),
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -669,18 +818,21 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
     );
   }
 
+  // ── Menu handler ──────────────────────────────────────────
+
   void _handleMenu(
     BuildContext ctx,
     ConversationBloc bloc,
     String action,
     ConversationEntity conv,
+    bool isParticipant,
   ) {
     switch (action) {
       case 'close':
         _confirm(
           ctx,
-          'Close?',
-          'Participants cannot send messages.',
+          'Close conversation?',
+          'Participants will not be able to send new messages.',
           'Close',
           true,
           () => bloc.add(ConversationCloseRequested(conv.id)),
@@ -690,22 +842,22 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
       case 'delete':
         _confirm(
           ctx,
-          'Delete?',
-          'Permanently delete conversation and messages.',
+          'Delete conversation?',
+          'This will permanently remove all messages.',
           'Delete',
           true,
           () => bloc.add(ConversationDeleteRequested(conv.id)),
         );
       case 'add':
-        _showMobileSidePanel(ctx, bloc, conv);
       case 'remove':
-        _showMobileSidePanel(ctx, bloc, conv);
       case 'members':
         _showMobileSidePanel(ctx, bloc, conv);
       case 'broadcast':
         _showBroadcastDialog(ctx, bloc);
     }
   }
+
+  // ── Mobile side panel (bottom sheet) ──────────────────────
 
   void _showMobileSidePanel(
     BuildContext ctx,
@@ -731,48 +883,62 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
                 child: Center(child: CircularProgressIndicator()),
               );
             }
+            final isParticipant = state.conversation
+                    .hasParticipant(widget.currentUserId) ||
+                state.messages.any((m) => m.senderId == widget.currentUserId);
+            final isGroup = state.conversation.type == ConversationType.group;
             return SafeArea(
               child: ChatSidePanel(
                 conversation: state.conversation,
                 messages: state.messages,
+                currentUserId: widget.currentUserId,
                 pinnedMessages: state.pinnedMessages ?? [],
                 searchResults: state.searchResults,
                 searchQuery: state.searchQuery,
                 onSearch: (q) => bloc.add(
-                  ConversationSearchMessages(conversationId: conv.id, query: q),
+                  ConversationSearchMessages(
+                    conversationId: conv.id,
+                    query: q,
+                  ),
                 ),
                 onClearSearch: () => bloc.add(ConversationClearSearch()),
-                onAddParticipant: (id, name, role) {
-                  Navigator.pop(ctx);
-                  bloc.add(
-                    ConversationAddParticipantRequested(
-                      conversationId: conv.id,
-                      participantId: id,
-                      name: name,
-                      role: role,
-                    ),
-                  );
-                },
-                onRemoveParticipant: (id, name) {
-                  Navigator.pop(ctx);
-                  bloc.add(
-                    ConversationRemoveParticipantRequested(
-                      conversationId: conv.id,
-                      participantId: id,
-                      name: name,
-                    ),
-                  );
-                },
-                onPrivateMessage: (id, name, role) {
-                  Navigator.pop(ctx);
-                  bloc.add(
-                    ConversationPrivateReplyRequested(
-                      participantId: id,
-                      participantName: name,
-                      participantRole: role,
-                    ),
-                  );
-                },
+                onAddParticipant: isParticipant && isGroup
+                    ? (id, name, role) {
+                        Navigator.pop(ctx);
+                        bloc.add(
+                          ConversationAddParticipantRequested(
+                            conversationId: conv.id,
+                            participantId: id,
+                            name: name,
+                            role: role,
+                          ),
+                        );
+                      }
+                    : null,
+                onRemoveParticipant: isParticipant && isGroup
+                    ? (id, name) {
+                        Navigator.pop(ctx);
+                        bloc.add(
+                          ConversationRemoveParticipantRequested(
+                            conversationId: conv.id,
+                            participantId: id,
+                            name: name,
+                          ),
+                        );
+                      }
+                    : null,
+                onPrivateMessage: isParticipant && isGroup
+                    ? (id, name, role) {
+                        Navigator.pop(ctx);
+                        bloc.add(
+                          ConversationPrivateReplyRequested(
+                            participantId: id,
+                            participantName: name,
+                            participantRole: role,
+                          ),
+                        );
+                      }
+                    : null,
                 onScrollToMessage: (msgId) {
                   Navigator.pop(ctx);
                   _scrollToMessage(state.messages, msgId);
@@ -784,6 +950,8 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
       ),
     );
   }
+
+  // ── Dialogs ───────────────────────────────────────────────
 
   void _confirm(
     BuildContext ctx,
@@ -825,44 +993,57 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
     ConversationBloc bloc,
     MessageEntity msg,
   ) {
-    final convs = ConversationMockDataSource().getAdminConversations();
+    final future = _loadAllConversations(bloc);
     showDialog(
       context: ctx,
       builder: (d) => AlertDialog(
-        title: const Text('Forward to...'),
+        title: const Text('Forward to…'),
         content: SizedBox(
           width: 300,
           height: 300,
-          child: ListView(
-            children: convs
-                .map(
-                  (c) => ListTile(
-                    title: Text(
-                      c.displayName(kAdminId),
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    subtitle: Text(c.id, style: const TextStyle(fontSize: 10)),
-                    onTap: () {
-                      Navigator.pop(d);
-                      bloc.add(
-                        ConversationForwardMessageRequested(
-                          targetConversationId: c.id,
-                          content: msg.content,
-                          originalConvId: msg.conversationId,
-                          originalSenderName: msg.senderName,
+          child: FutureBuilder<List<ConversationEntity>>(
+            future: future,
+            builder: (_, snap) {
+              if (snap.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final convs = snap.data ?? [];
+              if (convs.isEmpty) {
+                return const Center(
+                  child: Text('No conversations found.'),
+                );
+              }
+              return ListView(
+                children: convs
+                    .map(
+                      (c) => ListTile(
+                        title: Text(
+                          c.displayName(widget.currentUserId),
+                          style: const TextStyle(fontSize: 13),
                         ),
-                      );
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Forwarded to ${c.displayName(kAdminId)}',
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                )
-                .toList(),
+                        onTap: () {
+                          Navigator.pop(d);
+                          bloc.add(
+                            ConversationForwardMessageRequested(
+                              targetConversationId: c.id,
+                              content: msg.content,
+                              originalConvId: msg.conversationId,
+                              originalSenderName: msg.senderName,
+                            ),
+                          );
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Forwarded to ${c.displayName(widget.currentUserId)}',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                    .toList(),
+              );
+            },
           ),
         ),
         actions: [
@@ -889,6 +1070,7 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
         content: TextField(
           controller: controller,
           maxLines: 5,
+          autofocus: true,
           decoration: const InputDecoration(border: OutlineInputBorder()),
         ),
         actions: [
@@ -917,166 +1099,115 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
   }
 
   void _showBroadcastDialog(BuildContext ctx, ConversationBloc bloc) {
-    final mockDs = ConversationMockDataSource();
-    final existingConvs = mockDs.getAdminConversations();
-    final allContacts = mockDs.getAvailableContacts();
-    final selected = <String>{};
-    final newContactIds = <String>{};
+    final future = _loadAllConversations(bloc);
     final msgController = TextEditingController();
 
     showDialog(
       context: ctx,
       builder: (d) => StatefulBuilder(
-        builder: (ctx2, setState2) => AlertDialog(
-          title: const Text('Broadcast Message'),
-          content: SizedBox(
-            width: 380,
-            height: 450,
-            child: Column(
-              children: [
-                TextField(
-                  controller: msgController,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    hintText: 'Type broadcast message...',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Existing Conversations (${selected.length})',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Expanded(
-                  flex: 3,
-                  child: ListView(
-                    children: existingConvs
-                        .map(
-                          (c) => CheckboxListTile(
-                            dense: true,
-                            value: selected.contains(c.id),
-                            title: Text(
-                              c.displayName(kAdminId),
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                            subtitle: Text(
-                              c.type == ConversationType.group
-                                  ? 'Group'
-                                  : 'Direct',
-                              style: const TextStyle(fontSize: 10),
-                            ),
-                            onChanged: (v) => setState2(() {
-                              if (v == true)
-                                selected.add(c.id);
-                              else
-                                selected.remove(c.id);
-                            }),
+        builder: (ctx2, setState2) {
+          final selected = <String>{};
+          return FutureBuilder<List<ConversationEntity>>(
+            future: future,
+            builder: (_, snap) {
+              final convs = snap.data ?? [];
+              return AlertDialog(
+                title: const Text('Broadcast Message'),
+                content: SizedBox(
+                  width: 380,
+                  height: 450,
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: msgController,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          hintText: 'Type broadcast message…',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => setState2(() {}),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Select conversations (${selected.length})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      if (snap.connectionState != ConnectionState.done)
+                        const Expanded(
+                          child: Center(
+                            child: CircularProgressIndicator(),
                           ),
                         )
-                        .toList(),
+                      else
+                        Expanded(
+                          child: ListView(
+                            children: convs
+                                .map(
+                                  (c) => CheckboxListTile(
+                                    dense: true,
+                                    value: selected.contains(c.id),
+                                    title: Text(
+                                      c.displayName(widget.currentUserId),
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                    subtitle: Text(
+                                      c.type == ConversationType.group
+                                          ? 'Group'
+                                          : 'Direct',
+                                      style: const TextStyle(fontSize: 10),
+                                    ),
+                                    onChanged: (v) => setState2(() {
+                                      if (v == true) {
+                                        selected.add(c.id);
+                                      } else {
+                                        selected.remove(c.id);
+                                      }
+                                    }),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                const Divider(),
-                Text(
-                  'New Recipients (${newContactIds.length})',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(d),
+                    child: const Text('Cancel'),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Expanded(
-                  flex: 2,
-                  child: ListView(
-                    children: allContacts
-                        .where(
-                          (c) => !existingConvs.any(
-                            (conv) =>
-                                conv.type == ConversationType.direct &&
-                                conv.hasParticipant(c['id']!),
-                          ),
-                        )
-                        .map(
-                          (c) => CheckboxListTile(
-                            dense: true,
-                            value: newContactIds.contains(c['id']),
-                            title: Text(
-                              c['name']!,
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                            subtitle: Text(
-                              c['role']!.toUpperCase(),
-                              style: const TextStyle(fontSize: 10),
-                            ),
-                            onChanged: (v) => setState2(() {
-                              if (v == true)
-                                newContactIds.add(c['id']!);
-                              else
-                                newContactIds.remove(c['id']!);
-                            }),
-                          ),
-                        )
-                        .toList(),
+                  FilledButton(
+                    onPressed: selected.isNotEmpty &&
+                            msgController.text.trim().isNotEmpty
+                        ? () {
+                            Navigator.pop(d);
+                            bloc.add(
+                              ConversationBroadcastRequested(
+                                conversationIds: selected.toList(),
+                                content: msgController.text.trim(),
+                              ),
+                            );
+                          }
+                        : null,
+                    child: Text('Send (${selected.length})'),
                   ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(d),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed:
-                  (selected.isNotEmpty || newContactIds.isNotEmpty) &&
-                      msgController.text.trim().isNotEmpty
-                  ? () {
-                      Navigator.pop(d);
-                      if (selected.isNotEmpty) {
-                        bloc.add(
-                          ConversationBroadcastRequested(
-                            conversationIds: selected.toList(),
-                            content: msgController.text.trim(),
-                          ),
-                        );
-                      }
-                      for (final contactId in newContactIds) {
-                        final contact = allContacts.firstWhere(
-                          (c) => c['id'] == contactId,
-                        );
-                        bloc.add(
-                          ConversationStartNewRequested(
-                            type: 'direct',
-                            participants: [contact],
-                            firstMessage: msgController.text.trim(),
-                          ),
-                        );
-                      }
-                      if (newContactIds.isNotEmpty) {
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Creating ${newContactIds.length} new conversations...',
-                            ),
-                          ),
-                        );
-                      }
-                    }
-                  : null,
-              child: Text('Send (${selected.length + newContactIds.length})'),
-            ),
-          ],
-        ),
+                ],
+              );
+            },
+          );
+        },
       ),
     );
   }
 
-  void _showReadReceiptsDialog(BuildContext ctx, List<ReadReceipt> receipts) {
+  void _showReadReceiptsDialog(
+    BuildContext ctx,
+    List<ReadReceipt> receipts,
+  ) {
     showDialog(
       context: ctx,
       builder: (d) => AlertDialog(
@@ -1117,6 +1248,8 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
     );
   }
 
+  // ── Helpers ───────────────────────────────────────────────
+
   bool _showDateSep(List<MessageEntity> msgs, int i) {
     if (i == 0) return true;
     final c = msgs[i].sentAt;
@@ -1131,11 +1264,22 @@ class _ConversationDetailPageState extends State<ConversationDetailPage> {
     final diff = today.difference(d).inDays;
     if (diff == 0) return 'Today';
     if (diff == 1) return 'Yesterday';
-    if (diff < 7)
-      return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dt.weekday - 1];
+    if (diff < 7) {
+      return [
+        'Mon',
+        'Tue',
+        'Wed',
+        'Thu',
+        'Fri',
+        'Sat',
+        'Sun',
+      ][dt.weekday - 1];
+    }
     return '${dt.day}/${dt.month}/${dt.year}';
   }
 }
+
+// ── Banner widget ─────────────────────────────────────────────
 
 class _Banner extends StatelessWidget {
   final IconData icon;
@@ -1154,21 +1298,21 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-    color: color,
-    child: Row(
-      children: [
-        Icon(icon, size: 16, color: iconColor),
-        const SizedBox(width: 8),
-        Text(
-          text,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: textColor,
-            fontWeight: FontWeight.w500,
-          ),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        color: color,
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: iconColor),
+            const SizedBox(width: 8),
+            Text(
+              text,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: textColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 }

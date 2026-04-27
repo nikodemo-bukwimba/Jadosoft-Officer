@@ -1,26 +1,27 @@
 ﻿// auth_remote_datasource.dart
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────
 // All calls go through the shared Dio instance.
 //
 // ENDPOINTS:
-//   POST /auth/login    â†’ { user: {...}, token: "..." }
-//   POST /auth/register â†’ { user: {...}, token: "..." }
-//   POST /auth/logout   â†’ 200 { message: "Logged out." }
-//   GET  /auth/me       â†’ { id, username, email, actor_id, status, ... }
+//   POST /auth/login    → { user: {...}, token: "..." }
+//   POST /auth/register → { user: {...}, token: "..." }
+//   POST /auth/logout   → 200 { message: "Logged out." }
+//   GET  /auth/me       → { id, username, email, actor_id, status, ... }
+//   POST orgs/invitations/{token}/accept → { membership: {...} }
 //
 // REGISTER API CONTRACT (POST /api/v1/auth/register):
-//   username             string  required  3â€“50 chars, unique
+//   username             string  required  3–50 chars, unique
 //   email                string  required  unique
 //   password             string  required  min 8 chars
 //   password_confirmation string required  must match password
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/user_model.dart';
 
-/// Raw data returned from GET /auth/me â€” contains user, roles,
+/// Raw data returned from GET /auth/me — contains user, roles,
 /// and permissions all in one response.
 class AuthMeResponse {
   final UserModel user;
@@ -49,13 +50,18 @@ abstract class AuthRemoteDataSource {
   /// Fetches the full authenticated user profile including roles
   /// and permissions from GET /auth/me.
   Future<AuthMeResponse> getAuthMe();
+
+  /// Accept an org invitation using the token from the invitation email.
+  /// Returns the raw membership map on success.
+  /// Throws [ServerException] on 404 (invalid/expired token) or 500.
+  Future<Map<String, dynamic>> acceptInvitation(String token);
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio _dio;
   AuthRemoteDataSourceImpl(this._dio);
 
-  // â”€â”€ POST /auth/login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── POST /auth/login ──────────────────────────────────────────
   @override
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
@@ -69,7 +75,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         debugPrint('[AUTH] Login response keys: ${body.keys.toList()}');
         final token = _extractToken(body);
         debugPrint(
-          '[AUTH] Token extracted: ${token != null ? "YES (${token.length} chars)" : "NO â€” check response shape"}',
+          '[AUTH] Token extracted: ${token != null ? "YES (${token.length} chars)" : "NO — check response shape"}',
         );
       }
 
@@ -79,9 +85,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // â”€â”€ POST /auth/register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Sends exactly what the API requires:
-  //   username, email, password, password_confirmation
+  // ── POST /auth/register ───────────────────────────────────────
   @override
   Future<Map<String, dynamic>> register({
     required String username,
@@ -106,7 +110,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         debugPrint('[AUTH] Registered as username: $username');
         final token = _extractToken(body);
         debugPrint(
-          '[AUTH] Token extracted: ${token != null ? "YES" : "NO â€” check response shape"}',
+          '[AUTH] Token extracted: ${token != null ? "YES" : "NO — check response shape"}',
         );
       }
 
@@ -116,7 +120,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // â”€â”€ POST /auth/logout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── POST /auth/logout ─────────────────────────────────────────
   @override
   Future<void> logout() async {
     try {
@@ -127,15 +131,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // â”€â”€ GET /auth/me â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Response shape:
-  //   { id, username, email, actor_id, status, last_login_at }
-  // OR wrapped:
-  //   { "data": { ...same fields... } }
+  // ── GET /auth/me ──────────────────────────────────────────────
   @override
   Future<AuthMeResponse> getAuthMe() async {
     try {
-      final response = await _dio.get('/auth/me'); // ← remove queryParameters
+      final response = await _dio.get('/auth/me');
       final raw = response.data;
 
       if (raw == null) {
@@ -172,7 +172,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // â”€â”€ Token extraction â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── POST orgs/invitations/{token}/accept ──────────────────────
+  // No leading slash — Dio baseUrl already ends without a slash
+  // and the platform routes this as /api/v1/orgs/invitations/{token}/accept.
+  @override
+  Future<Map<String, dynamic>> acceptInvitation(String token) async {
+    try {
+      final response = await _dio.post('orgs/invitations/$token/accept');
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        return data['membership'] as Map<String, dynamic>? ?? data;
+      }
+      return {};
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  // ── Token extraction ──────────────────────────────────────────
   static String? extractToken(Map<String, dynamic> body) => _extractToken(body);
 
   static String? _extractToken(Map<String, dynamic> body) {
@@ -188,7 +205,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return null;
   }
 
-  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Helpers ───────────────────────────────────────────────────
 
   Map<String, dynamic> _parseBody(Response response) {
     final data = response.data;
@@ -217,7 +234,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
 
     if (statusCode == 401) return AuthException(message);
+    if (statusCode == 404)
+      return ServerException('Invitation not found or already used.',
+          statusCode: 404);
     if (statusCode == 422) return ServerException(message, statusCode: 422);
+    if (statusCode == 500)
+      return ServerException(
+          'Server error. The invitation may already be accepted or expired.',
+          statusCode: 500);
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
       return const NetworkException(

@@ -1,6 +1,7 @@
-﻿import 'package:flutter_bloc/flutter_bloc.dart';
+﻿// lib/features/conversation/presentation/bloc/conversation_bloc.dart
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecase/usecase.dart';
-import '../../data/datasources/conversation_mock_datasource.dart';
+import '../../data/datasources/conversation_remote_datasource.dart';
 import '../../domain/usecases/create_conversation_usecase.dart';
 import '../../domain/usecases/delete_conversation_usecase.dart';
 import '../../domain/usecases/get_conversation_usecase.dart';
@@ -15,7 +16,11 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   final CreateConversationUseCase createUseCase;
   final UpdateConversationUseCase updateUseCase;
   final DeleteConversationUseCase deleteUseCase;
-  final ConversationMockDataSource _mockDs = ConversationMockDataSource();
+
+  /// The real (or mock) datasource injected via DI.
+  /// All chat-level operations go through this instead of a hardcoded
+  /// ConversationMockDataSource.
+  final ConversationRemoteDataSource _ds;
 
   ConversationBloc({
     required this.getAllUseCase,
@@ -23,7 +28,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     required this.createUseCase,
     required this.updateUseCase,
     required this.deleteUseCase,
-  }) : super(ConversationInitial()) {
+    required ConversationRemoteDataSource dataSource,
+  })  : _ds = dataSource,
+        super(ConversationInitial()) {
     on<ConversationLoadAllRequested>(_onLoadAll);
     on<ConversationLoadOneRequested>(_onLoadOne);
     on<ConversationCreateRequested>(_onCreate);
@@ -52,13 +59,14 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     on<ConversationPrivateReplyRequested>(_onPrivateReply);
     on<ConversationStartNewRequested>(_onStartNew);
 
-    _mockDs.onAutoReply = (convId, msg) {
+    // Wire datasource callbacks if supported (mock only; no-op on real impl)
+    _ds.onAutoReply = (convId, msg) {
       if (!isClosed) add(ConversationAutoReplyReceived(convId));
     };
-    _mockDs.onTypingStart = (convId, name) {
+    _ds.onTypingStart = (convId, name) {
       if (!isClosed) add(ConversationTypingStarted(convId, name));
     };
-    _mockDs.onTypingStop = (convId) {
+    _ds.onTypingStop = (convId) {
       if (!isClosed) add(ConversationTypingStopped(convId));
     };
   }
@@ -67,9 +75,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     String convId,
     Emitter<ConversationState> emit,
   ) async {
-    final conv = await _mockDs.getById(convId);
-    final msgs = await _mockDs.getMessages(convId);
-    final pinned = _mockDs.getPinnedMessages(convId);
+    final conv = await _ds.getById(convId);
+    final msgs = await _ds.getMessages(convId);
+    final pinned = _ds.getPinnedMessages(convId);
     final currentTyping = state is ConversationChatLoaded
         ? (state as ConversationChatLoaded).typingUser
         : null;
@@ -112,9 +120,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   ) async {
     emit(ConversationLoading());
     try {
-      final conv = await _mockDs.getById(event.id);
-      final msgs = await _mockDs.getMessages(event.id);
-      final pinned = _mockDs.getPinnedMessages(event.id);
+      final conv = await _ds.getById(event.id);
+      final msgs = await _ds.getMessages(event.id);
+      final pinned = _ds.getPinnedMessages(event.id);
       emit(
         ConversationChatLoaded(
           conversation: conv,
@@ -183,7 +191,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.sendMessage(
+      await _ds.sendMessage(
         convId: event.conversationId,
         content: event.content,
         imageUrl: event.imageUrl,
@@ -207,8 +215,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   ) async {
     if (state is! ConversationChatLoaded) return;
     if ((state as ConversationChatLoaded).conversation.id !=
-        event.conversationId)
-      return;
+        event.conversationId) return;
     try {
       await _reloadChat(event.conversationId, emit);
     } catch (_) {}
@@ -240,7 +247,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.deleteMessage(event.conversationId, event.messageId);
+      await _ds.deleteMessage(event.conversationId, event.messageId);
       await _reloadChat(event.conversationId, emit);
     } catch (e) {
       emit(ConversationFailure(e.toString()));
@@ -252,7 +259,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.togglePin(event.conversationId, event.messageId);
+      await _ds.togglePin(event.conversationId, event.messageId);
       await _reloadChat(event.conversationId, emit);
     } catch (e) {
       emit(ConversationFailure(e.toString()));
@@ -264,7 +271,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.toggleStar(event.conversationId, event.messageId);
+      await _ds.toggleStar(event.conversationId, event.messageId);
       await _reloadChat(event.conversationId, emit);
     } catch (e) {
       emit(ConversationFailure(e.toString()));
@@ -276,7 +283,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.addReaction(
+      await _ds.addReaction(
         event.conversationId,
         event.messageId,
         event.emoji,
@@ -292,7 +299,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.editMessage(
+      await _ds.editMessage(
         event.conversationId,
         event.messageId,
         event.newContent,
@@ -308,7 +315,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      final receipts = await _mockDs.getReadReceipts(
+      final receipts = await _ds.getReadReceipts(
         event.conversationId,
         event.messageId,
       );
@@ -333,7 +340,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       emit(s.copyWith(clearSearch: true));
       return;
     }
-    final results = _mockDs.searchMessages(event.conversationId, event.query);
+    final results = _ds.searchMessages(event.conversationId, event.query);
     emit(s.copyWith(searchResults: results, searchQuery: event.query));
   }
 
@@ -351,7 +358,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.sendMessage(
+      await _ds.sendMessage(
         convId: event.targetConversationId,
         content: event.content,
         forwardedFromConvId: event.originalConvId,
@@ -374,7 +381,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      final sent = await _mockDs.broadcastMessage(
+      final sent = await _ds.broadcastMessage(
         event.conversationIds,
         event.content,
       );
@@ -390,7 +397,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.closeConversation(event.conversationId);
+      await _ds.closeConversation(event.conversationId);
       await _reloadChat(event.conversationId, emit);
     } catch (e) {
       emit(ConversationFailure(e.toString()));
@@ -402,7 +409,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.reopenConversation(event.conversationId);
+      await _ds.reopenConversation(event.conversationId);
       await _reloadChat(event.conversationId, emit);
     } catch (e) {
       emit(ConversationFailure(e.toString()));
@@ -414,7 +421,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.addParticipant(
+      await _ds.addParticipant(
         event.conversationId,
         event.participantId,
         event.name,
@@ -431,7 +438,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _mockDs.removeParticipant(
+      await _ds.removeParticipant(
         event.conversationId,
         event.participantId,
         event.name,
@@ -448,7 +455,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     try {
-      final convId = await _mockDs.createPrivateFromGroup(
+      final convId = await _ds.createPrivateFromGroup(
         event.participantId,
         event.participantName,
         event.participantRole,
@@ -467,33 +474,24 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   ) async {
     emit(ConversationLoading());
     try {
-      final participantMaps = <Map<String, dynamic>>[
-        {
-          'id': kAdminId,
-          'name': kAdminName,
-          'role': kAdminRole,
-          'joined_at': DateTime.now().toIso8601String(),
-          'online_status': 'online',
-          'last_seen_at': null,
-        },
-        ...event.participants.map(
-          (p) => {
-            'id': p['id']!,
-            'name': p['name']!,
-            'role': p['role']!,
-            'joined_at': DateTime.now().toIso8601String(),
-            'online_status': 'offline',
-            'last_seen_at': null,
-          },
-        ),
-      ];
-      final conv = await _mockDs.create({
+      final conv = await _ds.create({
         'type': event.type,
         'title': event.title,
-        'participants': participantMaps,
+        'participants': event.participants
+            .map(
+              (p) => {
+                'id': p['id']!,
+                'name': p['name']!,
+                'role': p['role']!,
+                'joined_at': DateTime.now().toIso8601String(),
+                'online_status': 'offline',
+                'last_seen_at': null,
+              },
+            )
+            .toList(),
       });
       if (event.firstMessage != null && event.firstMessage!.isNotEmpty) {
-        await _mockDs.sendMessage(
+        await _ds.sendMessage(
           convId: conv.id,
           content: event.firstMessage!,
         );

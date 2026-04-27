@@ -16,7 +16,6 @@ class OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final status = OrderStatusX.fromString(item.status);
 
     return Card(

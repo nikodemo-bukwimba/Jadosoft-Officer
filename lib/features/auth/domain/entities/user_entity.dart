@@ -28,9 +28,9 @@ class PermissionEntity {
 }
 
 class UserEntity {
-  final String id;          // ULID — always a String
-  final String? actorId;    // Platform actor ULID from /auth/me
-  final String? username;   // Unique username from registration
+  final String id;
+  final String? actorId;
+  final String? username;
   final String name;
   final String email;
   final String? phone;
@@ -39,8 +39,9 @@ class UserEntity {
   final RoleEntity? primaryRole;
   final List<RoleEntity> roles;
   final bool hasActiveSubscription;
-  final String subscriptionStatus; // 'active' | 'expired' | 'none'
+  final String subscriptionStatus;
   final DateTime? createdAt;
+  final String? orgId; // ← ADD THIS
 
   const UserEntity({
     required this.id,
@@ -56,9 +57,9 @@ class UserEntity {
     required this.hasActiveSubscription,
     required this.subscriptionStatus,
     this.createdAt,
+    this.orgId, // ← ADD THIS
   });
 
-  /// Display name: name → username → email
   String get displayName {
     if (name.isNotEmpty) return name;
     if (username != null && username!.isNotEmpty) return username!;

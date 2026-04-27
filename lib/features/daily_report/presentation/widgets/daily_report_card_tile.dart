@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/entities/daily_report_entity.dart';
 import '../../domain/value_objects/daily_report_status.dart';
-import '../../presentation/bloc/daily_report_bloc.dart';
-import '../../presentation/bloc/daily_report_event.dart';
 import 'daily_report_status_badge.dart';
 
 class DailyReportCardTile extends StatelessWidget {

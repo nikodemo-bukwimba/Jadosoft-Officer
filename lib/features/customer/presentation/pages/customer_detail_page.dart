@@ -5,7 +5,6 @@ import '../../../../app/routes/app_router.dart';
 import '../../../../core/utils/map_launcher.dart';
 import '../../domain/entities/customer_entity.dart';
 import '../bloc/customer_bloc.dart';
-import '../bloc/customer_event.dart';
 import '../bloc/customer_state.dart';
 
 class CustomerDetailPage extends StatelessWidget {

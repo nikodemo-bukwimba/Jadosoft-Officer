@@ -5,10 +5,6 @@ import '../providers/visit_data_provider.dart';
 import '../providers/weekly_plan_data_provider.dart';
 import '../providers/daily_report_data_provider.dart';
 import '../providers/customer_data_provider.dart';
-import '../../../visit/domain/entities/visit_entity.dart';
-import '../../../weekly_plan/domain/entities/weekly_plan_entity.dart';
-import '../../../daily_report/domain/entities/daily_report_entity.dart';
-import '../../../customer/domain/entities/customer_entity.dart';
 
 class GetOfficerDashboardUseCase {
   final VisitDataProvider _visitProvider;

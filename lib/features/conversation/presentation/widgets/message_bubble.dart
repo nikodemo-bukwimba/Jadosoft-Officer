@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../data/datasources/conversation_mock_datasource.dart';
 import '../../domain/entities/message_entity.dart';
 
 class MessageBubble extends StatefulWidget {
   final MessageEntity message;
+  final String currentUserId;
   final bool showSenderName;
   final bool showDateSeparator;
   final String? dateSeparatorLabel;
@@ -18,11 +18,12 @@ class MessageBubble extends StatefulWidget {
   final void Function(MessageEntity message)? onEdit;
   final void Function(String messageId)? onViewReadReceipts;
   final void Function(String participantId, String name, String role)?
-  onPrivateReply;
+      onPrivateReply;
 
   const MessageBubble({
     super.key,
     required this.message,
+    required this.currentUserId,
     this.showSenderName = false,
     this.showDateSeparator = false,
     this.dateSeparatorLabel,
@@ -45,7 +46,8 @@ class _MessageBubbleState extends State<MessageBubble> {
   double _dragOffset = 0;
   bool _triggered = false;
   static const _threshold = 60.0;
-  bool get _isMe => widget.message.senderId == kAdminId;
+
+  bool get _isMe => widget.message.senderId == widget.currentUserId;
 
   void _onDragUpdate(DragUpdateDetails d) {
     if (widget.onReply == null) return;
@@ -72,51 +74,53 @@ class _MessageBubbleState extends State<MessageBubble> {
     final cs = Theme.of(ctx).colorScheme;
     final msg = widget.message;
     final items = <PopupMenuEntry<String>>[];
-    if (widget.onReply != null)
+    if (widget.onReply != null) {
       items.add(_popItem('reply', Icons.reply, 'Reply', cs.primary));
-    if (widget.onPrivateReply != null && !_isMe)
+    }
+    if (widget.onPrivateReply != null && !_isMe) {
       items.add(
         _popItem('private_reply', Icons.lock, 'Reply Privately', cs.tertiary),
       );
-    if (msg.content.isNotEmpty && !msg.isImage)
+    }
+    if (msg.content.isNotEmpty && !msg.isImage) {
       items.add(_popItem('copy', Icons.copy, 'Copy Text', cs.onSurface));
-    if (widget.onTogglePin != null)
-      items.add(
-        _popItem(
-          'pin',
-          msg.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
-          msg.isPinned ? 'Unpin' : 'Pin',
-          Colors.amber,
-        ),
-      );
-    if (widget.onToggleStar != null)
-      items.add(
-        _popItem(
-          'star',
-          msg.isStarred ? Icons.star : Icons.star_outline,
-          msg.isStarred ? 'Unstar' : 'Star',
-          Colors.amber,
-        ),
-      );
-    if (widget.onForward != null)
+    }
+    if (widget.onTogglePin != null) {
+      items.add(_popItem(
+        'pin',
+        msg.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+        msg.isPinned ? 'Unpin' : 'Pin',
+        Colors.amber,
+      ));
+    }
+    if (widget.onToggleStar != null) {
+      items.add(_popItem(
+        'star',
+        msg.isStarred ? Icons.star : Icons.star_outline,
+        msg.isStarred ? 'Unstar' : 'Star',
+        Colors.amber,
+      ));
+    }
+    if (widget.onForward != null) {
       items.add(_popItem('forward', Icons.forward, 'Forward', cs.onSurface));
-    if (_isMe && widget.onEdit != null && !msg.isImage && !msg.isVoice)
+    }
+    if (_isMe && widget.onEdit != null && !msg.isImage && !msg.isVoice) {
       items.add(_popItem('edit', Icons.edit, 'Edit', cs.onSurface));
-    if (widget.onViewReadReceipts != null && _isMe)
+    }
+    if (widget.onViewReadReceipts != null && _isMe) {
       items.add(
         _popItem('receipts', Icons.done_all, 'Read Receipts', Colors.blue),
       );
+    }
     if (widget.onReact != null) {
       items.add(const PopupMenuDivider());
-      items.add(
-        PopupMenuItem(
-          value: 'react_placeholder',
-          height: 44,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: ['👍', '✅', '👀', '❓', '❤️', '😂']
-                .map(
-                  (e) => InkWell(
+      items.add(PopupMenuItem(
+        value: 'react_placeholder',
+        height: 44,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: ['👍', '✅', '👀', '❓', '❤️', '😂']
+              .map((e) => InkWell(
                     onTap: () {
                       Navigator.pop(ctx);
                       widget.onReact?.call(msg.id, e);
@@ -128,12 +132,10 @@ class _MessageBubbleState extends State<MessageBubble> {
                       ),
                       child: Text(e, style: const TextStyle(fontSize: 20)),
                     ),
-                  ),
-                )
-                .toList(),
-          ),
+                  ))
+              .toList(),
         ),
-      );
+      ));
     }
     if (widget.onDelete != null) {
       items.add(const PopupMenuDivider());
@@ -151,19 +153,13 @@ class _MessageBubbleState extends State<MessageBubble> {
         case 'reply':
           widget.onReply?.call(msg);
         case 'private_reply':
-          widget.onPrivateReply?.call(
-            msg.senderId,
-            msg.senderName,
-            msg.senderRole,
-          );
+          widget.onPrivateReply?.call(msg.senderId, msg.senderName, msg.senderRole);
         case 'copy':
           Clipboard.setData(ClipboardData(text: msg.content));
-          ScaffoldMessenger.of(ctx).showSnackBar(
-            const SnackBar(
-              content: Text('Copied'),
-              duration: Duration(seconds: 1),
-            ),
-          );
+          ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+            content: Text('Copied'),
+            duration: Duration(seconds: 1),
+          ));
         case 'pin':
           widget.onTogglePin?.call(msg.id);
         case 'star':
@@ -185,16 +181,15 @@ class _MessageBubbleState extends State<MessageBubble> {
     IconData icon,
     String label,
     Color color,
-  ) => PopupMenuItem(
-    value: val,
-    child: Row(
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 10),
-        Text(label, style: TextStyle(color: color)),
-      ],
-    ),
-  );
+  ) =>
+      PopupMenuItem(
+        value: val,
+        child: Row(children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 10),
+          Text(label, style: TextStyle(color: color)),
+        ]),
+      );
 
   void _confirmDelete(BuildContext ctx) {
     showDialog(
@@ -253,15 +248,15 @@ class _MessageBubbleState extends State<MessageBubble> {
                           right: _isMe ? 0 : 16,
                         ),
                         child: AnimatedOpacity(
-                          opacity: (_dragOffset.abs() / _threshold).clamp(
-                            0.0,
-                            1.0,
-                          ),
+                          opacity:
+                              (_dragOffset.abs() / _threshold).clamp(0.0, 1.0),
                           duration: Duration.zero,
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .primary
                                   .withValues(alpha: _triggered ? 0.2 : 0.1),
                               shape: BoxShape.circle,
                             ),
@@ -296,8 +291,10 @@ class _MessageBubbleState extends State<MessageBubble> {
     final br = BorderRadius.only(
       topLeft: const Radius.circular(16),
       topRight: const Radius.circular(16),
-      bottomLeft: _isMe ? const Radius.circular(16) : const Radius.circular(4),
-      bottomRight: _isMe ? const Radius.circular(4) : const Radius.circular(16),
+      bottomLeft:
+          _isMe ? const Radius.circular(16) : const Radius.circular(4),
+      bottomRight:
+          _isMe ? const Radius.circular(4) : const Radius.circular(16),
     );
 
     return Align(
@@ -311,9 +308,8 @@ class _MessageBubbleState extends State<MessageBubble> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           child: Column(
-            crossAxisAlignment: _isMe
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
+            crossAxisAlignment:
+                _isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
               if (widget.showSenderName && !_isMe)
                 Padding(
@@ -437,8 +433,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                                   errorBuilder: (_, __, ___) => const SizedBox(
                                     height: 100,
                                     child: Center(
-                                      child: Icon(Icons.broken_image),
-                                    ),
+                                        child: Icon(Icons.broken_image)),
                                   ),
                                 )
                               : Image.file(
@@ -449,14 +444,12 @@ class _MessageBubbleState extends State<MessageBubble> {
                                   errorBuilder: (_, __, ___) => const SizedBox(
                                     height: 100,
                                     child: Center(
-                                      child: Icon(Icons.broken_image),
-                                    ),
+                                        child: Icon(Icons.broken_image)),
                                   ),
                                 ),
                         ),
                       ),
-                    if (msg.isVoice)
-                      _VoiceNote(duration: msg.voiceDurationSeconds ?? 0),
+                    if (msg.isVoice) _VoiceNote(duration: msg.voiceDurationSeconds ?? 0),
                     if (msg.content.isNotEmpty) _buildText(context, msg),
                     const SizedBox(height: 2),
                     Row(
@@ -474,11 +467,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                           const SizedBox(width: 2),
                         ],
                         if (msg.isStarred) ...[
-                          Icon(
-                            Icons.star,
-                            size: 11,
-                            color: Colors.amber.shade600,
-                          ),
+                          Icon(Icons.star, size: 11, color: Colors.amber.shade600),
                           const SizedBox(width: 2),
                         ],
                         Text(
@@ -502,34 +491,32 @@ class _MessageBubbleState extends State<MessageBubble> {
                   padding: const EdgeInsets.only(top: 2),
                   child: Wrap(
                     spacing: 4,
-                    children: _groupReactions(msg).entries
-                        .map(
-                          (e) => GestureDetector(
-                            onTap: () => widget.onReact?.call(msg.id, e.key),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: cs.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color:
-                                      e.value.any((r) => r.userId == kAdminId)
-                                      ? cs.primary
-                                      : cs.outlineVariant.withValues(
-                                          alpha: 0.3,
-                                        ),
+                    children: _groupReactions(msg)
+                        .entries
+                        .map((e) => GestureDetector(
+                              onTap: () => widget.onReact?.call(msg.id, e.key),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: cs.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: e.value.any((r) =>
+                                            r.userId == widget.currentUserId)
+                                        ? cs.primary
+                                        : cs.outlineVariant
+                                            .withValues(alpha: 0.3),
+                                  ),
+                                ),
+                                child: Text(
+                                  '${e.key} ${e.value.length}',
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                               ),
-                              child: Text(
-                                '${e.key} ${e.value.length}',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            ),
-                          ),
-                        )
+                            ))
                         .toList(),
                   ),
                 ),
@@ -548,35 +535,34 @@ class _MessageBubbleState extends State<MessageBubble> {
       final regex = RegExp(r'@\w+');
       int last = 0;
       for (final m in regex.allMatches(text)) {
-        if (m.start > last)
+        if (m.start > last) {
           spans.add(TextSpan(text: text.substring(last, m.start)));
-        spans.add(
-          TextSpan(
-            text: m.group(0),
-            style: TextStyle(
-              color: cs.primary,
-              fontWeight: FontWeight.w700,
-              backgroundColor: cs.primary.withValues(alpha: 0.1),
-            ),
+        }
+        spans.add(TextSpan(
+          text: m.group(0),
+          style: TextStyle(
+            color: cs.primary,
+            fontWeight: FontWeight.w700,
+            backgroundColor: cs.primary.withValues(alpha: 0.1),
           ),
-        );
+        ));
         last = m.end;
       }
       if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
-      return Text.rich(
-        TextSpan(
-          children: spans,
-          style: Theme.of(
-            ctx,
-          ).textTheme.bodyMedium?.copyWith(color: cs.onSurface, height: 1.3),
-        ),
-      );
+      return Text.rich(TextSpan(
+        children: spans,
+        style: Theme.of(ctx)
+            .textTheme
+            .bodyMedium
+            ?.copyWith(color: cs.onSurface, height: 1.3),
+      ));
     }
     return Text(
       msg.content,
-      style: Theme.of(
-        ctx,
-      ).textTheme.bodyMedium?.copyWith(color: cs.onSurface, height: 1.3),
+      style: Theme.of(ctx)
+          .textTheme
+          .bodyMedium
+          ?.copyWith(color: cs.onSurface, height: 1.3),
     );
   }
 
@@ -589,11 +575,11 @@ class _MessageBubbleState extends State<MessageBubble> {
   }
 
   Color _roleColor(String role, ColorScheme cs) => switch (role) {
-    'admin' => cs.primary,
-    'officer' => Colors.teal,
-    'customer' => Colors.orange,
-    _ => cs.outline,
-  };
+        'admin' => cs.primary,
+        'officer' => Colors.teal,
+        'customer' => Colors.orange,
+        _ => cs.outline,
+      };
 }
 
 class _VoiceNote extends StatelessWidget {
@@ -653,9 +639,9 @@ class _DateSep extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
-                color: cs.outline,
-                fontWeight: FontWeight.w500,
-              ),
+                    color: cs.outline,
+                    fontWeight: FontWeight.w500,
+                  ),
             ),
           ),
           Expanded(
@@ -685,9 +671,9 @@ class _SystemBubble extends StatelessWidget {
           message.content,
           textAlign: TextAlign.center,
           style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-            color: cs.onSurfaceVariant,
-            fontStyle: FontStyle.italic,
-          ),
+                color: cs.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
         ),
       ),
     );
@@ -700,21 +686,13 @@ class _Receipt extends StatelessWidget {
   const _Receipt({required this.status, required this.color});
   @override
   Widget build(BuildContext ctx) => switch (status) {
-    DeliveryStatus.sending => Icon(
-      Icons.access_time,
-      size: 13,
-      color: color.outline,
-    ),
-    DeliveryStatus.sent => Icon(Icons.check, size: 13, color: color.outline),
-    DeliveryStatus.delivered => Icon(
-      Icons.done_all,
-      size: 13,
-      color: color.outline,
-    ),
-    DeliveryStatus.read => const Icon(
-      Icons.done_all,
-      size: 13,
-      color: Colors.blue,
-    ),
-  };
+        DeliveryStatus.sending =>
+          Icon(Icons.access_time, size: 13, color: color.outline),
+        DeliveryStatus.sent =>
+          Icon(Icons.check, size: 13, color: color.outline),
+        DeliveryStatus.delivered =>
+          Icon(Icons.done_all, size: 13, color: color.outline),
+        DeliveryStatus.read =>
+          const Icon(Icons.done_all, size: 13, color: Colors.blue),
+      };
 }

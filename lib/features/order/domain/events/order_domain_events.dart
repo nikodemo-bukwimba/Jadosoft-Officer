@@ -1,5 +1,4 @@
-﻿import '../entities/order_entity.dart';
-
+﻿
 /// Base class for all Order domain events.
 abstract class OrderDomainEvent {
   final String entityId;

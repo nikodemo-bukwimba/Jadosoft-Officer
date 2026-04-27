@@ -1,7 +1,6 @@
 // auth_state.dart
 // ─────────────────────────────────────────────────────────────
-// Added: AuthNeedsAccountPicker — emitted when user logs out but
-// other saved accounts still exist. UI navigates to picker page.
+// States emitted by AuthBloc.
 // ─────────────────────────────────────────────────────────────
 
 import 'package:equatable/equatable.dart';
@@ -17,7 +16,8 @@ abstract class AuthState extends Equatable {
 /// Initial state before any check has run.
 class AuthInitial extends AuthState {}
 
-/// Any async operation in progress.
+/// Any async operation in progress (login, logout, session refresh).
+/// NOT emitted during invitation acceptance — the page has its own spinner.
 class AuthLoading extends AuthState {}
 
 /// Account switch animation/transition in progress.
@@ -55,7 +55,6 @@ class AuthAccountsUpdated extends AuthState {
 class AuthUnauthenticated extends AuthState {}
 
 /// Active account was logged out but other accounts are saved.
-/// UI should navigate to AccountPickerPage instead of login.
 class AuthNeedsAccountPicker extends AuthState {
   final List<AccountSession> savedAccounts;
 
@@ -65,11 +64,35 @@ class AuthNeedsAccountPicker extends AuthState {
   List<Object?> get props => [savedAccounts.length];
 }
 
-/// An error message to display (shown via SnackBar or inline).
+/// A global error message (login failure, session refresh failure, etc.).
 class AuthFailureState extends AuthState {
   final String message;
 
   const AuthFailureState(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
+
+/// Invitation accepted successfully.
+/// PendingActivationPage listens for this to stop its local spinner
+/// and show a success snackbar. AuthBloc then follows up with
+/// AuthAuthenticated which causes the router to navigate away.
+class AuthInvitationAccepted extends AuthState {
+  final String orgName;
+  const AuthInvitationAccepted({required this.orgName});
+
+  @override
+  List<Object?> get props => [orgName];
+}
+
+/// Invitation acceptance failed (bad token, expired, already used, 500).
+/// PendingActivationPage listens for this to stop its local spinner
+/// and show an error message inline — without disrupting the global
+/// AuthLoading / AuthAuthenticated state machine.
+class AuthInvitationFailed extends AuthState {
+  final String message;
+  const AuthInvitationFailed(this.message);
 
   @override
   List<Object?> get props => [message];

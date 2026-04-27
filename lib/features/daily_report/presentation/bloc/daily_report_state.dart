@@ -1,5 +1,4 @@
 ﻿import '../../domain/entities/daily_report_entity.dart';
-import '../../../visit/domain/entities/visit_entity.dart';
 
 abstract class DailyReportState {}
 

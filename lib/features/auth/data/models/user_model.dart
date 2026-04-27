@@ -57,6 +57,7 @@ class UserModel extends UserEntity {
     required super.hasActiveSubscription,
     required super.subscriptionStatus,
     super.createdAt,
+    super.orgId, // ← ADD THIS
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -74,12 +75,9 @@ class UserModel extends UserEntity {
       primaryRole = roles.first;
     }
 
-    // API returns 'username' — use as fallback when 'name' is absent
     final rawName = json['name'] as String? ?? '';
     final rawUsername = json['username'] as String?;
-    final effectiveName = rawName.isNotEmpty
-        ? rawName
-        : (rawUsername ?? '');
+    final effectiveName = rawName.isNotEmpty ? rawName : (rawUsername ?? '');
 
     return UserModel(
       id: json['id'].toString(),
@@ -88,25 +86,20 @@ class UserModel extends UserEntity {
       name: effectiveName,
       email: json['email'] as String,
       phone: json['phone'] as String?,
-
+      orgId: json['org_id']?.toString(), // ← ADD THIS — reads from /auth/me
       isActive:
           json['is_active'] == true ||
           json['is_active'] == 1 ||
           json['status'] == 'active',
-
       hasActiveSubscription:
           json['has_active_subscription'] == true ||
           json['has_active_subscription'] == 1,
-
       emailVerifiedAt: json['email_verified_at'] != null
           ? DateTime.tryParse(json['email_verified_at'].toString())
           : null,
-
       primaryRole: primaryRole,
       roles: roles,
-
       subscriptionStatus: json['subscription_status'] as String? ?? 'none',
-
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString())
           : null,
@@ -120,6 +113,7 @@ class UserModel extends UserEntity {
     'name': name,
     'email': email,
     'phone': phone,
+    'org_id': orgId, // ← ADD THIS — persisted in secure storage
     'is_active': isActive,
     'email_verified_at': emailVerifiedAt?.toIso8601String(),
     'primary_role': primaryRole == null

@@ -52,4 +52,11 @@ abstract class AuthRepository {
   /// Fetch fresh user data + roles from the API for the active account
   /// and update the stored session.
   Future<Either<Failure, AccountSession>> refreshSession();
+
+  /// Accept an org invitation using the token received via email.
+  /// On success returns the raw membership map from the server.
+  /// The caller should trigger a session refresh afterwards so the
+  /// router re-evaluates org context and navigates away from
+  /// PendingActivationPage.
+  Future<Either<Failure, Map<String, dynamic>>> acceptInvitation(String token);
 }

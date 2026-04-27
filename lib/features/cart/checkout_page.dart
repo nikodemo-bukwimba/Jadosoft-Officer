@@ -4,9 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jadosoft_officer/app/routes/app_router.dart';
 import 'package:jadosoft_officer/features/order/presentation/bloc/order_bloc.dart';
-import 'package:jadosoft_officer/features/order/presentation/bloc/order_event.dart';
 import 'package:jadosoft_officer/features/order/presentation/bloc/order_state.dart';
-import 'package:jadosoft_officer/features/order/domain/usecases/create_order_usecase.dart';
 import 'package:jadosoft_officer/features/cart/cart_cubit.dart';
 
 class CheckoutPage extends StatefulWidget {
@@ -32,9 +30,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (!_formKey.currentState!.validate()) return;
     if (cart.isEmpty) return;
     setState(() => _placing = true);
-
-    final orderBloc = context.read<OrderBloc>();
-    final notes = 'Phone: ${_phoneCtrl.text.trim()} | Provider: $_provider';
 
     // if (cart.items.length == 1) {
     //   orderBloc.add(OrderCreateRequested(

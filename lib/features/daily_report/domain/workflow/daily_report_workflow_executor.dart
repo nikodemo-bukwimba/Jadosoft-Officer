@@ -81,5 +81,5 @@ class DailyReportWorkflowExecutor {
     }
   }
 
-  void _emit(DailyReportDomainEvent event) => _emittedEvents.add(event);
+
 }

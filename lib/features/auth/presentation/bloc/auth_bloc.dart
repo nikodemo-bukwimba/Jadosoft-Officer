@@ -1,6 +1,8 @@
-﻿import 'package:flutter_bloc/flutter_bloc.dart';
+﻿// auth_bloc.dart
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/account_session.dart';
+import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/auth_usecases.dart';
 import '../../domain/usecases/login_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
@@ -9,7 +11,6 @@ import '../../domain/usecases/switch_account_usecase.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 import '../../../../core/context/org_context.dart';
-import '../../../../core/constants/app_constants.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final LoginUseCase _login;
@@ -21,6 +22,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final GetSavedAccountsUseCase _getSavedAccounts;
   final RefreshSessionUseCase _refreshSession;
   final OrgContext _orgContext;
+  final AuthRepository _authRepository;
 
   AuthBloc({
     required LoginUseCase login,
@@ -32,16 +34,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required GetSavedAccountsUseCase getSavedAccounts,
     required RefreshSessionUseCase refreshSession,
     required OrgContext orgContext,
-  }) : _login = login,
-       _register = register,
-       _logout = logout,
-       _logoutAccount = logoutAccount,
-       _switchAccount = switchAccount,
-       _getActiveSession = getActiveSession,
-       _getSavedAccounts = getSavedAccounts,
-       _refreshSession = refreshSession,
-       _orgContext = orgContext,
-       super(AuthInitial()) {
+    required AuthRepository authRepository,
+  })  : _login = login,
+        _register = register,
+        _logout = logout,
+        _logoutAccount = logoutAccount,
+        _switchAccount = switchAccount,
+        _getActiveSession = getActiveSession,
+        _getSavedAccounts = getSavedAccounts,
+        _refreshSession = refreshSession,
+        _orgContext = orgContext,
+        _authRepository = authRepository,
+        super(AuthInitial()) {
     on<AuthCheckRequested>(_onCheckRequested);
     on<AuthLoginRequested>(_onLoginRequested);
     on<AuthRegisterRequested>(_onRegisterRequested);
@@ -50,23 +54,33 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSwitchAccountRequested>(_onSwitchAccountRequested);
     on<AuthAccountsRefreshRequested>(_onAccountsRefreshRequested);
     on<AuthSessionRefreshRequested>(_onSessionRefreshRequested);
+    on<AuthInvitationAcceptRequested>(_onInvitationAcceptRequested);
   }
 
-  Future<void> _applyOrgContext(AccountSession session) async {
-    final slug = session.user.primaryRole?.slug.toLowerCase() ?? '';
+  // ── Org context helper ────────────────────────────────────────
 
+  Future<void> _applyOrgContext(AccountSession session) async {
+    final user = session.user;
+    final resolvedOrgId = user.orgId;
+
+    if (resolvedOrgId == null || resolvedOrgId.isEmpty) {
+      await _orgContext.clear();
+      return;
+    }
+
+    final slug = user.primaryRole?.slug.toLowerCase() ?? '';
     final role = slug == 'branch_manager'
         ? OrgRole.branchAdmin
         : slug.contains('officer') || slug == 'junior_officer'
-        ? OrgRole.fieldOfficer
-        : OrgRole.orgAdmin; // owner, admin, super → orgAdmin
+            ? OrgRole.fieldOfficer
+            : OrgRole.orgAdmin;
 
     await _orgContext.setRootOrg(
-      id: AppConstants.orgId,
-      name: 'Barick Pharmacy',
+      id: resolvedOrgId,
+      name: user.name,
       role: role,
-      actorId: session.user.actorId,
-      actorName: session.user.name,
+      actorId: user.actorId,
+      actorName: user.name,
     );
   }
 
@@ -79,6 +93,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
     return [active, ...accounts];
   }
+
+  // ── Handlers ──────────────────────────────────────────────────
 
   Future<void> _onCheckRequested(
     AuthCheckRequested event,
@@ -263,7 +279,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _applyOrgContext(newSession); // was _populateOrgContext
+        await _applyOrgContext(newSession);
         emit(
           AuthAuthenticated(
             activeSession: newSession,
@@ -325,6 +341,61 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             activeSession: session,
             savedAccounts: _ensureActiveIncluded(session, raw),
           ),
+        );
+      },
+    );
+  }
+
+  // ── Invitation acceptance ─────────────────────────────────────
+  // DELIBERATELY does NOT emit AuthLoading — the page owns its own
+  // loading spinner via local StatefulWidget state (_accepting flag).
+  // This prevents the global UI from locking up on 500/404 errors.
+  //
+  // States emitted:
+  //   AuthInvitationAccepted  → page shows success snackbar, then
+  //                             session refresh → AuthAuthenticated
+  //                             → router navigates away.
+  //   AuthInvitationFailed    → page shows error inline and re-enables
+  //                             the button. No global state disruption.
+  Future<void> _onInvitationAcceptRequested(
+    AuthInvitationAcceptRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final result = await _authRepository.acceptInvitation(event.token);
+
+    await result.fold(
+      // ── Failure: emit dedicated failure state (not AuthFailureState)
+      // so only PendingActivationPage reacts, not other listeners.
+      (failure) async => emit(AuthInvitationFailed(failure.message)),
+
+      // ── Success
+      (membership) async {
+        final orgName =
+            (membership['organization']?['name'] as String?) ?? 'Organization';
+
+        // Step 1: notify the page.
+        emit(AuthInvitationAccepted(orgName: orgName));
+
+        // Step 2: refresh session → /auth/me now returns the org context
+        // → _applyOrgContext sets the org → router sees AuthAuthenticated
+        // with a valid org and navigates away from PendingActivationPage.
+        final refreshResult = await _refreshSession(NoParams());
+        await refreshResult.fold(
+          (failure) async => emit(AuthInvitationFailed(failure.message)),
+          (session) async {
+            final accountsResult = await _getSavedAccounts(NoParams());
+            final raw = accountsResult.fold<List<AccountSession>>(
+              (_) => <AccountSession>[],
+              (List<AccountSession> a) => a,
+            );
+            await _applyOrgContext(session);
+            emit(
+              AuthAuthenticated(
+                activeSession: session,
+                savedAccounts: _ensureActiveIncluded(session, raw),
+              ),
+            );
+          },
         );
       },
     );

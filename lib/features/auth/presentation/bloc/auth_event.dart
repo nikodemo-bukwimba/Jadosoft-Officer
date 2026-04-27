@@ -17,10 +17,6 @@ class AuthLoginRequested extends AuthEvent {
 }
 
 /// User submitted the registration form.
-///
-/// [name]     — display name shown in the UI (collected from user)
-/// [username] — auto-generated from [name], sent to API
-///              e.g. "John Mwangi" → "john_mwangi_4j2k"
 class AuthRegisterRequested extends AuthEvent {
   final String name;
   final String username;
@@ -57,3 +53,11 @@ class AuthAccountsRefreshRequested extends AuthEvent {}
 
 /// Refresh the active session data from the API.
 class AuthSessionRefreshRequested extends AuthEvent {}
+
+/// User submitted an invitation token from PendingActivationPage.
+/// The page manages its own loading indicator — AuthBloc does NOT
+/// emit AuthLoading for this event to avoid disrupting global UI state.
+class AuthInvitationAcceptRequested extends AuthEvent {
+  final String token;
+  AuthInvitationAcceptRequested(this.token);
+}

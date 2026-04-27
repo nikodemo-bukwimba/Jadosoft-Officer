@@ -1,0 +1,3156 @@
+﻿// ================================================================
+// features_promotion_source.txt
+// Project Type : Flutter/Dart
+// Generated    : 2026-04-27 16:39:14
+// Files        : 27
+// Usage        : Upload to Claude Project documents as reference.
+// ================================================================
+
+// === FILE: lib/features/promotion/data/datasources/promotion_mock_datasource.dart ===
+// import '../models/promotion_model.dart';
+// import 'promotion_remote_datasource.dart';
+
+// class PromotionMockDataSource implements PromotionRemoteDataSource {
+//   final List<Map<String, dynamic>> _store = [
+//     {
+//       'id': 'promo-001',
+//       'title': 'October Antibiotics Campaign',
+//       'description':
+//           'Special discounts on all antibiotic products for October. Target pharmacies in Mbeya and surrounding regions.',
+//       'product_ids': ['prod-001', 'prod-002', 'prod-003'],
+//       'start_date': '2025-10-01T00:00:00.000Z',
+//       'end_date': '2025-10-31T23:59:59.000Z',
+//       'channels': ['sms', 'whatsapp'],
+//       'status': 'active',
+//       'target_count': 24,
+//       'broadcast_sent_at': '2025-10-01T08:00:00.000Z',
+//       'created_at': '2025-09-28T10:00:00.000Z',
+//     },
+//     {
+//       'id': 'promo-002',
+//       'title': 'New Vitamins & Supplements Line',
+//       'description':
+//           'Introducing our new range of vitamins and dietary supplements. Inform all customers about the new catalogue.',
+//       'product_ids': ['prod-004', 'prod-005'],
+//       'start_date': '2025-10-14T00:00:00.000Z',
+//       'end_date': '2025-10-28T23:59:59.000Z',
+//       'channels': ['whatsapp'],
+//       'status': 'active',
+//       'target_count': 24,
+//       'broadcast_sent_at': '2025-10-14T09:00:00.000Z',
+//       'created_at': '2025-10-10T14:30:00.000Z',
+//     },
+//     {
+//       'id': 'promo-003',
+//       'title': 'September Malaria Season Promo',
+//       'description':
+//           'Promotional pricing on malaria prevention and treatment products ahead of the rainy season.',
+//       'product_ids': ['prod-002', 'prod-006'],
+//       'start_date': '2025-09-01T00:00:00.000Z',
+//       'end_date': '2025-09-30T23:59:59.000Z',
+//       'channels': ['sms', 'whatsapp'],
+//       'status': 'ended',
+//       'target_count': 21,
+//       'broadcast_sent_at': '2025-09-01T07:30:00.000Z',
+//       'created_at': '2025-08-27T09:00:00.000Z',
+//     },
+//     {
+//       'id': 'promo-004',
+//       'title': 'Ramadhan Health Package',
+//       'description':
+//           'Special health package pricing for pharmacies during Ramadhan. Includes vitamins, supplements and ORS products.',
+//       'product_ids': ['prod-004', 'prod-005', 'prod-007'],
+//       'start_date': '2025-11-01T00:00:00.000Z',
+//       'end_date': '2025-11-30T23:59:59.000Z',
+//       'channels': ['sms', 'whatsapp'],
+//       'status': 'draft',
+//       'target_count': 0,
+//       'broadcast_sent_at': null,
+//       'created_at': '2025-10-12T16:00:00.000Z',
+//     },
+//     {
+//       'id': 'promo-005',
+//       'title': 'Flash Sale — Pain Relief Products',
+//       'description': 'One-week flash sale on pain relief and anti-inflammatory products.',
+//       'product_ids': ['prod-001', 'prod-003'],
+//       'start_date': '2025-10-07T00:00:00.000Z',
+//       'end_date': '2025-10-14T23:59:59.000Z',
+//       'channels': ['sms'],
+//       'status': 'cancelled',
+//       'target_count': 0,
+//       'broadcast_sent_at': null,
+//       'created_at': '2025-10-05T11:00:00.000Z',
+//     },
+//   ];
+
+//   // Mock product name lookup (mirrors product mock data)
+//   static const Map<String, String> _productNames = {
+//     'prod-001': 'Amoxicillin 500mg Capsules',
+//     'prod-002': 'Artemether/Lumefantrine 20/120mg',
+//     'prod-003': 'Ibuprofen 400mg Tablets',
+//     'prod-004': 'Vitamin C 1000mg Effervescent',
+//     'prod-005': 'Multivitamin & Minerals Complex',
+//     'prod-006': 'Metronidazole 400mg Tablets',
+//     'prod-007': 'Oral Rehydration Salts (ORS)',
+//   };
+
+//   static String productName(String id) =>
+//       _productNames[id] ?? id;
+
+//   // Simulated total customer count for broadcast
+//   static const int _totalCustomers = 24;
+
+//   int _idCounter = 6;
+
+//   Future<void> _delay() =>
+//       Future.delayed(const Duration(milliseconds: 450));
+
+//   /// Simulates the L3 workflow broadcast side effect.
+//   /// In production the backend calls SMS + WhatsApp gateways.
+//   /// Returns a summary of what would be sent.
+//   Map<String, dynamic> _simulateBroadcast(
+//       List<String> channels, List<String> productIds) {
+//     return {
+//       'target_count': _totalCustomers,
+//       'broadcast_sent_at': DateTime.now().toIso8601String(),
+//       'channels_dispatched': channels,
+//       'products_included': productIds.length,
+//       'sms_queued': channels.contains('sms') ? _totalCustomers : 0,
+//       'whatsapp_queued':
+//           channels.contains('whatsapp') ? _totalCustomers : 0,
+//     };
+//   }
+
+//   @override
+//   Future<List<PromotionModel>> getAll() async {
+//     await _delay();
+//     final sorted = List<Map<String, dynamic>>.from(_store)
+//       ..sort((a, b) => (b['created_at'] as String)
+//           .compareTo(a['created_at'] as String));
+//     return sorted.map(PromotionModel.fromJson).toList();
+//   }
+
+//   @override
+//   Future<PromotionModel> getById(String id) async {
+//     await _delay();
+//     final item = _store.firstWhere(
+//       (e) => e['id'] == id,
+//       orElse: () => throw Exception('Promotion not found'),
+//     );
+//     return PromotionModel.fromJson(item);
+//   }
+
+//   @override
+//   Future<PromotionModel> create(Map<String, dynamic> data) async {
+//     await _delay();
+//     final id = 'promo-${_idCounter.toString().padLeft(3, '0')}';
+//     _idCounter++;
+//     final newItem = {
+//       'id': id,
+//       'title': data['title'] ?? '',
+//       'description': data['description'],
+//       'product_ids': data['product_ids'] ?? [],
+//       'start_date': data['start_date'] ??
+//           DateTime.now().toIso8601String(),
+//       'end_date': data['end_date'] ??
+//           DateTime.now()
+//               .add(const Duration(days: 7))
+//               .toIso8601String(),
+//       'channels': data['channels'] ?? ['sms'],
+//       'status': 'draft',
+//       'target_count': 0,
+//       'broadcast_sent_at': null,
+//       'created_at': DateTime.now().toIso8601String(),
+//     };
+//     _store.add(newItem);
+//     return PromotionModel.fromJson(newItem);
+//   }
+
+//   @override
+//   Future<PromotionModel> update(
+//       String id, Map<String, dynamic> data) async {
+//     await _delay();
+//     final index = _store.indexWhere((e) => e['id'] == id);
+//     if (index == -1) throw Exception('Promotion not found');
+
+//     // L3 Workflow: if transitioning to active, simulate broadcast
+//     if (data['status'] == 'active') {
+//       final broadcast = _simulateBroadcast(
+//         List<String>.from(
+//             _store[index]['channels'] as List? ?? []),
+//         List<String>.from(
+//             _store[index]['product_ids'] as List? ?? []),
+//       );
+//       data = {
+//         ...data,
+//         'target_count': broadcast['target_count'],
+//         'broadcast_sent_at': broadcast['broadcast_sent_at'],
+//       };
+//     }
+
+//     _store[index] = {..._store[index], ...data};
+//     return PromotionModel.fromJson(_store[index]);
+//   }
+
+//   @override
+//   Future<void> delete(String id) async {
+//     await _delay();
+//     _store.removeWhere((e) => e['id'] == id);
+//   }
+// }
+
+// === FILE: lib/features/promotion/data/datasources/promotion_remote_datasource.dart ===
+// officer app promotion_remote_datasource.dart
+// ─────────────────────────────────────────────────────────────
+// Officer app — read-only access to published promotions.
+//
+// Nexora endpoints used:
+//   GET  /api/v1/pharma/orgs/{orgId}/product-updates  → getAll()
+//   GET  /api/v1/pharma/product-updates/{id}          → getById()
+//
+// Officers only see promotions that have been broadcast (sent status).
+// Create / update / delete are not permitted for officers.
+//
+// Status mapping (Nexora → local):
+//   draft           → draft
+//   sending | sent  → active
+//   failed          → cancelled
+// ─────────────────────────────────────────────────────────────
+
+import 'package:dio/dio.dart';
+import '../../../../core/context/org_context.dart';
+import '../../../../core/error/exceptions.dart';
+import '../models/promotion_model.dart';
+
+abstract class PromotionRemoteDataSource {
+  Future<List<PromotionModel>> getAll();
+  Future<PromotionModel> getById(String id);
+  Future<PromotionModel> create(Map<String, dynamic> data);
+  Future<PromotionModel> update(String id, Map<String, dynamic> data);
+  Future<void> delete(String id);
+}
+
+class PromotionRemoteDataSourceImpl implements PromotionRemoteDataSource {
+  final Dio _dio;
+  final OrgContext _orgContext;
+
+  PromotionRemoteDataSourceImpl({
+    required Dio dio,
+    required OrgContext orgContext,
+  })  : _dio = dio,
+        _orgContext = orgContext;
+
+  String get _base =>
+      '/pharma/orgs/${_orgContext.effectiveOrgId}/product-updates';
+
+  // ── Nexora response → PromotionModel ──────────────────────
+
+  PromotionModel _fromNexora(Map<String, dynamic> j) {
+    final meta = (j['metadata'] as Map<String, dynamic>?) ?? {};
+
+    final channels = <String>[
+      if (j['send_sms'] == true) 'sms',
+      if (j['send_whatsapp'] == true) 'whatsapp',
+      if (j['send_in_app'] == true) 'in_app',
+    ];
+
+    final localStatus = _mapStatus(j['status'] as String? ?? 'draft');
+
+    return PromotionModel(
+      id: j['id']?.toString() ?? '',
+      title: j['title'] as String? ?? '',
+      description: j['body'] as String?,
+      productIds: List<String>.from((j['product_ids'] as List?) ?? []),
+      startDate: meta['start_date'] != null
+          ? DateTime.tryParse(meta['start_date'] as String) ?? DateTime.now()
+          : DateTime.now(),
+      endDate: meta['end_date'] != null
+          ? DateTime.tryParse(meta['end_date'] as String) ??
+              DateTime.now().add(const Duration(days: 7))
+          : DateTime.now().add(const Duration(days: 7)),
+      channels: channels,
+      status: localStatus,
+      createdAt: j['created_at'] != null
+          ? DateTime.tryParse(j['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      targetCount: j['total_recipients'] as int? ?? 0,
+      broadcastSentAt: j['sent_at'] != null
+          ? DateTime.tryParse(j['sent_at'].toString())
+          : null,
+    );
+  }
+
+  String _mapStatus(String s) => switch (s) {
+        'sending' || 'sent' => 'active',
+        'failed' => 'cancelled',
+        _ => s, // 'draft' passes through
+      };
+
+  Map<String, dynamic> _unwrap(dynamic raw, String key) {
+    if (raw is Map<String, dynamic>) {
+      if (raw.containsKey(key)) return raw[key] as Map<String, dynamic>;
+      if (raw.containsKey('data') && raw['data'] is Map) {
+        return raw['data'] as Map<String, dynamic>;
+      }
+      return raw;
+    }
+    return {};
+  }
+
+  String _msg(DioException e) {
+    final data = e.response?.data;
+    if (data is Map<String, dynamic> && data['message'] is String) {
+      return data['message'] as String;
+    }
+    return 'An error occurred. Please try again.';
+  }
+
+  // ── Interface ──────────────────────────────────────────────
+
+  @override
+  Future<List<PromotionModel>> getAll() async {
+    try {
+      // Officers see only broadcast (sent) promotions
+      final res = await _dio.get(
+        _base,
+        queryParameters: {'per_page': 100, 'status': 'sent'},
+      );
+      final raw = res.data;
+      final List<dynamic> items = raw is Map
+          ? (raw['data'] ?? raw['updates'] ?? []) as List
+          : raw as List;
+      return items.cast<Map<String, dynamic>>().map(_fromNexora).toList();
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    } catch (e) {
+      throw ServerException(e.toString());
+    }
+  }
+
+  @override
+  Future<PromotionModel> getById(String id) async {
+    try {
+      final res = await _dio.get('/pharma/product-updates/$id');
+      return _fromNexora(_unwrap(res.data, 'update'));
+    } on DioException catch (e) {
+      throw ServerException(_msg(e), statusCode: e.response?.statusCode);
+    } catch (e) {
+      throw ServerException(e.toString());
+    }
+  }
+
+  // Officers cannot create / update / delete promotions
+  @override
+  Future<PromotionModel> create(Map<String, dynamic> data) async =>
+      throw ServerException('Not permitted', statusCode: 403);
+
+  @override
+  Future<PromotionModel> update(String id, Map<String, dynamic> data) async =>
+      throw ServerException('Not permitted', statusCode: 403);
+
+  @override
+  Future<void> delete(String id) async =>
+      throw ServerException('Not permitted', statusCode: 403);
+}
+
+// === FILE: lib/features/promotion/data/models/promotion_model.dart ===
+import '../../domain/entities/promotion_entity.dart';
+
+class PromotionModel extends PromotionEntity {
+  final int targetCount;
+  final DateTime? broadcastSentAt;
+
+  const PromotionModel({
+    required super.id,
+    required super.title,
+    super.description,
+    required super.productIds,
+    required super.startDate,
+    required super.endDate,
+    required super.channels,
+    required super.status,
+    required super.createdAt,
+    this.targetCount = 0,
+    this.broadcastSentAt,
+  });
+
+  factory PromotionModel.fromJson(Map<String, dynamic> json) {
+    return PromotionModel(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String?,
+      productIds: List<String>.from(
+          (json['product_ids'] as List?) ?? []),
+      startDate: json['start_date'] != null
+          ? DateTime.tryParse(json['start_date'] as String) ??
+              DateTime.now()
+          : DateTime.now(),
+      endDate: json['end_date'] != null
+          ? DateTime.tryParse(json['end_date'] as String) ??
+              DateTime.now()
+          : DateTime.now(),
+      channels: List<String>.from(
+          (json['channels'] as List?) ?? []),
+      status: json['status'] as String? ?? 'draft',
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String) ??
+              DateTime.now()
+          : DateTime.now(),
+      targetCount: json['target_count'] as int? ?? 0,
+      broadcastSentAt: json['broadcast_sent_at'] != null
+          ? DateTime.tryParse(json['broadcast_sent_at'] as String)
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'description': description,
+        'product_ids': productIds,
+        'start_date': startDate.toIso8601String(),
+        'end_date': endDate.toIso8601String(),
+        'channels': channels,
+        'status': status,
+        'created_at': createdAt.toIso8601String(),
+        'target_count': targetCount,
+        'broadcast_sent_at': broadcastSentAt?.toIso8601String(),
+      };
+
+  static PromotionModel fromEntity(PromotionEntity e) {
+    if (e is PromotionModel) return e;
+    return PromotionModel(
+      id: e.id,
+      title: e.title,
+      description: e.description,
+      productIds: e.productIds,
+      startDate: e.startDate,
+      endDate: e.endDate,
+      channels: e.channels,
+      status: e.status,
+      createdAt: e.createdAt,
+    );
+  }
+}
+
+// === FILE: lib/features/promotion/data/repositories/promotion_repository_impl.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/repositories/promotion_repository.dart';
+import '../models/promotion_model.dart';
+import '../datasources/promotion_remote_datasource.dart';
+
+class PromotionRepositoryImpl implements PromotionRepository {
+  final PromotionRemoteDataSource _remoteDataSource;
+
+  PromotionRepositoryImpl({
+    required PromotionRemoteDataSource remoteDataSource,
+  })  :         _remoteDataSource = remoteDataSource;
+
+  @override
+  Future<Either<Failure, List<PromotionEntity>>> getAll() async {
+    try {
+      final result = await _remoteDataSource.getAll();
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, PromotionEntity>> getById(String id) async {
+    try {
+      final result = await _remoteDataSource.getById(id);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, PromotionEntity>> create(PromotionEntity entity) async {
+    try {
+      final model = PromotionModel.fromEntity(entity);
+      final result = await _remoteDataSource.create(model.toJson());
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, PromotionEntity>> update(PromotionEntity entity) async {
+    try {
+      final model = PromotionModel.fromEntity(entity);
+      final result = await _remoteDataSource.update(entity.id, model.toJson());
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> delete(String id) async {
+    try {
+      await _remoteDataSource.delete(id);
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+}
+
+
+// === FILE: lib/features/promotion/domain/entities/promotion_entity.dart ===
+import 'package:equatable/equatable.dart';
+import '../value_objects/promotion_status.dart';
+
+class PromotionEntity extends Equatable {
+  final String id;
+  final String title;
+  final String? description;
+  final List<String> productIds;
+  final DateTime startDate;
+  final DateTime endDate;
+  final List<String> channels;
+  final String status;
+  final DateTime createdAt;
+
+  const PromotionEntity({
+    required this.id,
+    required this.title,
+    this.description,
+    required this.productIds,
+    required this.startDate,
+    required this.endDate,
+    required this.channels,
+    required this.status,
+    required this.createdAt,
+  });
+
+  PromotionEntity copyWith({
+    String? id,
+    String? title,
+    String? description,
+    List<String>? productIds,
+    DateTime? startDate,
+    DateTime? endDate,
+    List<String>? channels,
+    String? status,
+    DateTime? createdAt,
+  }) {
+    return PromotionEntity(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      productIds: productIds ?? this.productIds,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      channels: channels ?? this.channels,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, title, description, productIds, startDate, endDate, channels, status, createdAt];
+}
+
+
+// === FILE: lib/features/promotion/domain/events/promotion_domain_events.dart ===
+import '../entities/promotion_entity.dart';
+
+/// Base class for all Promotion domain events.
+abstract class PromotionDomainEvent {
+  final String entityId;
+  final Map<String, dynamic>? payload;
+  final DateTime occurredAt;
+
+  PromotionDomainEvent({
+    required this.entityId,
+    this.payload,
+    DateTime? occurredAt,
+  }) : occurredAt = occurredAt ?? DateTime.now();
+
+  String get name;
+
+  Map<String, dynamic> toMap() => {
+    'event':      name,
+    'entityId':   entityId,
+    'occurredAt': occurredAt.toIso8601String(),
+    if (payload != null) 'payload': payload,
+  };
+}
+
+class PromotionCreatedEvent extends PromotionDomainEvent {
+  PromotionCreatedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'promotion.created';
+}
+
+class PromotionUpdatedEvent extends PromotionDomainEvent {
+  PromotionUpdatedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'promotion.updated';
+}
+
+class PromotionStatusChangedEvent extends PromotionDomainEvent {
+  final String fromStatus;
+  final String toStatus;
+
+  PromotionStatusChangedEvent({
+    required super.entityId,
+    required this.fromStatus,
+    required this.toStatus,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'promotion.status_changed';
+
+  @override
+  Map<String, dynamic> toMap() => {
+    ...super.toMap(),
+    'fromStatus': fromStatus,
+    'toStatus':   toStatus,
+  };
+}
+
+class PromotionDeletedEvent extends PromotionDomainEvent {
+  PromotionDeletedEvent({required super.entityId, super.payload, super.occurredAt});
+
+  @override
+  String get name => 'promotion.deleted';
+}
+
+class PromotionBroadcastsmsEvent extends PromotionDomainEvent {
+  PromotionBroadcastsmsEvent({
+    required super.entityId,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'broadcastSms';
+}
+
+class PromotionBroadcastwhatsappEvent extends PromotionDomainEvent {
+  PromotionBroadcastwhatsappEvent({
+    required super.entityId,
+    super.payload,
+    super.occurredAt,
+  });
+
+  @override
+  String get name => 'broadcastWhatsApp';
+}
+
+
+// === FILE: lib/features/promotion/domain/guards/promotion_transition_guard.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../value_objects/promotion_status.dart';
+
+class PromotionTransitionGuard {
+  /// Validates that the transition from [current] to [target] is allowed.
+  /// Returns Right(target) if valid, Left(Failure) if not.
+  Either<Failure, PromotionStatus> validate({
+    required PromotionStatus current,
+    required PromotionStatus target,
+  }) {
+    if (!current.canTransitionTo(target)) {
+      return Left(ValidationFailure(
+        'Cannot transition from ${current.displayName} to ${target.displayName}',
+      ));
+    }
+
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Add business rule checks here, e.g.:
+    //   if (target == PromotionStatus.approved && !hasManagerRole) {
+    //     return Left(ValidationFailure('Manager approval required'));
+    //   }
+    // -- END CUSTOMIZATION ZONE --
+
+    return Right(target);
+  }
+}
+
+
+// === FILE: lib/features/promotion/domain/repositories/promotion_repository.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/promotion_entity.dart';
+
+abstract class PromotionRepository {
+  Future<Either<Failure, List<PromotionEntity>>> getAll();
+  Future<Either<Failure, PromotionEntity>>       getById(String id);
+  Future<Either<Failure, PromotionEntity>>       create(PromotionEntity entity);
+  Future<Either<Failure, PromotionEntity>>       update(PromotionEntity entity);
+  Future<Either<Failure, void>>                 delete(String id);
+}
+
+
+// === FILE: lib/features/promotion/domain/services/promotion_domain_service.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/promotion_entity.dart';
+import '../guards/promotion_transition_guard.dart';
+import '../repositories/promotion_repository.dart';
+import '../value_objects/promotion_status.dart';
+
+class PromotionDomainService {
+  final PromotionRepository repository;
+  final PromotionTransitionGuard guard;
+
+  PromotionDomainService({
+    required this.repository,
+    required this.guard,
+  });
+
+  /// Performs a status transition: load, guard, apply, persist.
+  Future<Either<Failure, PromotionEntity>> transition({
+    required String id,
+    required PromotionStatus targetStatus,
+  }) async {
+    // 1. Load
+    final loadResult = await repository.getById(id);
+    if (loadResult.isLeft()) return loadResult;
+    final entity = loadResult.getOrElse(() => throw StateError('unreachable'));
+
+    // 2. Guard
+final guardResult = guard.validate(
+  current: PromotionStatusX.fromString(entity.status),
+  target:  targetStatus,
+);
+    if (guardResult.isLeft()) {
+      return guardResult.fold((f) => Left(f), (_) => throw StateError('unreachable'));
+    }
+    final validTarget = guardResult.getOrElse(() => throw StateError('unreachable'));
+
+    // 3. Apply + Persist
+    final updated = entity.copyWith(status: validTarget.name);
+    return repository.update(updated);
+  }
+}
+
+
+// === FILE: lib/features/promotion/domain/usecases/create_promotion_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/promotion_entity.dart';
+import '../repositories/promotion_repository.dart';
+
+class CreatePromotionParams {
+  final String title;
+  final String? description;
+  final List<String> productIds;
+  final DateTime startDate;
+  final DateTime endDate;
+  final List<String> channels;
+
+  const CreatePromotionParams({
+    required this.title,
+    this.description,
+    required this.productIds,
+    required this.startDate,
+    required this.endDate,
+    required this.channels,
+  });
+}
+
+class CreatePromotionUseCase implements UseCase<PromotionEntity, CreatePromotionParams> {
+  final PromotionRepository repository;
+  CreatePromotionUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, PromotionEntity>> call(CreatePromotionParams p) async {
+    // -- Validation gate --
+    if (p.title.trim().isEmpty) {
+      return const Left(ValidationFailure('Promotion title is required'));
+    }
+    if (p.title.trim().length < 3) {
+      return const Left(ValidationFailure('Title must be at least 3 characters'));
+    }
+
+    return repository.create(
+      PromotionEntity(
+        id: '',
+        title: p.title.trim(),
+        description: p.description?.trim(),
+        productIds: p.productIds,
+        startDate: p.startDate,
+        endDate: p.endDate,
+        channels: p.channels,
+        status: '',
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion/domain/usecases/delete_promotion_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../repositories/promotion_repository.dart';
+
+class DeletePromotionParams {
+  final String id;
+  const DeletePromotionParams({required this.id});
+}
+
+class DeletePromotionUseCase implements UseCase<void, DeletePromotionParams> {
+  final PromotionRepository repository;
+  DeletePromotionUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, void>> call(DeletePromotionParams p) =>
+      repository.delete(p.id);
+}
+
+
+// === FILE: lib/features/promotion/domain/usecases/get_all_promotion_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/promotion_entity.dart';
+import '../repositories/promotion_repository.dart';
+
+class GetAllPromotionUseCase implements UseCase<List<PromotionEntity>, NoParams> {
+  final PromotionRepository repository;
+  GetAllPromotionUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, List<PromotionEntity>>> call(NoParams _) =>
+      repository.getAll();
+}
+
+
+// === FILE: lib/features/promotion/domain/usecases/get_promotion_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/promotion_entity.dart';
+import '../repositories/promotion_repository.dart';
+
+class GetPromotionParams {
+  final String id;
+  const GetPromotionParams({required this.id});
+}
+
+class GetPromotionUseCase implements UseCase<PromotionEntity, GetPromotionParams> {
+  final PromotionRepository repository;
+  GetPromotionUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, PromotionEntity>> call(GetPromotionParams p) =>
+      repository.getById(p.id);
+}
+
+
+// === FILE: lib/features/promotion/domain/usecases/update_promotion_usecase.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../entities/promotion_entity.dart';
+import '../repositories/promotion_repository.dart';
+
+class UpdatePromotionParams {
+  final PromotionEntity entity;
+  const UpdatePromotionParams({required this.entity});
+}
+
+class UpdatePromotionUseCase implements UseCase<PromotionEntity, UpdatePromotionParams> {
+  final PromotionRepository repository;
+  UpdatePromotionUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, PromotionEntity>> call(UpdatePromotionParams p) async {
+    return repository.update(p.entity);
+  }
+}
+
+
+// === FILE: lib/features/promotion/domain/value_objects/promotion_status.dart ===
+import 'package:flutter/material.dart';
+
+enum PromotionStatus {
+  draft,
+  active,
+  ended,
+  cancelled,
+}
+
+extension PromotionStatusX on PromotionStatus {
+  static const Map<PromotionStatus, Set<PromotionStatus>> _transitions = {
+    PromotionStatus.draft:     {PromotionStatus.active, PromotionStatus.cancelled},
+    PromotionStatus.active:    {PromotionStatus.ended, PromotionStatus.cancelled},
+    PromotionStatus.ended:     {},
+    PromotionStatus.cancelled: {},
+  };
+
+  static const PromotionStatus initial = PromotionStatus.draft;
+
+  bool canTransitionTo(PromotionStatus target) =>
+      _transitions[this]?.contains(target) ?? false;
+
+  String get displayName => switch (this) {
+    PromotionStatus.draft     => 'Draft',
+    PromotionStatus.active    => 'Active',
+    PromotionStatus.ended     => 'Ended',
+    PromotionStatus.cancelled => 'Cancelled',
+  };
+
+  Color get color => switch (this) {
+    PromotionStatus.draft     => Colors.grey,
+    PromotionStatus.active    => Colors.green,
+    PromotionStatus.ended     => Colors.blue,
+    PromotionStatus.cancelled => Colors.red,
+  };
+
+  static PromotionStatus fromString(String? value) =>
+      PromotionStatus.values.firstWhere(
+        (e) => e.name == value,
+        orElse: () => PromotionStatus.draft,
+      );
+}
+
+// === FILE: lib/features/promotion/domain/workflow/promotion_workflow_executor.dart ===
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
+import '../entities/promotion_entity.dart';
+import '../events/promotion_domain_events.dart';
+
+class PromotionWorkflowExecutor {
+  final List<PromotionDomainEvent> _emittedEvents = [];
+
+  List<PromotionDomainEvent> get emittedEvents => List.unmodifiable(_emittedEvents);
+
+  void clearEvents() => _emittedEvents.clear();
+
+  /// Executes the full workflow for the given entity.
+  /// Steps run in order; on failure, completed steps are rolled back.
+  Future<Either<Failure, PromotionEntity>> execute(PromotionEntity entity) async {
+    _emittedEvents.clear();
+    final completedSteps = <String>[];
+    var current = entity;
+    Either<Failure, PromotionEntity> result;
+
+    // Step: Broadcast via SMS
+    result = await _broadcastSms(current);
+    if (result.isLeft()) {
+      await _rollback(entity, completedSteps);
+      return result;
+    }
+    current = result.getOrElse(() => current);
+    completedSteps.add('broadcastSms');
+    // Step: Broadcast via WhatsApp
+    result = await _broadcastWhatsApp(current);
+    if (result.isLeft()) {
+      await _rollback(entity, completedSteps);
+      return result;
+    }
+    current = result.getOrElse(() => current);
+    completedSteps.add('broadcastWhatsApp');
+
+    return Right(current);
+  }
+
+  /// Step: Broadcast via SMS
+  Future<Either<Failure, PromotionEntity>> _broadcastSms(PromotionEntity entity) async {
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Implement: Broadcast via SMS
+    // Return Right(entity) on success, Left(Failure) on failure.
+    // -- END CUSTOMIZATION ZONE --
+    return Right(entity);
+  }
+  /// Step: Broadcast via WhatsApp
+  Future<Either<Failure, PromotionEntity>> _broadcastWhatsApp(PromotionEntity entity) async {
+    // -- HUMAN CUSTOMIZATION ZONE --
+    // Implement: Broadcast via WhatsApp
+    // Return Right(entity) on success, Left(Failure) on failure.
+    // -- END CUSTOMIZATION ZONE --
+    return Right(entity);
+  }
+
+  Future<void> _rollback(PromotionEntity entity, List<String> completedSteps) async {
+    for (final step in completedSteps.reversed) {
+      switch (step) {
+      case 'broadcastSms': break; // TODO: rollback Broadcast via SMS
+      case 'broadcastWhatsApp': break; // TODO: rollback Broadcast via WhatsApp
+      }
+    }
+  }
+
+  void _emit(PromotionDomainEvent event) => _emittedEvents.add(event);
+}
+
+
+// === FILE: lib/features/promotion/presentation/bloc/promotion_bloc.dart ===
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/usecase/usecase.dart';
+import '../../domain/services/promotion_domain_service.dart';
+import '../../domain/usecases/create_promotion_usecase.dart';
+import '../../domain/usecases/delete_promotion_usecase.dart';
+import '../../domain/usecases/get_promotion_usecase.dart';
+import '../../domain/usecases/get_all_promotion_usecase.dart';
+import '../../domain/usecases/update_promotion_usecase.dart';
+import '../../domain/value_objects/promotion_status.dart';
+import 'promotion_event.dart';
+import 'promotion_state.dart';
+
+class PromotionBloc extends Bloc<PromotionEvent, PromotionState> {
+  final GetAllPromotionUseCase  getAllUseCase;
+  final GetPromotionUseCase     getUseCase;
+  final CreatePromotionUseCase  createUseCase;
+  final UpdatePromotionUseCase  updateUseCase;
+  final DeletePromotionUseCase  deleteUseCase;
+  final PromotionDomainService  domainService;
+
+  PromotionBloc({
+    required this.getAllUseCase,
+    required this.getUseCase,
+    required this.createUseCase,
+    required this.updateUseCase,
+    required this.deleteUseCase,
+    required this.domainService,
+  }) : super(PromotionInitial()) {
+    on<PromotionLoadAllRequested>(_onLoadAll);
+    on<PromotionLoadOneRequested>(_onLoadOne);
+    on<PromotionCreateRequested>(_onCreate);
+    on<PromotionUpdateRequested>(_onUpdate);
+    on<PromotionDeleteRequested>(_onDelete);
+    on<PromotionFormReset>((_, emit) => emit(PromotionInitial()));
+    on<PromotionActivateRequested>(_onActivate);
+    on<PromotionEndRequested>(_onEnd);
+    on<PromotionCancelRequested>(_onCancel);
+  }
+
+  Future<void> _onLoadAll(
+      PromotionLoadAllRequested event, Emitter<PromotionState> emit) async {
+    emit(PromotionLoading());
+    final result = await getAllUseCase(NoParams());
+    result.fold(
+      (f) => emit(PromotionFailure(f.message)),
+      (items) => items.isEmpty
+          ? emit(PromotionEmpty())
+          : emit(PromotionListLoaded(items)),
+    );
+  }
+
+  Future<void> _onLoadOne(
+      PromotionLoadOneRequested event, Emitter<PromotionState> emit) async {
+    emit(PromotionLoading());
+    final result = await getUseCase(GetPromotionParams(id: event.id));
+    result.fold(
+      (f) => emit(PromotionFailure(f.message)),
+      (item) => emit(PromotionDetailLoaded(item)),
+    );
+  }
+
+  Future<void> _onCreate(
+      PromotionCreateRequested event, Emitter<PromotionState> emit) async {
+    emit(PromotionLoading());
+    final result = await createUseCase(event.params);
+    result.fold(
+      (f) => emit(PromotionFailure(f.message)),
+      (_) => emit(PromotionOperationSuccess('Promotion created successfully')),
+    );
+  }
+
+  Future<void> _onUpdate(
+      PromotionUpdateRequested event, Emitter<PromotionState> emit) async {
+    emit(PromotionLoading());
+    final result = await updateUseCase(UpdatePromotionParams(entity: event.entity));
+    result.fold(
+      (f) => emit(PromotionFailure(f.message)),
+      (_) => emit(PromotionOperationSuccess('Promotion updated successfully')),
+    );
+  }
+
+  Future<void> _onDelete(
+      PromotionDeleteRequested event, Emitter<PromotionState> emit) async {
+    emit(PromotionLoading());
+    final result = await deleteUseCase(DeletePromotionParams(id: event.id));
+    result.fold(
+      (f) => emit(PromotionFailure(f.message)),
+      (_) => emit(PromotionOperationSuccess('Promotion deleted successfully')),
+    );
+  }
+
+  Future<void> _onActivate(
+      PromotionActivateRequested event, Emitter<PromotionState> emit) async {
+    emit(PromotionLoading());
+    final result = await domainService.transition(
+      id: event.id,
+      targetStatus: PromotionStatus.active,
+    );
+    result.fold(
+      (f) => emit(PromotionFailure(f.message)),
+      (entity) => emit(PromotionOperationSuccess(
+        'Activate Promotion successful',
+        updatedItem: entity,
+      )),
+    );
+  }
+  Future<void> _onEnd(
+      PromotionEndRequested event, Emitter<PromotionState> emit) async {
+    emit(PromotionLoading());
+    final result = await domainService.transition(
+      id: event.id,
+      targetStatus: PromotionStatus.ended,
+    );
+    result.fold(
+      (f) => emit(PromotionFailure(f.message)),
+      (entity) => emit(PromotionOperationSuccess(
+        'End Promotion successful',
+        updatedItem: entity,
+      )),
+    );
+  }
+  Future<void> _onCancel(
+      PromotionCancelRequested event, Emitter<PromotionState> emit) async {
+    emit(PromotionLoading());
+    final result = await domainService.transition(
+      id: event.id,
+      targetStatus: PromotionStatus.cancelled,
+    );
+    result.fold(
+      (f) => emit(PromotionFailure(f.message)),
+      (entity) => emit(PromotionOperationSuccess(
+        'Cancel Promotion successful',
+        updatedItem: entity,
+      )),
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion/presentation/bloc/promotion_event.dart ===
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/usecases/create_promotion_usecase.dart';
+
+abstract class PromotionEvent {}
+
+class PromotionLoadAllRequested extends PromotionEvent {}
+
+class PromotionLoadOneRequested extends PromotionEvent {
+  final String id;
+  PromotionLoadOneRequested(this.id);
+}
+
+class PromotionCreateRequested extends PromotionEvent {
+  final CreatePromotionParams params;
+  PromotionCreateRequested(this.params);
+}
+
+class PromotionUpdateRequested extends PromotionEvent {
+  final PromotionEntity entity;
+  PromotionUpdateRequested(this.entity);
+}
+
+class PromotionDeleteRequested extends PromotionEvent {
+  final String id;
+  PromotionDeleteRequested(this.id);
+}
+
+class PromotionFormReset extends PromotionEvent {}
+
+class PromotionActivateRequested extends PromotionEvent {
+  final String id;
+  PromotionActivateRequested(this.id);
+}
+class PromotionEndRequested extends PromotionEvent {
+  final String id;
+  PromotionEndRequested(this.id);
+}
+class PromotionCancelRequested extends PromotionEvent {
+  final String id;
+  PromotionCancelRequested(this.id);
+}
+
+
+// === FILE: lib/features/promotion/presentation/bloc/promotion_state.dart ===
+import '../../domain/entities/promotion_entity.dart';
+
+abstract class PromotionState {}
+
+class PromotionInitial extends PromotionState {}
+class PromotionLoading extends PromotionState {}
+
+class PromotionListLoaded extends PromotionState {
+  final List<PromotionEntity> items;
+  PromotionListLoaded(this.items);
+}
+
+class PromotionDetailLoaded extends PromotionState {
+  final PromotionEntity item;
+  PromotionDetailLoaded(this.item);
+}
+
+class PromotionOperationSuccess extends PromotionState {
+  final String message;
+  final PromotionEntity? updatedItem;
+  PromotionOperationSuccess(this.message, {this.updatedItem});
+}
+
+class PromotionEmpty extends PromotionState {}
+
+class PromotionFailure extends PromotionState {
+  final String message;
+  PromotionFailure(this.message);
+}
+
+
+// === FILE: lib/features/promotion/presentation/enums/promotion_form_node.dart ===
+/// Form navigation node for Promotion.
+/// Generated per-feature -- use PromotionFormNode to avoid conflicts
+/// across features that each have their own form pages.
+enum PromotionFormNode { create, edit }
+
+
+// === FILE: lib/features/promotion/presentation/pages/promotion_detail_page.dart ===
+// promotion_detail_page.dart
+// ─────────────────────────────────────────────────────────────
+// Officer App — read-only promotion detail.
+// No admin actions. Shows offer details and promoted products.
+// Product IDs are displayed as-is (real Nexora ULIDs).
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/value_objects/promotion_status.dart';
+import '../bloc/promotion_bloc.dart';
+import '../bloc/promotion_state.dart';
+import '../widgets/promotion_status_badge.dart';
+
+class PromotionDetailPage extends StatelessWidget {
+  const PromotionDetailPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<PromotionBloc, PromotionState>(
+      listener: (context, state) {
+        if (state is PromotionFailure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        if (state is PromotionLoading) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Promotion')),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (state is PromotionDetailLoaded) {
+          return _DetailView(item: state.item);
+        }
+        if (state is PromotionFailure) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Promotion')),
+            body: Center(child: Text(state.message)),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(title: const Text('Promotion')),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      },
+    );
+  }
+}
+
+// ── Detail view ─────────────────────────────────────────────
+
+class _DetailView extends StatelessWidget {
+  final PromotionEntity item;
+  const _DetailView({required this.item});
+
+  String _fmtDate(DateTime d) {
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${m[d.month - 1]} ${d.day}, ${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = PromotionStatusX.fromString(item.status);
+    final isWide = MediaQuery.of(context).size.width > 768;
+    final daysLeft = item.endDate.difference(DateTime.now()).inDays;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(item.title),
+        centerTitle: false,
+        actions: [
+          PromotionStatusBadge(status: status),
+          const SizedBox(width: 16),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: isWide ? 48 : 16,
+          vertical: 16,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ── Countdown banner ────────────────────────
+                if (daysLeft >= 0 && daysLeft <= 7)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: daysLeft <= 2
+                          ? Colors.red.withValues(alpha: 0.08)
+                          : Colors.orange.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: daysLeft <= 2
+                            ? Colors.red.withValues(alpha: 0.3)
+                            : Colors.orange.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.timer_outlined,
+                          color: daysLeft <= 2 ? Colors.red : Colors.orange,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          daysLeft == 0
+                              ? 'This offer ends today!'
+                              : 'Only $daysLeft days left on this offer!',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: daysLeft <= 2 ? Colors.red : Colors.orange,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // ── Overview ────────────────────────────────
+                _SectionCard(
+                  title: 'Offer Details',
+                  icon: Icons.local_offer_outlined,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 32,
+                        runSpacing: 12,
+                        children: [
+                          _InfoBlock(
+                            label: 'Start Date',
+                            value: _fmtDate(item.startDate),
+                          ),
+                          _InfoBlock(
+                            label: 'End Date',
+                            value: _fmtDate(item.endDate),
+                          ),
+                          _InfoBlock(
+                            label: 'Duration',
+                            value:
+                                '${item.endDate.difference(item.startDate).inDays} days',
+                          ),
+                        ],
+                      ),
+                      if (item.description != null) ...[
+                        const SizedBox(height: 14),
+                        const Divider(height: 1),
+                        const SizedBox(height: 12),
+                        Text(
+                          item.description!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // ── Promoted products ───────────────────────
+                _SectionCard(
+                  title: 'Products in this Offer (${item.productIds.length})',
+                  icon: Icons.medication_outlined,
+                  child: Column(
+                    children: item.productIds
+                        .map((id) => _ProductRow(productId: id))
+                        .toList(),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // ── Order Now CTA ───────────────────────────
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => context.push(AppRouter.orderList),
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: const Text('Order Now'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Product row ─────────────────────────────────────────────
+
+class _ProductRow extends StatelessWidget {
+  final String productId;
+  const _ProductRow({required this.productId});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Icon(
+              Icons.medication_outlined,
+              size: 16,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(productId, style: theme.textTheme.bodyMedium)),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Section card ────────────────────────────────────────────
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Widget child;
+
+  const _SectionCard({
+    required this.title,
+    required this.icon,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.06),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(12),
+              ),
+              border: Border(
+                bottom: BorderSide(color: color.withValues(alpha: 0.2)),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(16), child: child),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Info block ──────────────────────────────────────────────
+
+class _InfoBlock extends StatelessWidget {
+  final String label;
+  final String? value;
+  const _InfoBlock({required this.label, this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: 160,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              fontSize: 10,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(value ?? '—', style: theme.textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
+
+// === FILE: lib/features/promotion/presentation/pages/promotion_form_page.dart ===
+// promotion_form_page.dart (officer)
+// ─────────────────────────────────────────────────────────────
+// Products are loaded from the real Nexora Commerce API:
+//   GET /api/v1/commerce/orgs/{orgId}/products?status=active
+// No hardcoded product map. Products resolve on page init.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/context/org_context.dart';
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/usecases/create_promotion_usecase.dart';
+import '../../domain/usecases/update_promotion_usecase.dart';
+import '../bloc/promotion_bloc.dart';
+import '../bloc/promotion_event.dart';
+import '../bloc/promotion_state.dart';
+import '../enums/promotion_form_node.dart';
+
+class PromotionFormPage extends StatefulWidget {
+  final PromotionFormNode mode;
+  final String? id;
+
+  const PromotionFormPage({super.key, required this.mode, this.id});
+
+  @override
+  State<PromotionFormPage> createState() => _PromotionFormPageState();
+}
+
+class _PromotionFormPageState extends State<PromotionFormPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+
+  DateTime _startDate = DateTime.now();
+  DateTime _endDate = DateTime.now().add(const Duration(days: 7));
+  final List<String> _selectedProducts = [];
+  final List<String> _selectedChannels = ['sms', 'whatsapp'];
+
+  bool _populated = false;
+  PromotionEntity? _originalEntity;
+
+  // Product catalogue loaded from API
+  Map<String, String> _productMap = {};
+  bool _productsLoading = true;
+  String? _productsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+    if (widget.mode == PromotionFormNode.edit) {
+      final state = context.read<PromotionBloc>().state;
+      if (state is PromotionDetailLoaded) _populate(state.item);
+    }
+  }
+
+  /// Fetches active products from Nexora Commerce Products endpoint.
+  Future<void> _loadProducts() async {
+    setState(() {
+      _productsLoading = true;
+      _productsError = null;
+    });
+    try {
+      final dio = GetIt.instance<Dio>();
+      final orgContext = GetIt.instance<OrgContext>();
+      final orgId = orgContext.requireRootOrgId();
+
+      final res = await dio.get(
+        '/commerce/orgs/$orgId/products',
+        queryParameters: {'per_page': 200, 'status': 'active'},
+      );
+
+      final raw = res.data;
+      final List<dynamic> items = raw is Map
+          ? (raw['data'] ?? raw['products'] ?? []) as List
+          : raw as List;
+
+      final map = <String, String>{};
+      for (final item in items.cast<Map<String, dynamic>>()) {
+        final id = item['id']?.toString() ?? '';
+        final name = item['name'] as String? ?? id;
+        if (id.isNotEmpty) map[id] = name;
+      }
+
+      if (mounted) {
+        setState(() {
+          _productMap = map;
+          _productsLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _productsLoading = false;
+          _productsError = 'Failed to load products. Tap to retry.';
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  void _populate(PromotionEntity item) {
+    if (_populated) return;
+    _populated = true;
+    _originalEntity = item;
+    _titleCtrl.text = item.title;
+    _descCtrl.text = item.description ?? '';
+    _startDate = item.startDate;
+    _endDate = item.endDate;
+    _selectedProducts
+      ..clear()
+      ..addAll(item.productIds);
+    _selectedChannels
+      ..clear()
+      ..addAll(item.channels);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isEdit = widget.mode == PromotionFormNode.edit;
+    final isWide = MediaQuery.of(context).size.width > 768;
+
+    return BlocConsumer<PromotionBloc, PromotionState>(
+      listener: (context, state) {
+        if (state is PromotionOperationSuccess) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.green,
+            ),
+          );
+          context.go('/promotions');
+        }
+        if (state is PromotionFailure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: theme.colorScheme.error,
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        if (isEdit && state is PromotionDetailLoaded) _populate(state.item);
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(isEdit ? 'Edit Promotion' : 'New Promotion'),
+            centerTitle: false,
+          ),
+          body: state is PromotionLoading
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isWide ? 48 : 16,
+                    vertical: 16,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // ── Basic Info ─────────────────────
+                            _SectionCard(
+                              title: 'Promotion Details',
+                              icon: Icons.campaign_outlined,
+                              child: Column(
+                                children: [
+                                  TextFormField(
+                                    controller: _titleCtrl,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Title *',
+                                      hintText:
+                                          'e.g. October Antibiotics Campaign',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                    validator: (v) {
+                                      if (v == null || v.trim().isEmpty) {
+                                        return 'Title is required';
+                                      }
+                                      if (v.trim().length < 3) {
+                                        return 'At least 3 characters';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
+                                  TextFormField(
+                                    controller: _descCtrl,
+                                    maxLines: 3,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Description',
+                                      hintText:
+                                          'Optional — describe the promotion goal and target audience',
+                                      border: OutlineInputBorder(),
+                                      alignLabelWithHint: true,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+
+                            // ── Date Range ─────────────────────
+                            _SectionCard(
+                              title: 'Date Range',
+                              icon: Icons.date_range_outlined,
+                              child: isWide
+                                  ? Row(
+                                      children: [
+                                        Expanded(
+                                          child: _DateField(
+                                            label: 'Start Date',
+                                            value: _startDate,
+                                            onChanged: (d) =>
+                                                setState(() => _startDate = d),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 16),
+                                        Expanded(
+                                          child: _DateField(
+                                            label: 'End Date',
+                                            value: _endDate,
+                                            firstDate: _startDate,
+                                            onChanged: (d) =>
+                                                setState(() => _endDate = d),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : Column(
+                                      children: [
+                                        _DateField(
+                                          label: 'Start Date',
+                                          value: _startDate,
+                                          onChanged: (d) =>
+                                              setState(() => _startDate = d),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        _DateField(
+                                          label: 'End Date',
+                                          value: _endDate,
+                                          firstDate: _startDate,
+                                          onChanged: (d) =>
+                                              setState(() => _endDate = d),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                            const SizedBox(height: 12),
+
+                            // ── Channels ───────────────────────
+                            _SectionCard(
+                              title: 'Broadcast Channels',
+                              icon: Icons.cell_tower_outlined,
+                              child: Column(
+                                children: [
+                                  _ChannelToggle(
+                                    channel: 'sms',
+                                    label: 'SMS',
+                                    subtitle: 'Vodacom / Airtel / Yas gateway',
+                                    icon: Icons.sms_outlined,
+                                    color: Colors.orange,
+                                    selected:
+                                        _selectedChannels.contains('sms'),
+                                    onToggle: (v) => setState(() {
+                                      if (v) {
+                                        _selectedChannels.add('sms');
+                                      } else {
+                                        _selectedChannels.remove('sms');
+                                      }
+                                    }),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _ChannelToggle(
+                                    channel: 'whatsapp',
+                                    label: 'WhatsApp',
+                                    subtitle: 'WhatsApp Business API',
+                                    icon: Icons.chat_outlined,
+                                    color: const Color(0xFF25D366),
+                                    selected: _selectedChannels
+                                        .contains('whatsapp'),
+                                    onToggle: (v) => setState(() {
+                                      if (v) {
+                                        _selectedChannels.add('whatsapp');
+                                      } else {
+                                        _selectedChannels.remove('whatsapp');
+                                      }
+                                    }),
+                                  ),
+                                  if (_selectedChannels.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Text(
+                                        'Select at least one channel',
+                                        style: TextStyle(
+                                          color: theme.colorScheme.error,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+
+                            // ── Products ───────────────────────
+                            _SectionCard(
+                              title:
+                                  'Products to Promote (${_selectedProducts.length} selected)',
+                              icon: Icons.medication_outlined,
+                              child: _productsLoading
+                                  ? const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(vertical: 16),
+                                      child: Center(
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child:
+                                                  CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                            SizedBox(width: 10),
+                                            Text(
+                                              'Loading products…',
+                                              style:
+                                                  TextStyle(fontSize: 13),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    )
+                                  : _productsError != null
+                                      ? _ProductsErrorState(
+                                          message: _productsError!,
+                                          onRetry: _loadProducts,
+                                        )
+                                      : _ProductPickerList(
+                                          selectedProducts: _selectedProducts,
+                                          productMap: _productMap,
+                                          onToggle: (id, selected) =>
+                                              setState(() {
+                                            if (selected) {
+                                              _selectedProducts.add(id);
+                                            } else {
+                                              _selectedProducts.remove(id);
+                                            }
+                                          }),
+                                        ),
+                            ),
+                            if (_selectedProducts.isEmpty &&
+                                !_productsLoading &&
+                                _productsError == null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  'Select at least one product',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 24),
+
+                            // ── Submit ─────────────────────────
+                            SizedBox(
+                              height: 48,
+                              child: FilledButton(
+                                onPressed: _submit,
+                                child: Text(
+                                  isEdit ? 'Save Changes' : 'Create Promotion',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 32),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+        );
+      },
+    );
+  }
+
+  void _submit() {
+    if (_selectedProducts.isEmpty || _selectedChannels.isEmpty) {
+      setState(() {});
+      return;
+    }
+    if (!_formKey.currentState!.validate()) return;
+
+    final bloc = context.read<PromotionBloc>();
+    final isEdit = widget.mode == PromotionFormNode.edit;
+
+    if (isEdit) {
+      if (_originalEntity == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save. Please go back and try again.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+      final updated = _originalEntity!.copyWith(
+        title: _titleCtrl.text.trim(),
+        description: _descCtrl.text.trim().isEmpty
+            ? null
+            : _descCtrl.text.trim(),
+        productIds: List<String>.from(_selectedProducts),
+        startDate: _startDate,
+        endDate: _endDate,
+        channels: List<String>.from(_selectedChannels),
+      );
+      bloc.add(PromotionUpdateRequested(updated));
+    } else {
+      bloc.add(
+        PromotionCreateRequested(
+          CreatePromotionParams(
+            title: _titleCtrl.text.trim(),
+            description: _descCtrl.text.trim().isEmpty
+                ? null
+                : _descCtrl.text.trim(),
+            productIds: List<String>.from(_selectedProducts),
+            startDate: _startDate,
+            endDate: _endDate,
+            channels: List<String>.from(_selectedChannels),
+          ),
+        ),
+      );
+    }
+  }
+}
+
+// ─── Product Picker List ───────────────────────────────────────────────────
+
+class _ProductPickerList extends StatelessWidget {
+  final List<String> selectedProducts;
+  final Map<String, String> productMap;
+  final void Function(String id, bool selected) onToggle;
+
+  const _ProductPickerList({
+    required this.selectedProducts,
+    required this.productMap,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (productMap.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: Text(
+            'No active products available.',
+            style: TextStyle(fontSize: 13),
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: productMap.entries.map((entry) {
+        final selected = selectedProducts.contains(entry.key);
+        return CheckboxListTile(
+          value: selected,
+          title: Text(
+            entry.value,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          subtitle: Text(
+            entry.key,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
+          onChanged: (v) => onToggle(entry.key, v == true),
+        );
+      }).toList(),
+    );
+  }
+}
+
+// ─── Products error / retry ────────────────────────────────────────────────
+
+class _ProductsErrorState extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ProductsErrorState({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_outlined,
+            size: 18,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Date Field ────────────────────────────────────────────────────────────
+
+class _DateField extends StatelessWidget {
+  final String label;
+  final DateTime value;
+  final DateTime? firstDate;
+  final ValueChanged<DateTime> onChanged;
+
+  const _DateField({
+    required this.label,
+    required this.value,
+    this.firstDate,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return InkWell(
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: value,
+          firstDate: firstDate ?? DateTime(2024),
+          lastDate: DateTime(2030),
+        );
+        if (picked != null) onChanged(picked);
+      },
+      borderRadius: BorderRadius.circular(8),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+        ),
+        child: Text(
+          '${months[value.month - 1]} ${value.day}, ${value.year}',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Channel Toggle ────────────────────────────────────────────────────────
+
+class _ChannelToggle extends StatelessWidget {
+  final String channel;
+  final String label;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final bool selected;
+  final ValueChanged<bool> onToggle;
+
+  const _ChannelToggle({
+    required this.channel,
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.selected,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(
+        color: selected ? color.withOpacity(0.08) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: selected
+              ? color.withOpacity(0.4)
+              : Colors.grey.withOpacity(0.3),
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      child: SwitchListTile(
+        value: selected,
+        onChanged: onToggle,
+        secondary: Icon(icon, color: selected ? color : Colors.grey),
+        title: Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: selected ? color : null,
+          ),
+        ),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        activeColor: color,
+        dense: true,
+      ),
+    );
+  }
+}
+
+// ─── Section Card ──────────────────────────────────────────────────────────
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Widget child;
+
+  const _SectionCard({
+    required this.title,
+    required this.icon,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.06),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(12),
+              ),
+              border:
+                  Border(bottom: BorderSide(color: color.withOpacity(0.2))),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(16), child: child),
+        ],
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/promotion/presentation/pages/promotion_list_page.dart ===
+// promotion_list_page.dart
+// ─────────────────────────────────────────────────────────────
+// Jado Lite — Customer App
+// Promotions — read-only browse. No create/edit/delete.
+// ─────────────────────────────────────────────────────────────
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/app_router.dart';
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/value_objects/promotion_status.dart';
+import '../bloc/promotion_bloc.dart';
+import '../bloc/promotion_event.dart';
+import '../bloc/promotion_state.dart';
+import '../widgets/promotion_card_tile.dart';
+import '../widgets/promotion_status_badge.dart';
+
+class PromotionListPage extends StatefulWidget {
+  const PromotionListPage({super.key});
+
+  @override
+  State<PromotionListPage> createState() => _PromotionListPageState();
+}
+
+class _PromotionListPageState extends State<PromotionListPage> {
+  String _search = '';
+
+  List<PromotionEntity> _apply(List<PromotionEntity> items) {
+    // Only show active promotions to customers
+    var r = items
+        .where((e) => PromotionStatusX.fromString(e.status) == PromotionStatus.active)
+        .toList();
+    if (_search.isNotEmpty) {
+      final q = _search.toLowerCase();
+      r = r
+          .where((e) =>
+              e.title.toLowerCase().contains(q) ||
+              (e.description ?? '').toLowerCase().contains(q))
+          .toList();
+    }
+    return r;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return BlocListener<PromotionBloc, PromotionState>(
+      listener: (context, state) {
+        if (state is PromotionFailure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: theme.colorScheme.error,
+            ),
+          );
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Promotions'),
+          centerTitle: false,
+          // No admin actions
+        ),
+        // No FAB — customers don't create promotions
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'Search promotions…',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerLow,
+                ),
+                onChanged: (v) => setState(() => _search = v),
+              ),
+            ),
+            Expanded(
+              child: BlocBuilder<PromotionBloc, PromotionState>(
+                builder: (context, state) {
+                  if (state is PromotionLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (state is PromotionFailure) {
+                    return _ErrorView(
+                      message: state.message,
+                      onRetry: () => context
+                          .read<PromotionBloc>()
+                          .add(PromotionLoadAllRequested()),
+                    );
+                  }
+                  if (state is PromotionEmpty) {
+                    return const _EmptyView();
+                  }
+                  if (state is PromotionListLoaded) {
+                    final items = _apply(state.items);
+                    if (items.isEmpty) return const _EmptyView();
+                    return RefreshIndicator(
+                      onRefresh: () async => context
+                          .read<PromotionBloc>()
+                          .add(PromotionLoadAllRequested()),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                        itemCount: items.length,
+                        itemBuilder: (_, i) => _PromotionCard(
+                          item: items[i],
+                          onTap: () => context
+                              .push(AppRouter.promotionDetailPath(items[i].id)),
+                        ),
+                      ),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Promotion card ──────────────────────────────────────────
+
+class _PromotionCard extends StatelessWidget {
+  final PromotionEntity item;
+  final VoidCallback onTap;
+  const _PromotionCard({required this.item, required this.onTap});
+
+  String _fmtDate(DateTime d) {
+    const m = ['Jan','Feb','Mar','Apr','May','Jun',
+                'Jul','Aug','Sep','Oct','Nov','Dec'];
+    return '${m[d.month - 1]} ${d.day}, ${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = PromotionStatusX.fromString(item.status);
+    final daysLeft = item.endDate.difference(DateTime.now()).inDays;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.pink.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.local_offer_outlined,
+                        color: Colors.pink, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  PromotionStatusBadge(status: status),
+                ],
+              ),
+              if (item.description != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  item.description!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.calendar_today_outlined,
+                      size: 14, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${_fmtDate(item.startDate)} – ${_fmtDate(item.endDate)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (daysLeft >= 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: daysLeft <= 3
+                            ? Colors.red.withValues(alpha: 0.1)
+                            : Colors.green.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        daysLeft == 0
+                            ? 'Ends today'
+                            : '$daysLeft days left',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: daysLeft <= 3 ? Colors.red : Colors.green,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Empty & Error ───────────────────────────────────────────
+
+class _EmptyView extends StatelessWidget {
+  const _EmptyView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.local_offer_outlined,
+              size: 56, color: Theme.of(context).colorScheme.outline),
+          const SizedBox(height: 16),
+          Text(
+            'No active promotions right now',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Check back soon for special offers.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline,
+              size: 48, color: Theme.of(context).colorScheme.error),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/promotion/presentation/widgets/promotion_card.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/value_objects/promotion_status.dart';
+import 'promotion_status_badge.dart';
+
+class PromotionCard extends StatelessWidget {
+  final PromotionEntity item;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const PromotionCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: onTap,
+        title: Text(
+          item.title,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(item.description ?? ''),        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PromotionStatusBadge(status: PromotionStatusX.fromString(item.status), compact: true),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: Icon(Icons.delete_outline, color: scheme.error),
+              tooltip: 'Delete',
+              onPressed: () => _confirmDelete(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete?'),
+        content: Text('Remove "${item.title}"? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onDelete();
+  }
+}
+
+
+// === FILE: lib/features/promotion/presentation/widgets/promotion_card_tile.dart ===
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../data/models/promotion_model.dart';
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/value_objects/promotion_status.dart';
+import '../widgets/promotion_status_badge.dart';
+
+class PromotionCardTile extends StatelessWidget {
+  final PromotionEntity item;
+  const PromotionCardTile({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = PromotionStatusX.fromString(item.status);
+    final isActive = status == PromotionStatus.active;
+    final isDraft = status == PromotionStatus.draft;
+    final model = item is PromotionModel ? item as PromotionModel : null;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isActive
+              ? Colors.green.withOpacity(0.4)
+              : theme.colorScheme.outlineVariant,
+          width: isActive ? 1.5 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.go('/promotions/${item.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Header ──────────────────────────────────
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: status.color.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.campaign_outlined,
+                      size: 20,
+                      color: status.color,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          '${_fmtDate(item.startDate)} – ${_fmtDate(item.endDate)}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PromotionStatusBadge(status: status, compact: true),
+                ],
+              ),
+
+              // ── Description ──────────────────────────────
+              if (item.description != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  item.description!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+
+              // ── Product chips — show IDs until name cache available ──
+              if (item.productIds.isNotEmpty)
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 4,
+                  children: [
+                    ...item.productIds.take(3).map((id) => _chip(id, theme)),
+                    if (item.productIds.length > 3)
+                      _chip('+${item.productIds.length - 3} more', theme),
+                  ],
+                ),
+              const SizedBox(height: 10),
+
+              // ── Footer ───────────────────────────────────
+              Row(
+                children: [
+                  ..._channelIcons(item.channels, theme),
+                  const Spacer(),
+                  if (!isDraft && model != null) _broadcastCount(model, theme),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String label, ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+      ),
+    );
+  }
+
+  List<Widget> _channelIcons(List<String> channels, ThemeData theme) {
+    return channels.map((c) {
+      final icon = c == 'sms'
+          ? Icons.sms_outlined
+          : c == 'whatsapp'
+          ? Icons.chat_outlined
+          : Icons.notifications_outlined;
+      final color = c == 'sms'
+          ? Colors.orange
+          : c == 'whatsapp'
+          ? const Color(0xFF25D366)
+          : Colors.indigo;
+      return Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.10),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: color.withOpacity(0.3)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 11, color: color),
+              const SizedBox(width: 3),
+              Text(
+                c == 'sms'
+                    ? 'SMS'
+                    : c == 'whatsapp'
+                    ? 'WhatsApp'
+                    : 'In-App',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }).toList();
+  }
+
+  Widget _broadcastCount(PromotionModel model, ThemeData theme) {
+    final count = model.targetCount;
+    if (count == 0) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.people_outline,
+          size: 13,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          '$count customers reached',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _fmtDate(DateTime d) {
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${m[d.month - 1]} ${d.day}';
+  }
+}
+
+
+// === FILE: lib/features/promotion/presentation/widgets/promotion_status_badge.dart ===
+import 'package:flutter/material.dart';
+import '../../domain/value_objects/promotion_status.dart';
+
+class PromotionStatusBadge extends StatelessWidget {
+  final PromotionStatus status;
+  final bool compact;
+
+  const PromotionStatusBadge({
+    super.key,
+    required this.status,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = status.color;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 3 : 5,
+      ),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: compact ? 5 : 6,
+            height: compact ? 5 : 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            status.displayName,
+            style: TextStyle(
+              color: color,
+              fontSize: compact ? 10 : 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// === FILE: lib/features/promotion/presentation/widgets/promotion_tiles.dart ===
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../domain/entities/promotion_entity.dart';
+import '../../domain/value_objects/promotion_status.dart';
+import '../widgets/promotion_status_badge.dart';
+
+// ─── List Row ──────────────────────────────────────────────────────────────
+
+class PromotionListRow extends StatelessWidget {
+  final PromotionEntity item;
+  const PromotionListRow({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = PromotionStatusX.fromString(item.status);
+
+    return InkWell(
+      onTap: () => context.go('/promotions/${item.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: status.color.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                Icons.campaign_outlined,
+                size: 18,
+                color: status.color,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${item.productIds.length} products · '
+                    '${_fmtDate(item.startDate)} – ${_fmtDate(item.endDate)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            PromotionStatusBadge(status: status, compact: true),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _fmtDate(DateTime d) {
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${m[d.month - 1]} ${d.day}';
+  }
+}
+
+// ─── Table Row ─────────────────────────────────────────────────────────────
+
+class PromotionTableRow extends StatelessWidget {
+  final PromotionEntity? item;
+  const PromotionTableRow({super.key, this.item});
+  const PromotionTableRow.header({super.key}) : item = null;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (item == null) return _buildHeader(theme);
+    return _buildRow(context, theme);
+  }
+
+  Widget _buildHeader(ThemeData theme) {
+    return Container(
+      color: theme.colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          _hcell('Title', flex: 3, theme: theme),
+          _hcell('Products', flex: 2, theme: theme),
+          _hcell('Channels', flex: 2, theme: theme),
+          _hcell('Date Range', flex: 2, theme: theme),
+          _hcell('Status', flex: 1, theme: theme),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRow(BuildContext context, ThemeData theme) {
+    final e = item!;
+    final status = PromotionStatusX.fromString(e.status);
+
+    // Show first 2 product IDs + overflow count.
+    // Full names shown when Product feature cache is available.
+    final productDisplay = e.productIds.isEmpty
+        ? '—'
+        : e.productIds.take(2).join(', ') +
+              (e.productIds.length > 2 ? ' +${e.productIds.length - 2}' : '');
+
+    return InkWell(
+      onTap: () => context.go('/promotions/${e.id}'),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: Text(
+                e.title,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(
+                productDisplay,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(
+                e.channels
+                    .map(
+                      (c) => c == 'sms'
+                          ? 'SMS'
+                          : c == 'whatsapp'
+                          ? 'WhatsApp'
+                          : 'In-App',
+                    )
+                    .join(', '),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Text(
+                '${_fmtDate(e.startDate)} – ${_fmtDate(e.endDate)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 1,
+              child: PromotionStatusBadge(status: status, compact: true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _hcell(String text, {required int flex, required ThemeData theme}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        text,
+        style: theme.textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: theme.colorScheme.onSurfaceVariant,
+          letterSpacing: 0.5,
+          fontSize: 10,
+        ),
+      ),
+    );
+  }
+
+  String _fmtDate(DateTime d) {
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${m[d.month - 1]} ${d.day}';
+  }
+}
+
+

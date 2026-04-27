@@ -1,7 +1,7 @@
 ﻿// ================================================================
 // lib_all_source.txt
 // Project Type : Flutter/Dart
-// Generated    : 2026-04-20 10:54:43
+// Generated    : 2026-04-23 14:43:49
 // Files        : 420
 // Usage        : Upload to Claude Project documents as reference.
 // ================================================================
@@ -2695,53 +2695,22 @@ class Responsive {
 
 
 // === FILE: lib/core/constants/app_constants.dart ===
-// app_constants.dart
-// ─────────────────────────────────────────────────────────────
-// Single source of truth for global app constants.
-// Change baseUrl here — nowhere else in the codebase.
-// ─────────────────────────────────────────────────────────────
-
 class AppConstants {
   AppConstants._();
 
   // ── API ────────────────────────────────────────────────────
-  // local        → http://localhost:8000/api
-  // production   → https://dev.halasoftware.com/api
+  // static const String baseUrl = 'http://192.168.100.119:8000/api/v1/'; // ← your LAN IP for device testing
   static const String baseUrl = 'http://localhost:8000/api/v1/';
-  // static const String baseUrl = 'http://192.168.100.119:8000/api/v1';
 
-  // ── Network timeouts ───────────────────────────────────────
   static const int connectTimeoutSeconds = 15;
   static const int receiveTimeoutSeconds = 30;
 
-  // ── Secure storage keys ────────────────────────────────────
-  // Tracks which account is currently active (stores email).
   static const String activeAccountKey = 'active_account_email';
-
-  // Per-account session prefix — full key: account_{email}
   static const String accountPrefix = 'account_';
-
-  // ── Session policy ─────────────────────────────────────────
-  // Minutes before background session requires re-auth (R4).
   static const int sessionTimeoutMinutes = 10;
-
-  // ── Local cache TTL (Drift database) ──────────────────────
-  // How many minutes a cached response is considered fresh.
-  // After this, the repository fetches from the API and updates
-  // the cache. Stale cache is still returned on network failure.
-
-  /// Profile snapshot TTL — 5 minutes.
-  /// Covers normal in-app navigation without unnecessary API calls.
   static const int profileCacheTtlMinutes = 5;
-
-  /// Dashboard stats TTL — 2 minutes.
-  /// Short because admin data (user counts, revenue) changes frequently.
   static const int dashboardCacheTtlMinutes = 2;
-
-  //-----------
   static const int actorCacheTtlMinutes = 10;
-
-  static const String orgId = '01KM3J1485S5T17RXQ6JRWF8JR';
 }
 
 
@@ -9910,6 +9879,7 @@ class UserModel extends UserEntity {
     required super.hasActiveSubscription,
     required super.subscriptionStatus,
     super.createdAt,
+    super.orgId, // ← ADD THIS
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -9927,12 +9897,9 @@ class UserModel extends UserEntity {
       primaryRole = roles.first;
     }
 
-    // API returns 'username' — use as fallback when 'name' is absent
     final rawName = json['name'] as String? ?? '';
     final rawUsername = json['username'] as String?;
-    final effectiveName = rawName.isNotEmpty
-        ? rawName
-        : (rawUsername ?? '');
+    final effectiveName = rawName.isNotEmpty ? rawName : (rawUsername ?? '');
 
     return UserModel(
       id: json['id'].toString(),
@@ -9941,25 +9908,20 @@ class UserModel extends UserEntity {
       name: effectiveName,
       email: json['email'] as String,
       phone: json['phone'] as String?,
-
+      orgId: json['org_id']?.toString(), // ← ADD THIS — reads from /auth/me
       isActive:
           json['is_active'] == true ||
           json['is_active'] == 1 ||
           json['status'] == 'active',
-
       hasActiveSubscription:
           json['has_active_subscription'] == true ||
           json['has_active_subscription'] == 1,
-
       emailVerifiedAt: json['email_verified_at'] != null
           ? DateTime.tryParse(json['email_verified_at'].toString())
           : null,
-
       primaryRole: primaryRole,
       roles: roles,
-
       subscriptionStatus: json['subscription_status'] as String? ?? 'none',
-
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString())
           : null,
@@ -9973,6 +9935,7 @@ class UserModel extends UserEntity {
     'name': name,
     'email': email,
     'phone': phone,
+    'org_id': orgId, // ← ADD THIS — persisted in secure storage
     'is_active': isActive,
     'email_verified_at': emailVerifiedAt?.toIso8601String(),
     'primary_role': primaryRole == null
@@ -10320,9 +10283,9 @@ class PermissionEntity {
 }
 
 class UserEntity {
-  final String id;          // ULID — always a String
-  final String? actorId;    // Platform actor ULID from /auth/me
-  final String? username;   // Unique username from registration
+  final String id;
+  final String? actorId;
+  final String? username;
   final String name;
   final String email;
   final String? phone;
@@ -10331,8 +10294,9 @@ class UserEntity {
   final RoleEntity? primaryRole;
   final List<RoleEntity> roles;
   final bool hasActiveSubscription;
-  final String subscriptionStatus; // 'active' | 'expired' | 'none'
+  final String subscriptionStatus;
   final DateTime? createdAt;
+  final String? orgId; // ← ADD THIS
 
   const UserEntity({
     required this.id,
@@ -10348,9 +10312,9 @@ class UserEntity {
     required this.hasActiveSubscription,
     required this.subscriptionStatus,
     this.createdAt,
+    this.orgId, // ← ADD THIS
   });
 
-  /// Display name: name → username → email
   String get displayName {
     if (name.isNotEmpty) return name;
     if (username != null && username!.isNotEmpty) return username!;
@@ -10710,16 +10674,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required GetSavedAccountsUseCase getSavedAccounts,
     required RefreshSessionUseCase refreshSession,
     required OrgContext orgContext,
-  }) : _login = login,
-       _register = register,
-       _logout = logout,
-       _logoutAccount = logoutAccount,
-       _switchAccount = switchAccount,
-       _getActiveSession = getActiveSession,
-       _getSavedAccounts = getSavedAccounts,
-       _refreshSession = refreshSession,
-       _orgContext = orgContext,
-       super(AuthInitial()) {
+  })  : _login = login,
+        _register = register,
+        _logout = logout,
+        _logoutAccount = logoutAccount,
+        _switchAccount = switchAccount,
+        _getActiveSession = getActiveSession,
+        _getSavedAccounts = getSavedAccounts,
+        _refreshSession = refreshSession,
+        _orgContext = orgContext,
+        super(AuthInitial()) {
     on<AuthCheckRequested>(_onCheckRequested);
     on<AuthLoginRequested>(_onLoginRequested);
     on<AuthRegisterRequested>(_onRegisterRequested);
@@ -10731,20 +10695,32 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _applyOrgContext(AccountSession session) async {
-    final slug = session.user.primaryRole?.slug.toLowerCase() ?? '';
+    final user = session.user;
 
+    // Resolve the org_id from the API response (echoed back by /auth/me).
+    // Never use a hardcoded constant — every customer has a different org.
+    final resolvedOrgId = user.orgId;
+
+    if (resolvedOrgId == null || resolvedOrgId.isEmpty) {
+      // User has no org membership yet (e.g. customer just registered).
+      // Clear any stale org context so the app shows the correct state.
+      await _orgContext.clear();
+      return;
+    }
+
+    final slug = user.primaryRole?.slug.toLowerCase() ?? '';
     final role = slug == 'branch_manager'
         ? OrgRole.branchAdmin
         : slug.contains('officer') || slug == 'junior_officer'
-        ? OrgRole.fieldOfficer
-        : OrgRole.orgAdmin; // owner, admin, super → orgAdmin
+            ? OrgRole.fieldOfficer
+            : OrgRole.orgAdmin;
 
     await _orgContext.setRootOrg(
-      id: AppConstants.orgId,
-      name: 'Barick Pharmacy',
+      id: resolvedOrgId, // ← from API, not hardcoded
+      name: user.name, // actor display name as fallback
       role: role,
-      actorId: session.user.actorId,
-      actorName: session.user.name,
+      actorId: user.actorId,
+      actorName: user.name,
     );
   }
 

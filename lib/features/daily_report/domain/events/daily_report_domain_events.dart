@@ -1,4 +1,4 @@
-﻿import '../entities/daily_report_entity.dart';
+﻿
 
 /// Base class for all DailyReport domain events.
 abstract class DailyReportDomainEvent {

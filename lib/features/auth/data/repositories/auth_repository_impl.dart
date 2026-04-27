@@ -1,15 +1,15 @@
 ﻿// auth_repository_impl.dart
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────
 // FLOW (login & register):
-//   1. POST /auth/login (or /register) â†’ get token
+//   1. POST /auth/login (or /register) → get token
 //   2. Parse user from login response (if present)
 //   3. Save preliminary session (token only) so interceptor works
-//   4. GET /auth/me â†’ full user + roles + permissions
+//   4. GET /auth/me → full user + roles + permissions
 //   5. Save final session with everything
 //
 // Single endpoint for user data: GET /auth/me returns user, roles,
 // and permissions in one response. No separate /me/roles call.
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────
 
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
@@ -28,24 +28,22 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
     required AuthRemoteDataSource remote,
     required AuthLocalDataSource local,
-  }) : _remote = remote,
-       _local = local;
+  })  : _remote = remote,
+        _local = local;
 
-  // â”€â”€ login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── login ─────────────────────────────────────────────────────
   @override
   Future<Either<Failure, AccountSession>> login({
     required String email,
     required String password,
   }) async {
     try {
-      // â”€â”€ Step 1: Authenticate â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final loginData = await _remote.login(email, password);
       final token = AuthRemoteDataSourceImpl.extractToken(loginData);
       if (token == null) {
         return const Left(ServerFailure('No token received from server'));
       }
 
-      // â”€â”€ Step 2: Save preliminary session so interceptor has token â”€â”€
       final prelimSession = AccountSessionModel(
         token: token,
         user: _placeholderUser(email),
@@ -55,10 +53,8 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.saveSession(prelimSession);
       await _local.setActiveAccount(email);
 
-      // â”€â”€ Step 3: Fetch full profile (user + roles + permissions) â”€â”€
       final meResponse = await _remote.getAuthMe();
 
-      // â”€â”€ Step 4: Save final session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final finalSession = AccountSessionModel(
         token: token,
         user: meResponse.user,
@@ -82,21 +78,29 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── register ──────────────────────────────────────────────────
   @override
-  Future<Either<Failure, AccountSession>> register({required String name, required String username, required String email, required String password, required String passwordConfirmation,}) async {
+  Future<Either<Failure, AccountSession>> register({
+    required String name,
+    required String username,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
     try {
-      // â”€â”€ Step 1: Register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-      final registerData = await _remote.register(username: username, email: email, password: password, passwordConfirmation: passwordConfirmation,);
+      final registerData = await _remote.register(
+        username: username,
+        email: email,
+        password: password,
+        passwordConfirmation: passwordConfirmation,
+      );
 
       final token = AuthRemoteDataSourceImpl.extractToken(registerData);
       if (token == null) {
         return const Left(
-          ServerFailure('No token received after registration'),
-        );
+            ServerFailure('No token received after registration'));
       }
 
-      // â”€â”€ Step 2: Save preliminary session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final prelimSession = AccountSessionModel(
         token: token,
         user: _placeholderUser(email),
@@ -106,10 +110,8 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.saveSession(prelimSession);
       await _local.setActiveAccount(email);
 
-      // â”€â”€ Step 3: Fetch full profile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final meResponse = await _remote.getAuthMe();
 
-      // â”€â”€ Step 4: Save final session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final finalSession = AccountSessionModel(
         token: token,
         user: meResponse.user,
@@ -133,7 +135,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ logout (active account) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── logout (active account) ───────────────────────────────────
   @override
   Future<Either<Failure, void>> logout() async {
     try {
@@ -152,7 +154,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ logout specific account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── logout specific account ───────────────────────────────────
   @override
   Future<Either<Failure, void>> logoutAccount(String email) async {
     try {
@@ -171,7 +173,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ getSavedAccounts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── getSavedAccounts ──────────────────────────────────────────
   @override
   Future<Either<Failure, List<AccountSession>>> getSavedAccounts() async {
     try {
@@ -184,7 +186,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ getActiveSession â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── getActiveSession ──────────────────────────────────────────
   @override
   Future<Either<Failure, AccountSession?>> getActiveSession() async {
     try {
@@ -197,7 +199,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ switchAccount â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── switchAccount ─────────────────────────────────────────────
   @override
   Future<Either<Failure, AccountSession>> switchAccount(String email) async {
     try {
@@ -215,8 +217,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ refreshSession â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Re-fetches user + roles + permissions from GET /auth/me.
+  // ── refreshSession ────────────────────────────────────────────
   @override
   Future<Either<Failure, AccountSession>> refreshSession() async {
     try {
@@ -248,15 +249,35 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ Placeholder user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── acceptInvitation ─────────────────────────────────────────
+  // Calls POST orgs/invitations/{token}/accept.
+  // No session changes needed here — the caller (AuthBloc) triggers
+  // AuthSessionRefreshRequested afterwards to re-evaluate org context.
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> acceptInvitation(
+    String token,
+  ) async {
+    try {
+      final membership = await _remote.acceptInvitation(token);
+      return Right(membership);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  // ── Placeholder user ──────────────────────────────────────────
   UserModel _placeholderUser(String email) => UserModel(
-    id: '',
-    name: '',
-    email: email,
-    isActive: false,
-    hasActiveSubscription: false,
-    subscriptionStatus: 'none',
-  );
+        id: '',
+        name: '',
+        email: email,
+        isActive: false,
+        hasActiveSubscription: false,
+        subscriptionStatus: 'none',
+      );
 }
-
-

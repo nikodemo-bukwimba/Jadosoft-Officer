@@ -39,7 +39,6 @@ class _MobileMoneyPageState extends State<MobileMoneyPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(

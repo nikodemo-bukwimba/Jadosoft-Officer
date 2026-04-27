@@ -1,4 +1,3 @@
-import '../../domain/entities/notification_entity.dart';
 import '../models/notification_model.dart';
 import 'notification_remote_datasource.dart';
 

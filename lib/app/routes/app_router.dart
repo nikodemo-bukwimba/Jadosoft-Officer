@@ -34,6 +34,7 @@ import '../../features/conversation/presentation/bloc/conversation_bloc.dart';
 import '../../features/conversation/presentation/bloc/conversation_event.dart';
 import '../../features/conversation/presentation/pages/conversation_list_page.dart';
 import '../../features/conversation/presentation/pages/conversation_detail_page.dart';
+import '../../features/conversation/presentation/pages/conversation_form_page.dart';
 
 // Customers
 import '../../features/customer/presentation/bloc/customer_bloc.dart';
@@ -129,6 +130,8 @@ class AppRouter {
   // Conversations
   static const String conversationList = '/conversations';
   static const String conversationDetail = '/conversations/:id';
+  static const String conversationNew = '/conversations/new'; // ADD
+  static String conversationNewPath = '/conversations/new';
   static String conversationDetailPath(String id) => '/conversations/$id';
 
   // Customers
@@ -188,7 +191,8 @@ class AppRouter {
       redirect: (context, state) =>
           _redirect(authBloc.state, state.matchedLocation),
       routes: [
-        GoRoute(path: splash, builder: (context, state) => const _SplashScreen()),
+        GoRoute(
+            path: splash, builder: (context, state) => const _SplashScreen()),
 
         GoRoute(
           path: login,
@@ -217,7 +221,8 @@ class AppRouter {
         ),
         GoRoute(
           path: wrongApp,
-          builder: (context, state) => const WrongAppPage(officerInAdminApp: false),
+          builder: (context, state) =>
+              const WrongAppPage(officerInAdminApp: false),
         ),
         GoRoute(
           path: pendingActivation,
@@ -271,7 +276,9 @@ class AppRouter {
           },
           routes: [
             GoRoute(path: home, builder: (context, state) => const HomeTab()),
-            GoRoute(path: profile, builder: (context, state) => const ProfilePage()),
+            GoRoute(
+                path: profile,
+                builder: (context, state) => const ProfilePage()),
 
             // ── Cart ───────────────────────────────────────
             GoRoute(path: cart, builder: (context, state) => const CartPage()),
@@ -328,28 +335,47 @@ class AppRouter {
               },
             ),
 
-            // ── Conversations ──────────────────────────────
+// ── Conversations ──────────────────────────────
             GoRoute(
               path: conversationList,
-              builder: (context, state) => BlocProvider(
-                create: (_) =>
-                    sl<ConversationBloc>()..add(ConversationLoadAllRequested()),
-                child: const ConversationListPage(),
-              ),
+              builder: (context, state) {
+                final authState = context.read<AuthBloc>().state;
+                final actorId = authState is AuthAuthenticated
+                    ? (authState.activeSession.user.actorId ?? '')
+                    : '';
+                return BlocProvider(
+                  create: (_) => sl<ConversationBloc>()
+                    ..add(ConversationLoadAllRequested()),
+                  child: ConversationListPage(currentUserId: actorId),
+                );
+              },
+            ),
+            GoRoute(
+              path: conversationNew, // ← MUST be before conversationDetail
+              builder: (_, s) {
+                final actorId = s.extra as String? ?? '';
+                return BlocProvider(
+                  create: (_) => sl<ConversationBloc>()
+                    ..add(ConversationLoadAllRequested()),
+                  child: ConversationFormPage(
+                    mode: ConversationFormMode.create,
+                    currentUserId: actorId,
+                  ),
+                );
+              },
             ),
             GoRoute(
               path: conversationDetail,
               builder: (_, s) {
                 final id = s.pathParameters['id'] ?? '';
+                final actorId = s.extra as String? ?? '';
                 return BlocProvider(
-                  create: (_) =>
-                      sl<ConversationBloc>()
-                        ..add(ConversationLoadOneRequested(id)),
-                  child: const ConversationDetailPage(),
+                  create: (_) => sl<ConversationBloc>()
+                    ..add(ConversationLoadOneRequested(id)),
+                  child: ConversationDetailPage(currentUserId: actorId),
                 );
               },
             ),
-
             // ── Customers ──────────────────────────────────
             GoRoute(
               path: customerList,
@@ -393,9 +419,8 @@ class AppRouter {
             GoRoute(
               path: notificationInboxList,
               builder: (context, state) => BlocProvider(
-                create: (_) =>
-                    sl<NotificationInboxBloc>()
-                      ..add(NotificationInboxLoadAllRequested()),
+                create: (_) => sl<NotificationInboxBloc>()
+                  ..add(NotificationInboxLoadAllRequested()),
                 child: const NotificationInboxListPage(),
               ),
             ),
@@ -404,9 +429,8 @@ class AppRouter {
               builder: (_, s) {
                 final id = s.pathParameters['id'] ?? '';
                 return BlocProvider(
-                  create: (_) =>
-                      sl<NotificationInboxBloc>()
-                        ..add(NotificationInboxLoadOneRequested(id)),
+                  create: (_) => sl<NotificationInboxBloc>()
+                    ..add(NotificationInboxLoadOneRequested(id)),
                   child: const NotificationInboxDetailPage(),
                 );
               },
@@ -500,9 +524,8 @@ class AppRouter {
                 return MultiBlocProvider(
                   providers: [
                     BlocProvider(
-                      create: (_) =>
-                          sl<WeeklyPlanBloc>()
-                            ..add(WeeklyPlanLoadOneRequested(id)),
+                      create: (_) => sl<WeeklyPlanBloc>()
+                        ..add(WeeklyPlanLoadOneRequested(id)),
                     ),
                     BlocProvider(
                       create: (_) =>
@@ -532,9 +555,8 @@ class AppRouter {
                   builder: (_, s) {
                     final id = s.pathParameters['id'] ?? '';
                     return BlocProvider(
-                      create: (_) =>
-                          sl<WeeklyPlanBloc>()
-                            ..add(WeeklyPlanLoadOneRequested(id)),
+                      create: (_) => sl<WeeklyPlanBloc>()
+                        ..add(WeeklyPlanLoadOneRequested(id)),
                       child: WeeklyPlanFormPage(
                         mode: WeeklyPlanFormNode.edit,
                         id: id,
@@ -571,9 +593,8 @@ class AppRouter {
               builder: (_, s) {
                 final id = s.pathParameters['id'] ?? '';
                 return BlocProvider(
-                  create: (_) =>
-                      sl<DailyReportBloc>()
-                        ..add(DailyReportLoadOneRequested(id)),
+                  create: (_) => sl<DailyReportBloc>()
+                    ..add(DailyReportLoadOneRequested(id)),
                   child: const DailyReportDetailPage(),
                 );
               },
@@ -617,7 +638,6 @@ class AppRouter {
           ],
         ),
       ],
-
       errorBuilder: (context, state) =>
           Scaffold(body: Center(child: Text('Route "${state.uri}" not found'))),
     );
@@ -708,9 +728,9 @@ class _SplashScreen extends StatelessWidget {
             Text(
               'Jadosoft Officer',
               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: 2,
-              ),
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2,
+                  ),
             ),
             const SizedBox(height: 32),
             CircularProgressIndicator(color: scheme.primary, strokeWidth: 2.5),

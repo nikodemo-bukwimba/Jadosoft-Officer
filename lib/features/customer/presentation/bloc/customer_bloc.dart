@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/context/org_context.dart';
-import '../../../../core/usecase/usecase.dart';
 import '../../domain/usecases/create_customer_usecase.dart';
 import '../../domain/usecases/delete_customer_usecase.dart';
 import '../../domain/usecases/get_customer_usecase.dart';
