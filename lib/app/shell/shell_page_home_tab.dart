@@ -66,8 +66,8 @@ class _SidePanel extends StatelessWidget {
     final greeting = hour < 12
         ? 'Good morning'
         : hour < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+            ? 'Good afternoon'
+            : 'Good evening';
 
     return Container(
       color: scheme.surfaceContainerLow,
@@ -141,12 +141,8 @@ class _SidePanel extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Barick Pharmacy',
-                style: textTheme.labelLarge?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+                user.orgName ?? 'No Organization',
+              )
             ],
           ),
           const SizedBox(height: 8),
@@ -172,8 +168,8 @@ class _FeatureGrid extends StatelessWidget {
     final greeting = hour < 12
         ? 'Good morning'
         : hour < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+            ? 'Good afternoon'
+            : 'Good evening';
 
     return CustomScrollView(
       slivers: [
@@ -460,10 +456,10 @@ class _FeatureSection extends StatelessWidget {
             final cols = w < 360
                 ? 2
                 : w < 600
-                ? 3
-                : w < 900
-                ? 4
-                : 5;
+                    ? 3
+                    : w < 900
+                        ? 4
+                        : 5;
             return GridView.count(
               crossAxisCount: cols,
               childAspectRatio: 1.1,

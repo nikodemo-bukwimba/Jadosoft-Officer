@@ -13,18 +13,20 @@
 import 'user_entity.dart';
 
 class AccountSession {
-  final String     token;       // Sanctum Bearer token
+  final String token;
   final UserEntity user;
-  final List<PermissionEntity> permissions; // from GET /me/roles
-  final DateTime   savedAt;     // when this session was stored
+  final List<PermissionEntity> permissions;
+  final DateTime savedAt;
+
+  final OrganizationEntity? organization; // 👈 ADD THIS
 
   const AccountSession({
     required this.token,
     required this.user,
     required this.permissions,
     required this.savedAt,
+    this.organization, // 👈 ADD THIS
   });
 
-  /// Convenience: is this account the one currently active?
   bool isActive(String activeEmail) => user.email == activeEmail;
 }

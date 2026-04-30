@@ -16,11 +16,11 @@ class RoleModel extends RoleEntity {
   });
 
   factory RoleModel.fromJson(Map<String, dynamic> json) => RoleModel(
-    id: json['id']?.toString() ?? '',
-    name: json['name'] as String? ?? '',
-    // platform_roles has no slug column — fall back to name
-    slug: json['slug'] as String? ?? json['name'] as String? ?? '',
-  );
+        id: json['id']?.toString() ?? '',
+        name: json['name'] as String? ?? '',
+        // platform_roles has no slug column — fall back to name
+        slug: json['slug'] as String? ?? json['name'] as String? ?? '',
+      );
 
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'slug': slug};
 }
@@ -57,7 +57,8 @@ class UserModel extends UserEntity {
     required super.hasActiveSubscription,
     required super.subscriptionStatus,
     super.createdAt,
-    super.orgId, // ← ADD THIS
+    super.orgId,
+    super.orgName, // 👈 ADD THIS
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -87,12 +88,11 @@ class UserModel extends UserEntity {
       email: json['email'] as String,
       phone: json['phone'] as String?,
       orgId: json['org_id']?.toString(), // ← ADD THIS — reads from /auth/me
-      isActive:
-          json['is_active'] == true ||
+      orgName: json['org_name'] as String?, // 👈 THIS FIXES EVERYTHING
+      isActive: json['is_active'] == true ||
           json['is_active'] == 1 ||
           json['status'] == 'active',
-      hasActiveSubscription:
-          json['has_active_subscription'] == true ||
+      hasActiveSubscription: json['has_active_subscription'] == true ||
           json['has_active_subscription'] == 1,
       emailVerifiedAt: json['email_verified_at'] != null
           ? DateTime.tryParse(json['email_verified_at'].toString())
@@ -107,27 +107,29 @@ class UserModel extends UserEntity {
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'actor_id': actorId,
-    'username': username,
-    'name': name,
-    'email': email,
-    'phone': phone,
-    'org_id': orgId, // ← ADD THIS — persisted in secure storage
-    'is_active': isActive,
-    'email_verified_at': emailVerifiedAt?.toIso8601String(),
-    'primary_role': primaryRole == null
-        ? null
-        : RoleModel(
-            id: primaryRole!.id,
-            name: primaryRole!.name,
-            slug: primaryRole!.slug,
-          ).toJson(),
-    'roles': roles
-        .map((r) => RoleModel(id: r.id, name: r.name, slug: r.slug).toJson())
-        .toList(),
-    'has_active_subscription': hasActiveSubscription,
-    'subscription_status': subscriptionStatus,
-    'created_at': createdAt?.toIso8601String(),
-  };
+        'id': id,
+        'actor_id': actorId,
+        'username': username,
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'org_id': orgId, // ← ADD THIS — persisted in secure storage
+        'org_name': orgName,
+        'is_active': isActive,
+        'email_verified_at': emailVerifiedAt?.toIso8601String(),
+        'primary_role': primaryRole == null
+            ? null
+            : RoleModel(
+                id: primaryRole!.id,
+                name: primaryRole!.name,
+                slug: primaryRole!.slug,
+              ).toJson(),
+        'roles': roles
+            .map(
+                (r) => RoleModel(id: r.id, name: r.name, slug: r.slug).toJson())
+            .toList(),
+        'has_active_subscription': hasActiveSubscription,
+        'subscription_status': subscriptionStatus,
+        'created_at': createdAt?.toIso8601String(),
+      };
 }

@@ -27,6 +27,16 @@ class PermissionEntity {
   });
 }
 
+class OrganizationEntity {
+  final String id;
+  final String name;
+
+  const OrganizationEntity({
+    required this.id,
+    required this.name,
+  });
+}
+
 class UserEntity {
   final String id;
   final String? actorId;
@@ -42,6 +52,7 @@ class UserEntity {
   final String subscriptionStatus;
   final DateTime? createdAt;
   final String? orgId; // ← ADD THIS
+  final String? orgName;
 
   const UserEntity({
     required this.id,
@@ -57,7 +68,8 @@ class UserEntity {
     required this.hasActiveSubscription,
     required this.subscriptionStatus,
     this.createdAt,
-    this.orgId, // ← ADD THIS
+    this.orgId,
+    this.orgName, // 👈 ADD THIS
   });
 
   String get displayName {

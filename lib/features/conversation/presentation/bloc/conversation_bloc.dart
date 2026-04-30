@@ -17,9 +17,6 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   final UpdateConversationUseCase updateUseCase;
   final DeleteConversationUseCase deleteUseCase;
 
-  /// The real (or mock) datasource injected via DI.
-  /// All chat-level operations go through this instead of a hardcoded
-  /// ConversationMockDataSource.
   final ConversationRemoteDataSource _ds;
 
   ConversationBloc({
@@ -37,6 +34,10 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     on<ConversationUpdateRequested>(_onUpdate);
     on<ConversationDeleteRequested>(_onDelete);
     on<ConversationFormReset>((_, emit) => emit(ConversationInitial()));
+
+    // ── New: fetch org members for contact picker ──────────
+    on<ConversationFetchOrgMembersRequested>(_onFetchOrgMembers);
+
     on<ConversationLoadMessagesRequested>(_onLoadMessages);
     on<ConversationSendMessageRequested>(_onSendMessage);
     on<ConversationAutoReplyReceived>(_onAutoReply);
@@ -59,7 +60,6 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     on<ConversationPrivateReplyRequested>(_onPrivateReply);
     on<ConversationStartNewRequested>(_onStartNew);
 
-    // Wire datasource callbacks if supported (mock only; no-op on real impl)
     _ds.onAutoReply = (convId, msg) {
       if (!isClosed) add(ConversationAutoReplyReceived(convId));
     };
@@ -99,7 +99,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     );
   }
 
-  // ─── LIST ───
+  // ─── LIST ────────────────────────────────────────────────
+
   Future<void> _onLoadAll(
     ConversationLoadAllRequested event,
     Emitter<ConversationState> emit,
@@ -173,7 +174,57 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     );
   }
 
-  // ─── CHAT ───
+  // ─── ORG MEMBERS (contact list) ──────────────────────────
+
+  /// Fetches all active members of the officer's org branch and emits
+  /// [ConversationOrgMembersLoaded] which the form page uses to build
+  /// the contact picker.
+  ///
+  /// Side-effect: seeds the datasource name cache, so every conversation
+  /// and message in this session will resolve actor IDs to names.
+  Future<void> _onFetchOrgMembers(
+    ConversationFetchOrgMembersRequested event,
+    Emitter<ConversationState> emit,
+  ) async {
+    // Keep existing conversations in state if we have them
+    final existingConvs = state is ConversationListLoaded
+        ? (state as ConversationListLoaded).items
+        : <dynamic>[];
+
+    emit(ConversationLoading());
+
+    try {
+      // Fetch org members — seeds name cache as a side-effect
+      final members = await _ds.fetchOrgMembers(
+        event.orgId,
+        event.currentUserId,
+      );
+
+      // Also load conversations if not already loaded (for broadcast tab)
+      final convsResult = await getAllUseCase(NoParams());
+      final convs = convsResult.fold((_) => <dynamic>[], (items) => items);
+
+      emit(
+        ConversationOrgMembersLoaded(
+          orgMembers: members,
+          conversations: List.from(convs),
+        ),
+      );
+    } catch (e) {
+      // Non-fatal: emit empty org members but still show conv-derived contacts
+      final convsResult = await getAllUseCase(NoParams());
+      final convs = convsResult.fold((_) => <dynamic>[], (items) => items);
+      emit(
+        ConversationOrgMembersLoaded(
+          orgMembers: const [],
+          conversations: List.from(convs),
+        ),
+      );
+    }
+  }
+
+  // ─── CHAT ────────────────────────────────────────────────
+
   Future<void> _onLoadMessages(
     ConversationLoadMessagesRequested event,
     Emitter<ConversationState> emit,
@@ -241,7 +292,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     emit(s.copyWith(clearTyping: true));
   }
 
-  // ─── MESSAGE OPS ───
+  // ─── MESSAGE OPS ──────────────────────────────────────────
+
   Future<void> _onDeleteMessage(
     ConversationDeleteMessageRequested event,
     Emitter<ConversationState> emit,
@@ -352,7 +404,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     emit((state as ConversationChatLoaded).copyWith(clearSearch: true));
   }
 
-  // ─── FORWARD ───
+  // ─── FORWARD ─────────────────────────────────────────────
+
   Future<void> _onForwardMessage(
     ConversationForwardMessageRequested event,
     Emitter<ConversationState> emit,
@@ -375,7 +428,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     }
   }
 
-  // ─── BROADCAST ───
+  // ─── BROADCAST ───────────────────────────────────────────
+
   Future<void> _onBroadcast(
     ConversationBroadcastRequested event,
     Emitter<ConversationState> emit,
@@ -391,7 +445,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     }
   }
 
-  // ─── GROUP ───
+  // ─── GROUP ───────────────────────────────────────────────
+
   Future<void> _onClose(
     ConversationCloseRequested event,
     Emitter<ConversationState> emit,
@@ -449,7 +504,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     }
   }
 
-  // ─── PRIVATE REPLY ───
+  // ─── PRIVATE REPLY ───────────────────────────────────────
+
   Future<void> _onPrivateReply(
     ConversationPrivateReplyRequested event,
     Emitter<ConversationState> emit,
@@ -467,7 +523,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     }
   }
 
-  // ─── NEW CONVERSATION ───
+  // ─── NEW CONVERSATION ─────────────────────────────────────
+
   Future<void> _onStartNew(
     ConversationStartNewRequested event,
     Emitter<ConversationState> emit,

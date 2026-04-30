@@ -1,4 +1,6 @@
-﻿import '../../domain/entities/conversation_entity.dart';
+﻿// lib/features/conversation/presentation/bloc/conversation_state.dart
+import '../../data/datasources/conversation_remote_datasource.dart';
+import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_entity.dart';
 
 abstract class ConversationState {}
@@ -84,4 +86,22 @@ class ConversationReadReceiptsLoaded extends ConversationState {
 class ConversationBroadcastSuccess extends ConversationState {
   final int sentCount;
   ConversationBroadcastSuccess(this.sentCount);
+}
+
+/// Emitted after [ConversationFetchOrgMembersRequested] completes.
+/// Contains the full list of branch members suitable for building a
+/// contact picker in [ConversationFormPage].
+/// Also contains [conversationContacts] derived from already-loaded
+/// conversations so the form can merge both sources.
+class ConversationOrgMembersLoaded extends ConversationState {
+  /// Members fetched directly from the platform org API.
+  final List<OrgMemberContact> orgMembers;
+
+  /// Contacts derived from existing conversations (fallback / supplement).
+  final List<ConversationEntity> conversations;
+
+  ConversationOrgMembersLoaded({
+    required this.orgMembers,
+    required this.conversations,
+  });
 }

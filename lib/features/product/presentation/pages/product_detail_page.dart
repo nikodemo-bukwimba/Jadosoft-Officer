@@ -81,8 +81,7 @@ class ProductDetailPage extends StatelessWidget {
   Widget _buildDetail(BuildContext context, ProductEntity item) {
     final scheme = Theme.of(context).colorScheme;
     final statusEnum = ProductStatusX.fromString(item.status);
-    final isAvailable =
-        item.isAvailable &&
+    final isAvailable = item.isAvailable &&
         (statusEnum == ProductStatus.active ||
             statusEnum == ProductStatus.featured);
     final hasVariant =
@@ -135,7 +134,6 @@ class ProductDetailPage extends StatelessWidget {
             ),
           ),
         ),
-
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -145,16 +143,16 @@ class ProductDetailPage extends StatelessWidget {
                 Text(
                   item.name,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   _formatPrice(item.price),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
                 const SizedBox(height: 16),
 
@@ -163,54 +161,54 @@ class ProductDetailPage extends StatelessWidget {
                   Text(
                     item.description!,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.5,
-                    ),
+                          color: scheme.onSurfaceVariant,
+                          height: 1.5,
+                        ),
                   ),
                   const SizedBox(height: 20),
                 ],
 
-                // ── Add to Cart button ──
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: isAvailable && hasVariant
-                        ? () => _showAddToCartDialog(context, item)
-                        : null,
-                    icon: const Icon(Icons.add_shopping_cart_outlined),
-                    label: Text(
-                      isAvailable ? 'Add to Cart' : 'Currently Unavailable',
-                    ),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                  ),
-                ),
+                // // ── Add to Cart button ──
+                // SizedBox(
+                //   width: double.infinity,
+                //   child: FilledButton.icon(
+                //     onPressed: isAvailable && hasVariant
+                //         ? () => _showAddToCartDialog(context, item)
+                //         : null,
+                //     icon: const Icon(Icons.add_shopping_cart_outlined),
+                //     label: Text(
+                //       isAvailable ? 'Add to Cart' : 'Currently Unavailable',
+                //     ),
+                //     style: FilledButton.styleFrom(
+                //       padding: const EdgeInsets.symmetric(vertical: 14),
+                //     ),
+                //   ),
+                // ),
 
-                const SizedBox(height: 8),
+                // const SizedBox(height: 8),
 
-                // ── View Cart button ──
-                BlocBuilder<CartCubit, CartState>(
-                  builder: (context, cartState) {
-                    if (cartState.isEmpty) return const SizedBox.shrink();
-                    return SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push(AppRouter.cart),
-                        icon: Badge(
-                          label: Text('${cartState.itemCount}'),
-                          child: const Icon(Icons.shopping_cart_outlined),
-                        ),
-                        label: Text(
-                          'View Cart — TZS ${cartState.total.toStringAsFixed(0)}',
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                // // ── View Cart button ──
+                // BlocBuilder<CartCubit, CartState>(
+                //   builder: (context, cartState) {
+                //     if (cartState.isEmpty) return const SizedBox.shrink();
+                //     return SizedBox(
+                //       width: double.infinity,
+                //       child: OutlinedButton.icon(
+                //         onPressed: () => context.push(AppRouter.cart),
+                //         icon: Badge(
+                //           label: Text('${cartState.itemCount}'),
+                //           child: const Icon(Icons.shopping_cart_outlined),
+                //         ),
+                //         label: Text(
+                //           'View Cart — TZS ${cartState.total.toStringAsFixed(0)}',
+                //         ),
+                //         style: OutlinedButton.styleFrom(
+                //           padding: const EdgeInsets.symmetric(vertical: 14),
+                //         ),
+                //       ),
+                //     );
+                //   },
+                // ),
 
                 const SizedBox(height: 16),
 
@@ -222,11 +220,11 @@ class ProductDetailPage extends StatelessWidget {
                       children: [
                         Text(
                           'Product Information',
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    color: scheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                         ),
                         const Divider(height: 24),
                         _field(context, 'Category', item.categoryId),
@@ -280,17 +278,16 @@ class ProductDetailPage extends StatelessWidget {
                 children: [
                   IconButton.filled(
                     icon: const Icon(Icons.remove),
-                    onPressed: quantity > 1
-                        ? () => setState(() => quantity--)
-                        : null,
+                    onPressed:
+                        quantity > 1 ? () => setState(() => quantity--) : null,
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Text(
                       '$quantity',
                       style: Theme.of(ctx).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
                   ),
                   IconButton.filled(
@@ -303,9 +300,9 @@ class ProductDetailPage extends StatelessWidget {
               Text(
                 'Subtotal: ${_formatPrice(item.price * quantity)}',
                 style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(ctx).colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
+                      color: Theme.of(ctx).colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
             ],
           ),
@@ -326,16 +323,16 @@ class ProductDetailPage extends StatelessWidget {
 
     if (confirmed == true && context.mounted) {
       await context.read<CartCubit>().addItem(
-        CartItem(
-          variantId: item.defaultVariantId!,
-          productId: item.id,
-          productName: item.name,
-          imageUrl: item.imageUrl,
-          unitPrice: item.price,
-          currency: 'TZS',
-          quantity: quantity,
-        ),
-      );
+            CartItem(
+              variantId: item.defaultVariantId!,
+              productId: item.id,
+              productName: item.name,
+              imageUrl: item.imageUrl,
+              unitPrice: item.price,
+              currency: 'TZS',
+              quantity: quantity,
+            ),
+          );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -381,8 +378,8 @@ class ProductDetailPage extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             ),
           ),
           Expanded(

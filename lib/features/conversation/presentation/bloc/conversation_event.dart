@@ -1,4 +1,5 @@
-﻿import '../../domain/entities/conversation_entity.dart';
+﻿// lib/features/conversation/presentation/bloc/conversation_event.dart
+import '../../domain/entities/conversation_entity.dart';
 import '../../domain/usecases/create_conversation_usecase.dart';
 
 abstract class ConversationEvent {}
@@ -27,6 +28,23 @@ class ConversationDeleteRequested extends ConversationEvent {
 }
 
 class ConversationFormReset extends ConversationEvent {}
+
+// ─── Org members (contact list for new-conversation form) ───
+/// Fetch all active members of the officer's org branch from the
+/// platform API. Populates [ConversationOrgMembersLoaded] and also
+/// seeds the datasource name-cache for name resolution in conversations.
+class ConversationFetchOrgMembersRequested extends ConversationEvent {
+  /// The org (branch) ID to fetch members from.
+  final String orgId;
+
+  /// The current officer's actor_id — excluded from results.
+  final String currentUserId;
+
+  ConversationFetchOrgMembersRequested({
+    required this.orgId,
+    required this.currentUserId,
+  });
+}
 
 // ─── Chat ───
 class ConversationLoadMessagesRequested extends ConversationEvent {
