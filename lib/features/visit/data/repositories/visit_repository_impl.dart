@@ -11,7 +11,7 @@ import '../datasources/visit_remote_datasource.dart';
 class VisitRepositoryImpl implements VisitRepository {
   final VisitRemoteDataSource _remote;
   VisitRepositoryImpl({required VisitRemoteDataSource remoteDataSource})
-    : _remote = remoteDataSource;
+      : _remote = remoteDataSource;
 
   @override
   Future<Either<Failure, List<VisitEntity>>> getAll({
@@ -35,6 +35,21 @@ class VisitRepositoryImpl implements VisitRepository {
       return Right(await _remote.getById(id));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<VisitEntity>>> getByCustomer(
+      String customerId) async {
+    try {
+      final result = await _remote.getByCustomer(customerId);
+      return Right(result);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
     } catch (e) {
       return Left(GenericFailure(e.toString()));
     }
@@ -85,8 +100,7 @@ class VisitRepositoryImpl implements VisitRepository {
         if (entity.followUpNotes != null && entity.followUpNotes!.isNotEmpty)
           'follow_up_notes': entity.followUpNotes,
         if (entity.followUpDate != null)
-          'follow_up_date':
-              '${entity.followUpDate!.year}-'
+          'follow_up_date': '${entity.followUpDate!.year}-'
               '${entity.followUpDate!.month.toString().padLeft(2, '0')}-'
               '${entity.followUpDate!.day.toString().padLeft(2, '0')}',
         if (entity.notes != null && entity.notes!.isNotEmpty)

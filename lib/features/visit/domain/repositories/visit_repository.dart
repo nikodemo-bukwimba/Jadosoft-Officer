@@ -7,6 +7,7 @@ import '../entities/visit_entity.dart';
 
 abstract class VisitRepository {
   Future<Either<Failure, List<VisitEntity>>> getAll({String? officerActorId});
+  Future<Either<Failure, List<VisitEntity>>> getByCustomer(String customerId);
   Future<Either<Failure, VisitEntity>> getById(String id);
   Future<Either<Failure, VisitEntity>> checkIn(VisitEntity entity);
   Future<Either<Failure, VisitEntity>> checkOut(String id, VisitEntity entity);

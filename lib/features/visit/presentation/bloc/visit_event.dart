@@ -41,4 +41,9 @@ class VisitUploadPhotoRequested extends VisitEvent {
   });
 }
 
+class VisitLoadByCustomerRequested extends VisitEvent {
+  final String customerId;
+  VisitLoadByCustomerRequested(this.customerId);
+}
+
 class VisitFormReset extends VisitEvent {}

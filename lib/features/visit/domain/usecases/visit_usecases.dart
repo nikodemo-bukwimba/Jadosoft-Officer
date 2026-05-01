@@ -12,7 +12,8 @@ class GetAllVisitParams {
   const GetAllVisitParams({this.officerActorId});
 }
 
-class GetAllVisitUseCase implements UseCase<List<VisitEntity>, GetAllVisitParams> {
+class GetAllVisitUseCase
+    implements UseCase<List<VisitEntity>, GetAllVisitParams> {
   final VisitRepository repository;
   GetAllVisitUseCase(this.repository);
 
@@ -20,7 +21,6 @@ class GetAllVisitUseCase implements UseCase<List<VisitEntity>, GetAllVisitParams
   Future<Either<Failure, List<VisitEntity>>> call(GetAllVisitParams p) =>
       repository.getAll(officerActorId: p.officerActorId);
 }
-
 
 // === FILE: lib/features/visit/domain/usecases/get_visit_usecase.dart ===
 
@@ -37,7 +37,6 @@ class GetVisitUseCase implements UseCase<VisitEntity, GetVisitParams> {
   Future<Either<Failure, VisitEntity>> call(GetVisitParams p) =>
       repository.getById(p.id);
 }
-
 
 // === FILE: lib/features/visit/domain/usecases/check_in_visit_usecase.dart ===
 
@@ -118,7 +117,6 @@ class _CheckInEntity extends VisitEntity {
         );
 }
 
-
 // === FILE: lib/features/visit/domain/usecases/check_out_visit_usecase.dart ===
 
 class CheckOutParams {
@@ -180,7 +178,6 @@ class _CheckOutEntity extends VisitEntity {
         );
 }
 
-
 // === FILE: lib/features/visit/domain/usecases/upload_visit_attachment_usecase.dart ===
 
 class UploadAttachmentParams {
@@ -214,4 +211,19 @@ class UploadVisitAttachmentUseCase
         latitude: p.latitude,
         longitude: p.longitude,
       );
+}
+
+class GetCustomerVisitsParams {
+  final String customerId;
+  const GetCustomerVisitsParams({required this.customerId});
+}
+
+class GetCustomerVisitsUseCase
+    implements UseCase<List<VisitEntity>, GetCustomerVisitsParams> {
+  final VisitRepository repository;
+  GetCustomerVisitsUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, List<VisitEntity>>> call(GetCustomerVisitsParams p) =>
+      repository.getByCustomer(p.customerId);
 }

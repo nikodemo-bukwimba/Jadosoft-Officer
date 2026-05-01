@@ -17,6 +17,7 @@ import '../bloc/visit_state.dart';
 import '../widgets/visit_image_viewer.dart';
 import '../../../../core/utils/map_launcher.dart';
 import '../../domain/usecases/visit_usecases.dart';
+import '../../../../core/widgets/rich_text_field.dart';
 
 class VisitDetailPage extends StatelessWidget {
   final String visitId;
@@ -566,105 +567,21 @@ class VisitDetailPage extends StatelessWidget {
 
   // ── Check-out dialog ──────────────────────────────────────────────────────
   void _showCheckOutDialog(BuildContext context, VisitEntity item) {
-    final summaryCtrl =
-        TextEditingController(text: item.discussionSummary ?? '');
-    final outcomeCtrl = TextEditingController(text: item.outcome ?? '');
-    final followUpCtrl = TextEditingController(text: item.followUpNotes ?? '');
-    String? selectedOutcomeStatus = item.outcomeStatus;
-
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Check Out'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: summaryCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Discussion Summary',
-                    hintText: 'What was discussed...',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: outcomeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Outcome',
-                    hintText: 'Result of the visit...',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedOutcomeStatus,
-                  decoration: const InputDecoration(
-                    labelText: 'Outcome Status',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(
-                        value: 'positive', child: Text('Positive')),
-                    DropdownMenuItem(value: 'neutral', child: Text('Neutral')),
-                    DropdownMenuItem(
-                        value: 'negative', child: Text('Negative')),
-                    DropdownMenuItem(
-                        value: 'follow_up_needed',
-                        child: Text('Follow-up Needed')),
-                  ],
-                  onChanged: (v) => setState(() => selectedOutcomeStatus = v),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: followUpCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Follow-up Notes (optional)',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 2,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.read<VisitBloc>().add(
-                      VisitCheckOutRequested(
-                        CheckOutParams(
-                          visitId: item.id,
-                          discussionSummary: summaryCtrl.text.trim().isNotEmpty
-                              ? summaryCtrl.text.trim()
-                              : null,
-                          outcome: outcomeCtrl.text.trim().isNotEmpty
-                              ? outcomeCtrl.text.trim()
-                              : null,
-                          outcomeStatus: selectedOutcomeStatus,
-                          followUpNotes: followUpCtrl.text.trim().isNotEmpty
-                              ? followUpCtrl.text.trim()
-                              : null,
-                        ),
-                      ),
-                    );
-              },
-              child: const Text('Complete Visit'),
-            ),
-          ],
-        ),
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => _CheckOutSheet(
+        item: item,
+        onSubmit: (params) {
+          context.read<VisitBloc>().add(VisitCheckOutRequested(params));
+        },
       ),
     );
   }
-
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   Widget _sectionCard(BuildContext context,
@@ -772,4 +689,185 @@ class VisitDetailPage extends StatelessWidget {
   String _formatDt(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}  '
       '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}';
+}
+
+class _CheckOutSheet extends StatefulWidget {
+  final VisitEntity item;
+  final void Function(CheckOutParams) onSubmit;
+
+  const _CheckOutSheet({required this.item, required this.onSubmit});
+
+  @override
+  State<_CheckOutSheet> createState() => _CheckOutSheetState();
+}
+
+class _CheckOutSheetState extends State<_CheckOutSheet> {
+  late final TextEditingController _summaryCtrl;
+  late final TextEditingController _outcomeCtrl;
+  late final TextEditingController _followUpCtrl;
+  late final TextEditingController _notesCtrl;
+  String? _outcomeStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    _summaryCtrl =
+        TextEditingController(text: widget.item.discussionSummary ?? '');
+    _outcomeCtrl = TextEditingController(text: widget.item.outcome ?? '');
+    _followUpCtrl =
+        TextEditingController(text: widget.item.followUpNotes ?? '');
+    _notesCtrl = TextEditingController(text: widget.item.notes ?? '');
+    _outcomeStatus = widget.item.outcomeStatus;
+  }
+
+  @override
+  void dispose() {
+    _summaryCtrl.dispose();
+    _outcomeCtrl.dispose();
+    _followUpCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    widget.onSubmit(
+      CheckOutParams(
+        visitId: widget.item.id,
+        discussionSummary: _summaryCtrl.text.trim().isNotEmpty
+            ? _summaryCtrl.text.trim()
+            : null,
+        outcome: _outcomeCtrl.text.trim().isNotEmpty
+            ? _outcomeCtrl.text.trim()
+            : null,
+        outcomeStatus: _outcomeStatus,
+        followUpNotes: _followUpCtrl.text.trim().isNotEmpty
+            ? _followUpCtrl.text.trim()
+            : null,
+        notes:
+            _notesCtrl.text.trim().isNotEmpty ? _notesCtrl.text.trim() : null,
+      ),
+    );
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      // Shift sheet up when keyboard appears
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // ── Handle bar ───────────────────────────────────────
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: scheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+
+            Text(
+              'Check Out',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 20),
+
+            // ── Discussion Summary ───────────────────────────────
+            RichTextField(
+              controller: _summaryCtrl,
+              label: 'Discussion Summary',
+              hint: 'What was discussed during the visit...',
+              minLines: 3,
+              maxLines: 8,
+            ),
+            const SizedBox(height: 16),
+
+            // ── Outcome ─────────────────────────────────────────
+            RichTextField(
+              controller: _outcomeCtrl,
+              label: 'Outcome',
+              hint: 'Result of the visit...',
+              minLines: 2,
+              maxLines: 5,
+            ),
+            const SizedBox(height: 16),
+
+            // ── Outcome Status ───────────────────────────────────
+            DropdownButtonFormField<String>(
+              value: _outcomeStatus,
+              decoration: const InputDecoration(
+                labelText: 'Outcome Status',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'positive', child: Text('Positive')),
+                DropdownMenuItem(value: 'neutral', child: Text('Neutral')),
+                DropdownMenuItem(value: 'negative', child: Text('Negative')),
+                DropdownMenuItem(
+                    value: 'follow_up_needed', child: Text('Follow-up Needed')),
+              ],
+              onChanged: (v) => setState(() => _outcomeStatus = v),
+            ),
+            const SizedBox(height: 16),
+
+            // ── Follow-up Notes ──────────────────────────────────
+            RichTextField(
+              controller: _followUpCtrl,
+              label: 'Follow-up Notes (optional)',
+              hint: 'Actions needed before next visit...',
+              minLines: 2,
+              maxLines: 5,
+              highlight: true,
+            ),
+            const SizedBox(height: 16),
+
+            // ── Additional Notes ─────────────────────────────────
+            RichTextField(
+              controller: _notesCtrl,
+              label: 'Additional Notes (optional)',
+              hint: 'Any other observations...',
+              minLines: 2,
+              maxLines: 5,
+            ),
+            const SizedBox(height: 24),
+
+            // ── Actions ──────────────────────────────────────────
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton.icon(
+                    onPressed: _submit,
+                    icon: const Icon(Icons.logout, size: 18),
+                    label: const Text('Complete Visit'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

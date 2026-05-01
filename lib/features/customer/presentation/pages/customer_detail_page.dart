@@ -6,9 +6,32 @@ import '../../../../core/utils/map_launcher.dart';
 import '../../domain/entities/customer_entity.dart';
 import '../bloc/customer_bloc.dart';
 import '../bloc/customer_state.dart';
+import '../../../visit/presentation/widgets/customer_visit_history_tab.dart';
+import '../../../../config/di/injection_container.dart';
+import '../../../visit/presentation/bloc/visit_bloc.dart';
 
-class CustomerDetailPage extends StatelessWidget {
+class CustomerDetailPage extends StatefulWidget {
   const CustomerDetailPage({super.key});
+
+  @override
+  State<CustomerDetailPage> createState() => _CustomerDetailPageState();
+}
+
+class _CustomerDetailPageState extends State<CustomerDetailPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,21 +54,25 @@ class CustomerDetailPage extends StatelessWidget {
             },
           ),
         ],
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [
+            Tab(icon: Icon(Icons.info_outline), text: 'Details'),
+            Tab(icon: Icon(Icons.history), text: 'Visits'),
+          ],
+        ),
       ),
       body: BlocConsumer<CustomerBloc, CustomerState>(
         listener: (context, state) {
           if (state is CustomerOperationSuccess) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.message)));
             context.pop();
           }
           if (state is CustomerFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
-                backgroundColor: scheme.error,
-              ),
+                  content: Text(state.message), backgroundColor: scheme.error),
             );
           }
         },
@@ -72,23 +99,42 @@ class CustomerDetailPage extends StatelessWidget {
             );
           }
           if (state is CustomerDetailLoaded) {
-            return _buildContent(context, state.item);
+            return TabBarView(
+              controller: _tabController,
+              children: [
+                _DetailsTab(item: state.item),
+                // VisitBloc is already provided above this page in the tree.
+                // CustomerVisitHistoryTab triggers VisitLoadByCustomerRequested
+                // on initState, scoped to this customer — not filtered by officer.
+                BlocProvider(
+                  create: (_) => sl<VisitBloc>(),
+                  child: CustomerVisitHistoryTab(customerId: state.item.id),
+                ),
+              ],
+            );
           }
           return const SizedBox.shrink();
         },
       ),
     );
   }
+}
 
-  Widget _buildContent(BuildContext context, CustomerEntity item) {
+// ── Details tab — identical to the original _buildContent ───────────────────
+
+class _DetailsTab extends StatelessWidget {
+  final CustomerEntity item;
+  const _DetailsTab({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isWide = MediaQuery.of(context).size.width >= 600;
     final contact = item.primaryContact;
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
-        horizontal:
-            isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
+        horizontal: isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
         vertical: 16,
       ),
       child: ConstrainedBox(
@@ -96,7 +142,7 @@ class CustomerDetailPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Header Card ──
+            // ── Header Card ──────────────────────────────────────────────────
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -131,9 +177,7 @@ class CustomerDetailPage extends StatelessWidget {
                               if (item.code != null)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
+                                      horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: scheme.surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(6),
@@ -153,18 +197,11 @@ class CustomerDetailPage extends StatelessWidget {
                             spacing: 6,
                             runSpacing: 4,
                             children: [
-                              _chip(
-                                context,
-                                item.customerType.toUpperCase(),
-                                scheme.primary,
-                              ),
+                              _chip(context, item.customerType.toUpperCase(),
+                                  scheme.primary),
                               if (item.category != null)
                                 _chip(context, item.category!, scheme.tertiary),
-                              _chip(
-                                context,
-                                item.tier,
-                                _tierColor(item.tier),
-                              ),
+                              _chip(context, item.tier, _tierColor(item.tier)),
                               _chip(
                                 context,
                                 item.status,
@@ -195,46 +232,33 @@ class CustomerDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // ── Contact & Communication Card ──
+            // ── Contact & Communication Card ─────────────────────────────────
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Contact & Communication',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    Text('Contact & Communication',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w700,
+                            )),
                     const Divider(height: 24),
                     if (item.phone != null)
                       _row(context, Icons.phone, 'Phone', item.phone!),
                     if (item.email != null)
-                      _row(
-                        context,
-                        Icons.email_outlined,
-                        'Email',
-                        item.email!,
-                      ),
+                      _row(context, Icons.email_outlined, 'Email', item.email!),
                     if (item.whatsappNumber != null)
-                      _row(
-                        context,
-                        Icons.chat,
-                        'WhatsApp',
-                        item.whatsappNumber!,
-                      ),
+                      _row(context, Icons.chat, 'WhatsApp',
+                          item.whatsappNumber!),
                     if (contact != null) ...[
                       const SizedBox(height: 8),
-                      Text(
-                        'Primary Contact',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                      ),
+                      Text('Primary Contact',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium
+                              ?.copyWith(fontWeight: FontWeight.w600)),
                       _row(
                         context,
                         Icons.person_outline,
@@ -242,30 +266,22 @@ class CustomerDetailPage extends StatelessWidget {
                         '${contact.name}${contact.role != null ? ' (${contact.role})' : ''}',
                       ),
                       if (contact.phone != null)
-                        _row(
-                          context,
-                          Icons.phone_forwarded_outlined,
-                          'Phone',
-                          contact.phone!,
-                        ),
+                        _row(context, Icons.phone_forwarded_outlined, 'Phone',
+                            contact.phone!),
                     ],
                     if (item.contacts.length > 1) ...[
                       const SizedBox(height: 8),
-                      Text(
-                        'All Contacts (${item.contacts.length})',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      ...item.contacts.map(
-                        (c) => _row(
-                          context,
-                          Icons.person_pin,
-                          c.role ?? 'contact',
-                          '${c.name}${c.phone != null ? ' · ${c.phone}' : ''}',
-                        ),
-                      ),
+                      Text('All Contacts (${item.contacts.length})',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium
+                              ?.copyWith(fontWeight: FontWeight.w600)),
+                      ...item.contacts.map((c) => _row(
+                            context,
+                            Icons.person_pin,
+                            c.role ?? 'contact',
+                            '${c.name}${c.phone != null ? ' · ${c.phone}' : ''}',
+                          )),
                     ],
                   ],
                 ),
@@ -273,28 +289,22 @@ class CustomerDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // ── Location Card ── (no assignment section for officer app)
+            // ── Location Card ────────────────────────────────────────────────
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Location',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    Text('Location',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w700,
+                            )),
                     const Divider(height: 24),
                     if (item.address != null)
-                      _row(
-                        context,
-                        Icons.location_on_outlined,
-                        'Address',
-                        item.address!,
-                      ),
+                      _row(context, Icons.location_on_outlined, 'Address',
+                          item.address!),
                     if (item.city != null)
                       _row(
                         context,
@@ -305,19 +315,10 @@ class CustomerDetailPage extends StatelessWidget {
                     if (item.hasGps)
                       _gpsRow(context, item)
                     else
-                      _row(
-                        context,
-                        Icons.gps_not_fixed_outlined,
-                        'GPS',
-                        'Not recorded',
-                        muted: true,
-                      ),
-                    _row(
-                      context,
-                      Icons.fingerprint,
-                      'Customer ID',
-                      item.id,
-                    ),
+                      _row(context, Icons.gps_not_fixed_outlined, 'GPS',
+                          'Not recorded',
+                          muted: true),
+                    _row(context, Icons.fingerprint, 'Customer ID', item.id),
                   ],
                 ),
               ),
@@ -330,28 +331,23 @@ class CustomerDetailPage extends StatelessWidget {
   }
 
   Widget _chip(BuildContext context, String label, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.15),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color.withValues(alpha: 0.4)),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        color: color,
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+      );
 
   Color _tierColor(String tier) => switch (tier) {
-    'platinum' => Colors.deepPurple,
-    'gold' => Colors.amber.shade700,
-    'silver' => Colors.blueGrey,
-    _ => Colors.grey,
-  };
+        'platinum' => Colors.deepPurple,
+        'gold' => Colors.amber.shade700,
+        'silver' => Colors.blueGrey,
+        _ => Colors.grey,
+      };
 
   Widget _gpsRow(BuildContext context, CustomerEntity item) {
     final scheme = Theme.of(context).colorScheme;
@@ -363,35 +359,27 @@ class CustomerDetailPage extends StatelessWidget {
         message: 'Open in Map',
         child: InkWell(
           onTap: () => MapLauncher.open(
-            lat: item.latitude!,
-            lng: item.longitude!,
-            label: item.name,
-          ),
+              lat: item.latitude!, lng: item.longitude!, label: item.name),
           borderRadius: BorderRadius.circular(6),
           child: Row(
             children: [
               Icon(Icons.gps_fixed, size: 20, color: scheme.primary),
               const SizedBox(width: 12),
               SizedBox(
-                width: 110,
-                child: Text(
-                  'GPS',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
+                  width: 110,
+                  child: Text('GPS',
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant))),
               Expanded(
-                child: Text(
-                  coords,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: scheme.primary,
-                    decoration: TextDecoration.underline,
-                    decorationColor: scheme.primary,
-                  ),
-                ),
+                child: Text(coords,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: scheme.primary,
+                          decoration: TextDecoration.underline,
+                          decorationColor: scheme.primary,
+                        )),
               ),
               Icon(Icons.open_in_new, size: 14, color: scheme.primary),
             ],
@@ -401,46 +389,34 @@ class CustomerDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _row(
-    BuildContext context,
-    IconData icon,
-    String label,
-    String value, {
-    bool muted = false,
-  }) {
+  Widget _row(BuildContext context, IconData icon, String label, String value,
+      {bool muted = false}) {
     final scheme = Theme.of(context).colorScheme;
-    final color =
-        muted ? scheme.onSurfaceVariant.withValues(alpha: 0.45) : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 20,
-            color: muted
-                ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
-                : scheme.onSurfaceVariant,
-          ),
+          Icon(icon,
+              size: 20,
+              color: muted
+                  ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
+                  : scheme.onSurfaceVariant),
           const SizedBox(width: 12),
           SizedBox(
-            width: 110,
-            child: Text(
-              label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
+              width: 110,
+              child: Text(label,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant))),
           Expanded(
-            child: Text(
-              value,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-                color: color,
-              ),
-            ),
+            child: Text(value,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: muted
+                          ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+                          : null,
+                    )),
           ),
         ],
       ),

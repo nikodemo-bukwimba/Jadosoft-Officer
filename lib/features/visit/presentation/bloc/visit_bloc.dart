@@ -12,6 +12,7 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
   final CheckInVisitUseCase checkInUseCase;
   final CheckOutVisitUseCase checkOutUseCase;
   final UploadVisitAttachmentUseCase uploadAttachmentUseCase;
+  final GetCustomerVisitsUseCase getCustomerVisitsUseCase; // ← NEW
 
   VisitBloc({
     required this.getAllUseCase,
@@ -19,6 +20,7 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
     required this.checkInUseCase,
     required this.checkOutUseCase,
     required this.uploadAttachmentUseCase,
+    required this.getCustomerVisitsUseCase, // ← NEW
   }) : super(VisitInitial()) {
     on<VisitLoadAllRequested>(_onLoadAll);
     on<VisitLoadOneRequested>(_onLoadOne);
@@ -26,6 +28,7 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
     on<VisitCheckOutRequested>(_onCheckOut);
     on<VisitUploadPhotoRequested>(_onUploadPhoto);
     on<VisitFormReset>((_, emit) => emit(VisitInitial()));
+    on<VisitLoadByCustomerRequested>(_onLoadByCustomer); // ← NEW
   }
 
   Future<void> _onLoadAll(
@@ -81,8 +84,8 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
       final msg = photos.isEmpty
           ? 'Checked in successfully.'
           : uploaded == photos.length
-          ? 'Checked in. $uploaded photo(s) uploaded.'
-          : 'Checked in. $uploaded/${photos.length} photos uploaded.';
+              ? 'Checked in. $uploaded photo(s) uploaded.'
+              : 'Checked in. $uploaded/${photos.length} photos uploaded.';
       emit(VisitOperationSuccess(msg, updatedItem: newVisit));
     });
   }
@@ -117,5 +120,21 @@ class VisitBloc extends Bloc<VisitEvent, VisitState> {
       emit(VisitPhotoUploadSuccess());
       add(VisitLoadOneRequested(event.visitId));
     });
+  }
+
+  Future<void> _onLoadByCustomer(
+    VisitLoadByCustomerRequested event,
+    Emitter<VisitState> emit,
+  ) async {
+    emit(VisitLoading());
+    final result = await getCustomerVisitsUseCase(
+      GetCustomerVisitsParams(customerId: event.customerId),
+    );
+    result.fold(
+      (f) => emit(VisitFailure(f.message)),
+      (items) => emit(
+        CustomerVisitHistoryLoaded(items, customerId: event.customerId),
+      ),
+    );
   }
 }

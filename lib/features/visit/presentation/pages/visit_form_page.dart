@@ -19,6 +19,7 @@ import '../bloc/visit_bloc.dart';
 import '../bloc/visit_event.dart';
 import '../bloc/visit_state.dart';
 import '../../domain/usecases/visit_usecases.dart';
+import '../../../../core/widgets/rich_text_field.dart';
 
 class VisitFormPage extends StatefulWidget {
   final VisitFormNode mode;
@@ -263,15 +264,12 @@ class _VisitFormPageState extends State<VisitFormPage> {
                     const SizedBox(height: 16),
 
                     // ── Objective ─────────────────────────────────
-                    TextFormField(
+                    RichTextField(
                       controller: _objectiveCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Objective (optional)',
-                        hintText: 'Purpose of this visit...',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.flag_outlined),
-                      ),
-                      maxLines: 2,
+                      label: 'Objective (optional)',
+                      hint: 'Purpose of this visit...',
+                      minLines: 2,
+                      maxLines: 5,
                     ),
                     const SizedBox(height: 16),
 

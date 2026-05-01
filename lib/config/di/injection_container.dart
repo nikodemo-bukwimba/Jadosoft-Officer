@@ -486,6 +486,7 @@ Future<void> initDependencies() async {
   );
   sl.registerLazySingleton(() => GetAllVisitUseCase(sl()));
   sl.registerLazySingleton(() => GetVisitUseCase(sl()));
+  sl.registerLazySingleton(() => GetCustomerVisitsUseCase(sl()));
   sl.registerLazySingleton(() => CheckInVisitUseCase(sl()));
   sl.registerLazySingleton(() => CheckOutVisitUseCase(sl()));
   sl.registerLazySingleton(() => UploadVisitAttachmentUseCase(sl()));
@@ -493,6 +494,7 @@ Future<void> initDependencies() async {
     () => VisitBloc(
       getAllUseCase: sl(),
       getUseCase: sl(),
+      getCustomerVisitsUseCase: sl(),
       checkInUseCase: sl(),
       checkOutUseCase: sl(),
       uploadAttachmentUseCase: sl(),

@@ -11,6 +11,8 @@ abstract class VisitRemoteDataSource {
   /// GET /pharma/visits/{id}
   Future<VisitModel> getById(String id);
 
+  Future<List<VisitModel>> getByCustomer(String customerId);
+
   /// POST /pharma/orgs/{orgId}/visits/check-in
   Future<VisitModel> checkIn(Map<String, dynamic> body);
 
