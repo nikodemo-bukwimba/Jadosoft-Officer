@@ -51,8 +51,9 @@ class UserEntity {
   final bool hasActiveSubscription;
   final String subscriptionStatus;
   final DateTime? createdAt;
-  final String? orgId; // ← ADD THIS
+  final String? orgId;
   final String? orgName;
+  final String? rootOrgId; // ← ADD
 
   const UserEntity({
     required this.id,
@@ -69,7 +70,8 @@ class UserEntity {
     required this.subscriptionStatus,
     this.createdAt,
     this.orgId,
-    this.orgName, // 👈 ADD THIS
+    this.orgName,
+    this.rootOrgId, // ← ADD
   });
 
   String get displayName {

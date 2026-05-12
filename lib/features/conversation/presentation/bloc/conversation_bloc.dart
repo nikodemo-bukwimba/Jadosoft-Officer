@@ -1,4 +1,5 @@
 ﻿// lib/features/conversation/presentation/bloc/conversation_bloc.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../data/datasources/conversation_remote_datasource.dart';
@@ -19,6 +20,12 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
 
   final ConversationRemoteDataSource _ds;
 
+  /// The officer's actor_id — MUST match participant.id in conversation data.
+  /// Injected from auth state at DI time (user.actor_id, not user.id).
+  final String currentUserId;
+  final String currentUserName;
+  final String currentUserRole;
+
   ConversationBloc({
     required this.getAllUseCase,
     required this.getUseCase,
@@ -26,18 +33,28 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     required this.updateUseCase,
     required this.deleteUseCase,
     required ConversationRemoteDataSource dataSource,
+    required this.currentUserId,
+    required this.currentUserName,
+    required this.currentUserRole,
   })  : _ds = dataSource,
         super(ConversationInitial()) {
+    // Seed the name cache with the current officer at construction so
+    // their own messages never fall through to ULID display.
+    _ds.registerName(currentUserId, currentUserName);
+
+    debugPrint('╔══════════════════════════════════════════════╗');
+    debugPrint('║  ConversationBloc — Officer Identity         ║');
+    debugPrint('║  currentUserId  : $currentUserId');
+    debugPrint('║  currentUserName: $currentUserName');
+    debugPrint('║  currentUserRole: $currentUserRole');
+    debugPrint('╚══════════════════════════════════════════════╝');
+
     on<ConversationLoadAllRequested>(_onLoadAll);
     on<ConversationLoadOneRequested>(_onLoadOne);
     on<ConversationCreateRequested>(_onCreate);
     on<ConversationUpdateRequested>(_onUpdate);
     on<ConversationDeleteRequested>(_onDelete);
     on<ConversationFormReset>((_, emit) => emit(ConversationInitial()));
-
-    // ── New: fetch org members for contact picker ──────────
-    on<ConversationFetchOrgMembersRequested>(_onFetchOrgMembers);
-
     on<ConversationLoadMessagesRequested>(_onLoadMessages);
     on<ConversationSendMessageRequested>(_onSendMessage);
     on<ConversationAutoReplyReceived>(_onAutoReply);
@@ -60,7 +77,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     on<ConversationPrivateReplyRequested>(_onPrivateReply);
     on<ConversationStartNewRequested>(_onStartNew);
 
-    _ds.onAutoReply = (convId, msg) {
+    _ds.onAutoReply = (convId, _) {
       if (!isClosed) add(ConversationAutoReplyReceived(convId));
     };
     _ds.onTypingStart = (convId, name) {
@@ -71,6 +88,14 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     };
   }
 
+  // ── Public name-cache accessor ────────────────────────────
+  // Called by ConversationFormPage._rebuildContacts() to pre-seed every
+  // officer / customer name before any conversation is opened.
+  void registerName(String actorId, String name) =>
+      _ds.registerName(actorId, name);
+
+  // ── Reload helper ─────────────────────────────────────────
+
   Future<void> _reloadChat(
     String convId,
     Emitter<ConversationState> emit,
@@ -78,6 +103,16 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     final conv = await _ds.getById(convId);
     final msgs = await _ds.getMessages(convId);
     final pinned = _ds.getPinnedMessages(convId);
+
+    debugPrint('┌─ _reloadChat ──────────────────────────────');
+    debugPrint('│ type: ${conv.type.name}  p: ${conv.participants.length}');
+    for (final p in conv.participants) {
+      final match = p.id.toLowerCase() == currentUserId.toLowerCase();
+      debugPrint('│  ${match ? "✓" : "✗"} id=${p.id} name=${p.name}');
+    }
+    debugPrint('│ hasParticipant=${conv.hasParticipant(currentUserId)}');
+    debugPrint('└────────────────────────────────────────────');
+
     final currentTyping = state is ConversationChatLoaded
         ? (state as ConversationChatLoaded).typingUser
         : null;
@@ -87,61 +122,52 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     final currentQuery = state is ConversationChatLoaded
         ? (state as ConversationChatLoaded).searchQuery
         : null;
-    emit(
-      ConversationChatLoaded(
-        conversation: conv,
-        messages: msgs,
-        typingUser: currentTyping,
-        pinnedMessages: pinned,
-        searchResults: currentSearch,
-        searchQuery: currentQuery,
-      ),
-    );
+    emit(ConversationChatLoaded(
+      conversation: conv,
+      messages: msgs,
+      typingUser: currentTyping,
+      pinnedMessages: pinned,
+      searchResults: currentSearch,
+      searchQuery: currentQuery,
+    ));
   }
 
-  // ─── LIST ────────────────────────────────────────────────
+  // ── LIST ─────────────────────────────────────────────────
 
   Future<void> _onLoadAll(
-    ConversationLoadAllRequested event,
+    ConversationLoadAllRequested e,
     Emitter<ConversationState> emit,
   ) async {
     emit(ConversationLoading());
     final result = await getAllUseCase(NoParams());
-    result.fold(
-      (f) => emit(ConversationFailure(f.message)),
-      (items) => items.isEmpty
+    result.fold((f) => emit(ConversationFailure(f.message)), (items) {
+      final mine = items.where((c) => c.hasParticipant(currentUserId)).length;
+      debugPrint('ConversationLoadAll: total=${items.length} mine=$mine');
+      return items.isEmpty
           ? emit(ConversationEmpty())
-          : emit(ConversationListLoaded(items)),
-    );
+          : emit(ConversationListLoaded(items));
+    });
   }
 
   Future<void> _onLoadOne(
-    ConversationLoadOneRequested event,
+    ConversationLoadOneRequested e,
     Emitter<ConversationState> emit,
   ) async {
     emit(ConversationLoading());
     try {
-      final conv = await _ds.getById(event.id);
-      final msgs = await _ds.getMessages(event.id);
-      final pinned = _ds.getPinnedMessages(event.id);
-      emit(
-        ConversationChatLoaded(
-          conversation: conv,
-          messages: msgs,
-          pinnedMessages: pinned,
-        ),
-      );
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _reloadChat(e.id, emit);
+      await _ds.markAsRead(e.id);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onCreate(
-    ConversationCreateRequested event,
+    ConversationCreateRequested e,
     Emitter<ConversationState> emit,
   ) async {
     emit(ConversationLoading());
-    final result = await createUseCase(event.params);
+    final result = await createUseCase(e.params);
     result.fold(
       (f) => emit(ConversationFailure(f.message)),
       (_) => emit(ConversationOperationSuccess('Conversation created')),
@@ -149,13 +175,12 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   }
 
   Future<void> _onUpdate(
-    ConversationUpdateRequested event,
+    ConversationUpdateRequested e,
     Emitter<ConversationState> emit,
   ) async {
     emit(ConversationLoading());
-    final result = await updateUseCase(
-      UpdateConversationParams(entity: event.entity),
-    );
+    final result =
+        await updateUseCase(UpdateConversationParams(entity: e.entity));
     result.fold(
       (f) => emit(ConversationFailure(f.message)),
       (_) => emit(ConversationOperationSuccess('Conversation updated')),
@@ -163,399 +188,355 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   }
 
   Future<void> _onDelete(
-    ConversationDeleteRequested event,
+    ConversationDeleteRequested e,
     Emitter<ConversationState> emit,
   ) async {
     emit(ConversationLoading());
-    final result = await deleteUseCase(DeleteConversationParams(id: event.id));
+    final result = await deleteUseCase(DeleteConversationParams(id: e.id));
     result.fold(
       (f) => emit(ConversationFailure(f.message)),
       (_) => emit(ConversationOperationSuccess('Conversation deleted')),
     );
   }
 
-  // ─── ORG MEMBERS (contact list) ──────────────────────────
-
-  /// Fetches all active members of the officer's org branch and emits
-  /// [ConversationOrgMembersLoaded] which the form page uses to build
-  /// the contact picker.
-  ///
-  /// Side-effect: seeds the datasource name cache, so every conversation
-  /// and message in this session will resolve actor IDs to names.
-  Future<void> _onFetchOrgMembers(
-    ConversationFetchOrgMembersRequested event,
-    Emitter<ConversationState> emit,
-  ) async {
-    // Keep existing conversations in state if we have them
-    final existingConvs = state is ConversationListLoaded
-        ? (state as ConversationListLoaded).items
-        : <dynamic>[];
-
-    emit(ConversationLoading());
-
-    try {
-      // Fetch org members — seeds name cache as a side-effect
-      final members = await _ds.fetchOrgMembers(
-        event.orgId,
-        event.currentUserId,
-      );
-
-      // Also load conversations if not already loaded (for broadcast tab)
-      final convsResult = await getAllUseCase(NoParams());
-      final convs = convsResult.fold((_) => <dynamic>[], (items) => items);
-
-      emit(
-        ConversationOrgMembersLoaded(
-          orgMembers: members,
-          conversations: List.from(convs),
-        ),
-      );
-    } catch (e) {
-      // Non-fatal: emit empty org members but still show conv-derived contacts
-      final convsResult = await getAllUseCase(NoParams());
-      final convs = convsResult.fold((_) => <dynamic>[], (items) => items);
-      emit(
-        ConversationOrgMembersLoaded(
-          orgMembers: const [],
-          conversations: List.from(convs),
-        ),
-      );
-    }
-  }
-
-  // ─── CHAT ────────────────────────────────────────────────
+  // ── CHAT ─────────────────────────────────────────────────
 
   Future<void> _onLoadMessages(
-    ConversationLoadMessagesRequested event,
+    ConversationLoadMessagesRequested e,
     Emitter<ConversationState> emit,
   ) async {
     emit(ConversationLoading());
     try {
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onSendMessage(
-    ConversationSendMessageRequested event,
+    ConversationSendMessageRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
       await _ds.sendMessage(
-        convId: event.conversationId,
-        content: event.content,
-        imageUrl: event.imageUrl,
-        replyToId: event.replyToId,
-        replyToSenderName: event.replyToSenderName,
-        replyToContent: event.replyToContent,
-        mentionedUserIds: event.mentionedUserIds,
-        forwardedFromConvId: event.forwardedFromConvId,
-        forwardedFromSenderName: event.forwardedFromSenderName,
-        voiceDurationSeconds: event.voiceDurationSeconds,
+        convId: e.conversationId,
+        content: e.content,
+        imageUrl: e.imageUrl,
+        replyToId: e.replyToId,
+        replyToSenderName: e.replyToSenderName,
+        replyToContent: e.replyToContent,
+        mentionedUserIds: e.mentionedUserIds,
+        forwardedFromConvId: e.forwardedFromConvId,
+        forwardedFromSenderName: e.forwardedFromSenderName,
+        voiceDurationSeconds: e.voiceDurationSeconds,
       );
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onAutoReply(
-    ConversationAutoReplyReceived event,
+    ConversationAutoReplyReceived e,
     Emitter<ConversationState> emit,
   ) async {
     if (state is! ConversationChatLoaded) return;
-    if ((state as ConversationChatLoaded).conversation.id !=
-        event.conversationId) return;
+    if ((state as ConversationChatLoaded).conversation.id != e.conversationId)
+      return;
     try {
-      await _reloadChat(event.conversationId, emit);
+      await _reloadChat(e.conversationId, emit);
     } catch (_) {}
   }
 
   void _onTypingStarted(
-    ConversationTypingStarted event,
+    ConversationTypingStarted e,
     Emitter<ConversationState> emit,
   ) {
     if (state is! ConversationChatLoaded) return;
     final s = state as ConversationChatLoaded;
-    if (s.conversation.id != event.conversationId) return;
-    emit(s.copyWith(typingUser: event.senderName));
+    if (s.conversation.id != e.conversationId) return;
+    emit(s.copyWith(typingUser: e.senderName));
   }
 
   void _onTypingStopped(
-    ConversationTypingStopped event,
+    ConversationTypingStopped e,
     Emitter<ConversationState> emit,
   ) {
     if (state is! ConversationChatLoaded) return;
     final s = state as ConversationChatLoaded;
-    if (s.conversation.id != event.conversationId) return;
+    if (s.conversation.id != e.conversationId) return;
     emit(s.copyWith(clearTyping: true));
   }
 
-  // ─── MESSAGE OPS ──────────────────────────────────────────
+  // ── MESSAGE OPS ───────────────────────────────────────────
 
   Future<void> _onDeleteMessage(
-    ConversationDeleteMessageRequested event,
+    ConversationDeleteMessageRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _ds.deleteMessage(event.conversationId, event.messageId);
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _ds.deleteMessage(e.conversationId, e.messageId);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onTogglePin(
-    ConversationTogglePinRequested event,
+    ConversationTogglePinRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _ds.togglePin(event.conversationId, event.messageId);
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _ds.togglePin(e.conversationId, e.messageId);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onToggleStar(
-    ConversationToggleStarRequested event,
+    ConversationToggleStarRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _ds.toggleStar(event.conversationId, event.messageId);
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _ds.toggleStar(e.conversationId, e.messageId);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onAddReaction(
-    ConversationAddReactionRequested event,
+    ConversationAddReactionRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _ds.addReaction(
-        event.conversationId,
-        event.messageId,
-        event.emoji,
-      );
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _ds.addReaction(e.conversationId, e.messageId, e.emoji);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onEditMessage(
-    ConversationEditMessageRequested event,
+    ConversationEditMessageRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _ds.editMessage(
-        event.conversationId,
-        event.messageId,
-        event.newContent,
-      );
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _ds.editMessage(e.conversationId, e.messageId, e.newContent);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onViewReadReceipts(
-    ConversationViewReadReceipts event,
+    ConversationViewReadReceipts e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      final receipts = await _ds.getReadReceipts(
-        event.conversationId,
-        event.messageId,
-      );
-      emit(
-        ConversationReadReceiptsLoaded(
-          receipts: receipts,
-          messageId: event.messageId,
-        ),
-      );
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      final receipts = await _ds.getReadReceipts(e.conversationId, e.messageId);
+      emit(ConversationReadReceiptsLoaded(
+          receipts: receipts, messageId: e.messageId));
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   void _onSearchMessages(
-    ConversationSearchMessages event,
+    ConversationSearchMessages e,
     Emitter<ConversationState> emit,
   ) {
     if (state is! ConversationChatLoaded) return;
     final s = state as ConversationChatLoaded;
-    if (event.query.isEmpty) {
+    if (e.query.isEmpty) {
       emit(s.copyWith(clearSearch: true));
       return;
     }
-    final results = _ds.searchMessages(event.conversationId, event.query);
-    emit(s.copyWith(searchResults: results, searchQuery: event.query));
+    final results = _ds.searchMessages(e.conversationId, e.query);
+    final effective = results.isNotEmpty
+        ? results
+        : s.messages
+            .where(
+                (m) => m.content.toLowerCase().contains(e.query.toLowerCase()))
+            .toList();
+    emit(s.copyWith(searchResults: effective, searchQuery: e.query));
   }
 
   void _onClearSearch(
-    ConversationClearSearch event,
+    ConversationClearSearch e,
     Emitter<ConversationState> emit,
   ) {
     if (state is! ConversationChatLoaded) return;
     emit((state as ConversationChatLoaded).copyWith(clearSearch: true));
   }
 
-  // ─── FORWARD ─────────────────────────────────────────────
+  // ── FORWARD ──────────────────────────────────────────────
 
   Future<void> _onForwardMessage(
-    ConversationForwardMessageRequested event,
+    ConversationForwardMessageRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
       await _ds.sendMessage(
-        convId: event.targetConversationId,
-        content: event.content,
-        forwardedFromConvId: event.originalConvId,
-        forwardedFromSenderName: event.originalSenderName,
+        convId: e.targetConversationId,
+        content: e.content,
+        forwardedFromConvId: e.originalConvId,
+        forwardedFromSenderName: e.originalSenderName,
       );
       if (state is ConversationChatLoaded) {
         final s = state as ConversationChatLoaded;
-        if (s.conversation.id == event.targetConversationId) {
-          await _reloadChat(event.targetConversationId, emit);
+        if (s.conversation.id == e.targetConversationId) {
+          await _reloadChat(e.targetConversationId, emit);
         }
       }
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
-  // ─── BROADCAST ───────────────────────────────────────────
+  // ── BROADCAST ─────────────────────────────────────────────
 
   Future<void> _onBroadcast(
-    ConversationBroadcastRequested event,
+    ConversationBroadcastRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      final sent = await _ds.broadcastMessage(
-        event.conversationIds,
-        event.content,
-      );
+      final sent = await _ds.broadcastMessage(e.conversationIds, e.content);
       emit(ConversationBroadcastSuccess(sent));
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
-  // ─── GROUP ───────────────────────────────────────────────
+  // ── GROUP MANAGEMENT ──────────────────────────────────────
 
   Future<void> _onClose(
-    ConversationCloseRequested event,
+    ConversationCloseRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _ds.closeConversation(event.conversationId);
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _ds.closeConversation(e.conversationId);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onReopen(
-    ConversationReopenRequested event,
+    ConversationReopenRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _ds.reopenConversation(event.conversationId);
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _ds.reopenConversation(e.conversationId);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onAddParticipant(
-    ConversationAddParticipantRequested event,
+    ConversationAddParticipantRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
       await _ds.addParticipant(
-        event.conversationId,
-        event.participantId,
-        event.name,
-        event.role,
-      );
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+          e.conversationId, e.participantId, e.name, e.role);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
   Future<void> _onRemoveParticipant(
-    ConversationRemoveParticipantRequested event,
+    ConversationRemoveParticipantRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
-      await _ds.removeParticipant(
-        event.conversationId,
-        event.participantId,
-        event.name,
-      );
-      await _reloadChat(event.conversationId, emit);
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+      await _ds.removeParticipant(e.conversationId, e.participantId, e.name);
+      await _reloadChat(e.conversationId, emit);
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
-  // ─── PRIVATE REPLY ───────────────────────────────────────
+  // ── PRIVATE REPLY ─────────────────────────────────────────
 
   Future<void> _onPrivateReply(
-    ConversationPrivateReplyRequested event,
+    ConversationPrivateReplyRequested e,
     Emitter<ConversationState> emit,
   ) async {
     try {
       final convId = await _ds.createPrivateFromGroup(
-        event.participantId,
-        event.participantName,
-        event.participantRole,
-        event.message,
+        e.participantId,
+        e.participantName,
+        e.participantRole,
+        e.message,
       );
       emit(ConversationNewCreated(convId));
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 
-  // ─── NEW CONVERSATION ─────────────────────────────────────
+  // ── NEW CONVERSATION ──────────────────────────────────────
 
   Future<void> _onStartNew(
-    ConversationStartNewRequested event,
+    ConversationStartNewRequested e,
     Emitter<ConversationState> emit,
   ) async {
     emit(ConversationLoading());
     try {
-      final conv = await _ds.create({
-        'type': event.type,
-        'title': event.title,
-        'participants': event.participants
-            .map(
-              (p) => {
-                'id': p['id']!,
-                'name': p['name']!,
-                'role': p['role']!,
-                'joined_at': DateTime.now().toIso8601String(),
-                'online_status': 'offline',
-                'last_seen_at': null,
-              },
-            )
-            .toList(),
-      });
-      if (event.firstMessage != null && event.firstMessage!.isNotEmpty) {
-        await _ds.sendMessage(
-          convId: conv.id,
-          content: event.firstMessage!,
-        );
+      // Pre-seed names so detail page resolves immediately.
+      for (final p in e.participants) {
+        final id = p['id'] ?? '';
+        final name = p['name'] ?? '';
+        if (id.isNotEmpty && name.isNotEmpty) _ds.registerName(id, name);
       }
+
+      // Always include SELF so hasParticipant() is true on detail page.
+      final participantMaps = <Map<String, dynamic>>[
+        {
+          'id': currentUserId,
+          'name': currentUserName,
+          'role': currentUserRole,
+          'joined_at': DateTime.now().toIso8601String(),
+          'online_status': 'online',
+          'last_seen_at': null,
+        },
+        ...e.participants.map((p) => {
+              'id': p['id']!,
+              'name': p['name']!,
+              'role': p['role']!,
+              'joined_at': DateTime.now().toIso8601String(),
+              'online_status': 'offline',
+              'last_seen_at': null,
+            }),
+      ];
+
+      final body = e.type == 'group'
+          ? {
+              'type': e.type,
+              'title': e.title,
+              '_currentUserId': currentUserId,
+              'participants': participantMaps,
+            }
+          : {
+              'type': e.type,
+              'recipient_actor_id': e.participants.first['id'],
+              'participants': participantMaps,
+            };
+
+      final conv = await _ds.create(body);
+
+      if (e.firstMessage != null && e.firstMessage!.isNotEmpty) {
+        await Future.delayed(const Duration(milliseconds: 300));
+        await _ds.sendMessage(convId: conv.id, content: e.firstMessage!);
+      }
+
       emit(ConversationNewCreated(conv.id));
-    } catch (e) {
-      emit(ConversationFailure(e.toString()));
+    } catch (ex) {
+      emit(ConversationFailure(ex.toString()));
     }
   }
 }

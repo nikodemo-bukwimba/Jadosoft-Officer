@@ -1,7 +1,7 @@
 ﻿// ================================================================
 // features_auth_source.txt
 // Project Type : Flutter/Dart
-// Generated    : 2026-04-25 12:56:28
+// Generated    : 2026-05-03 17:25:37
 // Files        : 24
 // Usage        : Upload to Claude Project documents as reference.
 // ================================================================
@@ -160,28 +160,29 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
 // === FILE: lib/features/auth/data/datasources/auth_remote_datasource.dart ===
 // auth_remote_datasource.dart
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────
 // All calls go through the shared Dio instance.
 //
 // ENDPOINTS:
-//   POST /auth/login    â†’ { user: {...}, token: "..." }
-//   POST /auth/register â†’ { user: {...}, token: "..." }
-//   POST /auth/logout   â†’ 200 { message: "Logged out." }
-//   GET  /auth/me       â†’ { id, username, email, actor_id, status, ... }
+//   POST /auth/login    → { user: {...}, token: "..." }
+//   POST /auth/register → { user: {...}, token: "..." }
+//   POST /auth/logout   → 200 { message: "Logged out." }
+//   GET  /auth/me       → { id, username, email, actor_id, status, ... }
+//   POST orgs/invitations/{token}/accept → { membership: {...} }
 //
 // REGISTER API CONTRACT (POST /api/v1/auth/register):
-//   username             string  required  3â€“50 chars, unique
+//   username             string  required  3–50 chars, unique
 //   email                string  required  unique
 //   password             string  required  min 8 chars
 //   password_confirmation string required  must match password
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/user_model.dart';
 
-/// Raw data returned from GET /auth/me â€” contains user, roles,
+/// Raw data returned from GET /auth/me — contains user, roles,
 /// and permissions all in one response.
 class AuthMeResponse {
   final UserModel user;
@@ -210,13 +211,18 @@ abstract class AuthRemoteDataSource {
   /// Fetches the full authenticated user profile including roles
   /// and permissions from GET /auth/me.
   Future<AuthMeResponse> getAuthMe();
+
+  /// Accept an org invitation using the token from the invitation email.
+  /// Returns the raw membership map on success.
+  /// Throws [ServerException] on 404 (invalid/expired token) or 500.
+  Future<Map<String, dynamic>> acceptInvitation(String token);
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio _dio;
   AuthRemoteDataSourceImpl(this._dio);
 
-  // â”€â”€ POST /auth/login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── POST /auth/login ──────────────────────────────────────────
   @override
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
@@ -230,7 +236,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         debugPrint('[AUTH] Login response keys: ${body.keys.toList()}');
         final token = _extractToken(body);
         debugPrint(
-          '[AUTH] Token extracted: ${token != null ? "YES (${token.length} chars)" : "NO â€” check response shape"}',
+          '[AUTH] Token extracted: ${token != null ? "YES (${token.length} chars)" : "NO — check response shape"}',
         );
       }
 
@@ -240,9 +246,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // â”€â”€ POST /auth/register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Sends exactly what the API requires:
-  //   username, email, password, password_confirmation
+  // ── POST /auth/register ───────────────────────────────────────
   @override
   Future<Map<String, dynamic>> register({
     required String username,
@@ -267,7 +271,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         debugPrint('[AUTH] Registered as username: $username');
         final token = _extractToken(body);
         debugPrint(
-          '[AUTH] Token extracted: ${token != null ? "YES" : "NO â€” check response shape"}',
+          '[AUTH] Token extracted: ${token != null ? "YES" : "NO — check response shape"}',
         );
       }
 
@@ -277,7 +281,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // â”€â”€ POST /auth/logout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── POST /auth/logout ─────────────────────────────────────────
   @override
   Future<void> logout() async {
     try {
@@ -288,15 +292,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // â”€â”€ GET /auth/me â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Response shape:
-  //   { id, username, email, actor_id, status, last_login_at }
-  // OR wrapped:
-  //   { "data": { ...same fields... } }
+  // ── GET /auth/me ──────────────────────────────────────────────
   @override
   Future<AuthMeResponse> getAuthMe() async {
     try {
-      final response = await _dio.get('/auth/me'); // ← remove queryParameters
+      final response = await _dio.get('/auth/me');
       final raw = response.data;
 
       if (raw == null) {
@@ -333,7 +333,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  // â”€â”€ Token extraction â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── POST orgs/invitations/{token}/accept ──────────────────────
+  // No leading slash — Dio baseUrl already ends without a slash
+  // and the platform routes this as /api/v1/orgs/invitations/{token}/accept.
+  @override
+  Future<Map<String, dynamic>> acceptInvitation(String token) async {
+    try {
+      final response = await _dio.post('orgs/invitations/$token/accept');
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        return data['membership'] as Map<String, dynamic>? ?? data;
+      }
+      return {};
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  // ── Token extraction ──────────────────────────────────────────
   static String? extractToken(Map<String, dynamic> body) => _extractToken(body);
 
   static String? _extractToken(Map<String, dynamic> body) {
@@ -349,7 +366,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return null;
   }
 
-  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Helpers ───────────────────────────────────────────────────
 
   Map<String, dynamic> _parseBody(Response response) {
     final data = response.data;
@@ -378,7 +395,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
 
     if (statusCode == 401) return AuthException(message);
+    if (statusCode == 404)
+      return ServerException('Invitation not found or already used.',
+          statusCode: 404);
     if (statusCode == 422) return ServerException(message, statusCode: 422);
+    if (statusCode == 500)
+      return ServerException(
+          'Server error. The invitation may already be accepted or expired.',
+          statusCode: 500);
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
       return const NetworkException(
@@ -501,11 +525,11 @@ class RoleModel extends RoleEntity {
   });
 
   factory RoleModel.fromJson(Map<String, dynamic> json) => RoleModel(
-    id: json['id']?.toString() ?? '',
-    name: json['name'] as String? ?? '',
-    // platform_roles has no slug column — fall back to name
-    slug: json['slug'] as String? ?? json['name'] as String? ?? '',
-  );
+        id: json['id']?.toString() ?? '',
+        name: json['name'] as String? ?? '',
+        // platform_roles has no slug column — fall back to name
+        slug: json['slug'] as String? ?? json['name'] as String? ?? '',
+      );
 
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'slug': slug};
 }
@@ -542,7 +566,8 @@ class UserModel extends UserEntity {
     required super.hasActiveSubscription,
     required super.subscriptionStatus,
     super.createdAt,
-    super.orgId, // ← ADD THIS
+    super.orgId,
+    super.orgName, // 👈 ADD THIS
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -572,12 +597,11 @@ class UserModel extends UserEntity {
       email: json['email'] as String,
       phone: json['phone'] as String?,
       orgId: json['org_id']?.toString(), // ← ADD THIS — reads from /auth/me
-      isActive:
-          json['is_active'] == true ||
+      orgName: json['org_name'] as String?, // 👈 THIS FIXES EVERYTHING
+      isActive: json['is_active'] == true ||
           json['is_active'] == 1 ||
           json['status'] == 'active',
-      hasActiveSubscription:
-          json['has_active_subscription'] == true ||
+      hasActiveSubscription: json['has_active_subscription'] == true ||
           json['has_active_subscription'] == 1,
       emailVerifiedAt: json['email_verified_at'] != null
           ? DateTime.tryParse(json['email_verified_at'].toString())
@@ -592,44 +616,47 @@ class UserModel extends UserEntity {
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'actor_id': actorId,
-    'username': username,
-    'name': name,
-    'email': email,
-    'phone': phone,
-    'org_id': orgId, // ← ADD THIS — persisted in secure storage
-    'is_active': isActive,
-    'email_verified_at': emailVerifiedAt?.toIso8601String(),
-    'primary_role': primaryRole == null
-        ? null
-        : RoleModel(
-            id: primaryRole!.id,
-            name: primaryRole!.name,
-            slug: primaryRole!.slug,
-          ).toJson(),
-    'roles': roles
-        .map((r) => RoleModel(id: r.id, name: r.name, slug: r.slug).toJson())
-        .toList(),
-    'has_active_subscription': hasActiveSubscription,
-    'subscription_status': subscriptionStatus,
-    'created_at': createdAt?.toIso8601String(),
-  };
+        'id': id,
+        'actor_id': actorId,
+        'username': username,
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'org_id': orgId, // ← ADD THIS — persisted in secure storage
+        'org_name': orgName,
+        'is_active': isActive,
+        'email_verified_at': emailVerifiedAt?.toIso8601String(),
+        'primary_role': primaryRole == null
+            ? null
+            : RoleModel(
+                id: primaryRole!.id,
+                name: primaryRole!.name,
+                slug: primaryRole!.slug,
+              ).toJson(),
+        'roles': roles
+            .map(
+                (r) => RoleModel(id: r.id, name: r.name, slug: r.slug).toJson())
+            .toList(),
+        'has_active_subscription': hasActiveSubscription,
+        'subscription_status': subscriptionStatus,
+        'created_at': createdAt?.toIso8601String(),
+      };
 }
+
 
 // === FILE: lib/features/auth/data/repositories/auth_repository_impl.dart ===
 // auth_repository_impl.dart
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────
 // FLOW (login & register):
-//   1. POST /auth/login (or /register) â†’ get token
+//   1. POST /auth/login (or /register) → get token
 //   2. Parse user from login response (if present)
 //   3. Save preliminary session (token only) so interceptor works
-//   4. GET /auth/me â†’ full user + roles + permissions
+//   4. GET /auth/me → full user + roles + permissions
 //   5. Save final session with everything
 //
 // Single endpoint for user data: GET /auth/me returns user, roles,
 // and permissions in one response. No separate /me/roles call.
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────────────────────
 
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/exceptions.dart';
@@ -648,24 +675,22 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
     required AuthRemoteDataSource remote,
     required AuthLocalDataSource local,
-  }) : _remote = remote,
-       _local = local;
+  })  : _remote = remote,
+        _local = local;
 
-  // â”€â”€ login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── login ─────────────────────────────────────────────────────
   @override
   Future<Either<Failure, AccountSession>> login({
     required String email,
     required String password,
   }) async {
     try {
-      // â”€â”€ Step 1: Authenticate â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final loginData = await _remote.login(email, password);
       final token = AuthRemoteDataSourceImpl.extractToken(loginData);
       if (token == null) {
         return const Left(ServerFailure('No token received from server'));
       }
 
-      // â”€â”€ Step 2: Save preliminary session so interceptor has token â”€â”€
       final prelimSession = AccountSessionModel(
         token: token,
         user: _placeholderUser(email),
@@ -675,10 +700,8 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.saveSession(prelimSession);
       await _local.setActiveAccount(email);
 
-      // â”€â”€ Step 3: Fetch full profile (user + roles + permissions) â”€â”€
       final meResponse = await _remote.getAuthMe();
 
-      // â”€â”€ Step 4: Save final session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final finalSession = AccountSessionModel(
         token: token,
         user: meResponse.user,
@@ -702,21 +725,29 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── register ──────────────────────────────────────────────────
   @override
-  Future<Either<Failure, AccountSession>> register({required String name, required String username, required String email, required String password, required String passwordConfirmation,}) async {
+  Future<Either<Failure, AccountSession>> register({
+    required String name,
+    required String username,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
     try {
-      // â”€â”€ Step 1: Register â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-      final registerData = await _remote.register(username: username, email: email, password: password, passwordConfirmation: passwordConfirmation,);
+      final registerData = await _remote.register(
+        username: username,
+        email: email,
+        password: password,
+        passwordConfirmation: passwordConfirmation,
+      );
 
       final token = AuthRemoteDataSourceImpl.extractToken(registerData);
       if (token == null) {
         return const Left(
-          ServerFailure('No token received after registration'),
-        );
+            ServerFailure('No token received after registration'));
       }
 
-      // â”€â”€ Step 2: Save preliminary session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final prelimSession = AccountSessionModel(
         token: token,
         user: _placeholderUser(email),
@@ -726,10 +757,8 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.saveSession(prelimSession);
       await _local.setActiveAccount(email);
 
-      // â”€â”€ Step 3: Fetch full profile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final meResponse = await _remote.getAuthMe();
 
-      // â”€â”€ Step 4: Save final session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       final finalSession = AccountSessionModel(
         token: token,
         user: meResponse.user,
@@ -753,7 +782,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ logout (active account) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── logout (active account) ───────────────────────────────────
   @override
   Future<Either<Failure, void>> logout() async {
     try {
@@ -772,7 +801,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ logout specific account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── logout specific account ───────────────────────────────────
   @override
   Future<Either<Failure, void>> logoutAccount(String email) async {
     try {
@@ -791,7 +820,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ getSavedAccounts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── getSavedAccounts ──────────────────────────────────────────
   @override
   Future<Either<Failure, List<AccountSession>>> getSavedAccounts() async {
     try {
@@ -804,7 +833,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ getActiveSession â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── getActiveSession ──────────────────────────────────────────
   @override
   Future<Either<Failure, AccountSession?>> getActiveSession() async {
     try {
@@ -817,7 +846,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ switchAccount â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── switchAccount ─────────────────────────────────────────────
   @override
   Future<Either<Failure, AccountSession>> switchAccount(String email) async {
     try {
@@ -835,8 +864,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ refreshSession â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Re-fetches user + roles + permissions from GET /auth/me.
+  // ── refreshSession ────────────────────────────────────────────
   @override
   Future<Either<Failure, AccountSession>> refreshSession() async {
     try {
@@ -868,18 +896,38 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // â”€â”€ Placeholder user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── acceptInvitation ─────────────────────────────────────────
+  // Calls POST orgs/invitations/{token}/accept.
+  // No session changes needed here — the caller (AuthBloc) triggers
+  // AuthSessionRefreshRequested afterwards to re-evaluate org context.
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> acceptInvitation(
+    String token,
+  ) async {
+    try {
+      final membership = await _remote.acceptInvitation(token);
+      return Right(membership);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(e.message));
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } catch (e) {
+      return Left(GenericFailure(e.toString()));
+    }
+  }
+
+  // ── Placeholder user ──────────────────────────────────────────
   UserModel _placeholderUser(String email) => UserModel(
-    id: '',
-    name: '',
-    email: email,
-    isActive: false,
-    hasActiveSubscription: false,
-    subscriptionStatus: 'none',
-  );
+        id: '',
+        name: '',
+        email: email,
+        isActive: false,
+        hasActiveSubscription: false,
+        subscriptionStatus: 'none',
+      );
 }
-
-
 
 
 // === FILE: lib/features/auth/domain/entities/account_session.dart ===
@@ -898,19 +946,21 @@ class AuthRepositoryImpl implements AuthRepository {
 import 'user_entity.dart';
 
 class AccountSession {
-  final String     token;       // Sanctum Bearer token
+  final String token;
   final UserEntity user;
-  final List<PermissionEntity> permissions; // from GET /me/roles
-  final DateTime   savedAt;     // when this session was stored
+  final List<PermissionEntity> permissions;
+  final DateTime savedAt;
+
+  final OrganizationEntity? organization; // 👈 ADD THIS
 
   const AccountSession({
     required this.token,
     required this.user,
     required this.permissions,
     required this.savedAt,
+    this.organization, // 👈 ADD THIS
   });
 
-  /// Convenience: is this account the one currently active?
   bool isActive(String activeEmail) => user.email == activeEmail;
 }
 
@@ -945,6 +995,16 @@ class PermissionEntity {
   });
 }
 
+class OrganizationEntity {
+  final String id;
+  final String name;
+
+  const OrganizationEntity({
+    required this.id,
+    required this.name,
+  });
+}
+
 class UserEntity {
   final String id;
   final String? actorId;
@@ -960,6 +1020,7 @@ class UserEntity {
   final String subscriptionStatus;
   final DateTime? createdAt;
   final String? orgId; // ← ADD THIS
+  final String? orgName;
 
   const UserEntity({
     required this.id,
@@ -975,7 +1036,8 @@ class UserEntity {
     required this.hasActiveSubscription,
     required this.subscriptionStatus,
     this.createdAt,
-    this.orgId, // ← ADD THIS
+    this.orgId,
+    this.orgName, // 👈 ADD THIS
   });
 
   String get displayName {
@@ -986,6 +1048,7 @@ class UserEntity {
 
   bool hasRole(String roleName) => roles.any((r) => r.name == roleName);
 }
+
 
 // === FILE: lib/features/auth/domain/repositories/auth_repository.dart ===
 // auth_repository.dart
@@ -1042,6 +1105,13 @@ abstract class AuthRepository {
   /// Fetch fresh user data + roles from the API for the active account
   /// and update the stored session.
   Future<Either<Failure, AccountSession>> refreshSession();
+
+  /// Accept an org invitation using the token received via email.
+  /// On success returns the raw membership map from the server.
+  /// The caller should trigger a session refresh afterwards so the
+  /// router re-evaluates org context and navigates away from
+  /// PendingActivationPage.
+  Future<Either<Failure, Map<String, dynamic>>> acceptInvitation(String token);
 }
 
 // === FILE: lib/features/auth/domain/usecases/auth_usecases.dart ===
@@ -1303,9 +1373,11 @@ class SwitchAccountUseCase implements UseCase<AccountSession, SwitchAccountParam
 
 
 // === FILE: lib/features/auth/presentation/bloc/auth_bloc.dart ===
+// auth_bloc.dart
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/account_session.dart';
+import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/auth_usecases.dart';
 import '../../domain/usecases/login_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
@@ -1314,7 +1386,6 @@ import '../../domain/usecases/switch_account_usecase.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 import '../../../../core/context/org_context.dart';
-import '../../../../core/constants/app_constants.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final LoginUseCase _login;
@@ -1326,6 +1397,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final GetSavedAccountsUseCase _getSavedAccounts;
   final RefreshSessionUseCase _refreshSession;
   final OrgContext _orgContext;
+  final AuthRepository _authRepository;
 
   AuthBloc({
     required LoginUseCase login,
@@ -1337,6 +1409,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required GetSavedAccountsUseCase getSavedAccounts,
     required RefreshSessionUseCase refreshSession,
     required OrgContext orgContext,
+    required AuthRepository authRepository,
   })  : _login = login,
         _register = register,
         _logout = logout,
@@ -1346,6 +1419,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         _getSavedAccounts = getSavedAccounts,
         _refreshSession = refreshSession,
         _orgContext = orgContext,
+        _authRepository = authRepository,
         super(AuthInitial()) {
     on<AuthCheckRequested>(_onCheckRequested);
     on<AuthLoginRequested>(_onLoginRequested);
@@ -1355,18 +1429,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSwitchAccountRequested>(_onSwitchAccountRequested);
     on<AuthAccountsRefreshRequested>(_onAccountsRefreshRequested);
     on<AuthSessionRefreshRequested>(_onSessionRefreshRequested);
+    on<AuthInvitationAcceptRequested>(_onInvitationAcceptRequested);
   }
+
+  // ── Org context helper ────────────────────────────────────────
 
   Future<void> _applyOrgContext(AccountSession session) async {
     final user = session.user;
-
-    // Resolve the org_id from the API response (echoed back by /auth/me).
-    // Never use a hardcoded constant — every customer has a different org.
     final resolvedOrgId = user.orgId;
 
     if (resolvedOrgId == null || resolvedOrgId.isEmpty) {
-      // User has no org membership yet (e.g. customer just registered).
-      // Clear any stale org context so the app shows the correct state.
       await _orgContext.clear();
       return;
     }
@@ -1379,8 +1451,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             : OrgRole.orgAdmin;
 
     await _orgContext.setRootOrg(
-      id: resolvedOrgId, // ← from API, not hardcoded
-      name: user.name, // actor display name as fallback
+      id: resolvedOrgId,
+      name: user.name,
       role: role,
       actorId: user.actorId,
       actorName: user.name,
@@ -1396,6 +1468,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
     return [active, ...accounts];
   }
+
+  // ── Handlers ──────────────────────────────────────────────────
 
   Future<void> _onCheckRequested(
     AuthCheckRequested event,
@@ -1580,7 +1654,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (_) => <AccountSession>[],
           (List<AccountSession> a) => a,
         );
-        await _applyOrgContext(newSession); // was _populateOrgContext
+        await _applyOrgContext(newSession);
         emit(
           AuthAuthenticated(
             activeSession: newSession,
@@ -1646,6 +1720,61 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       },
     );
   }
+
+  // ── Invitation acceptance ─────────────────────────────────────
+  // DELIBERATELY does NOT emit AuthLoading — the page owns its own
+  // loading spinner via local StatefulWidget state (_accepting flag).
+  // This prevents the global UI from locking up on 500/404 errors.
+  //
+  // States emitted:
+  //   AuthInvitationAccepted  → page shows success snackbar, then
+  //                             session refresh → AuthAuthenticated
+  //                             → router navigates away.
+  //   AuthInvitationFailed    → page shows error inline and re-enables
+  //                             the button. No global state disruption.
+  Future<void> _onInvitationAcceptRequested(
+    AuthInvitationAcceptRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final result = await _authRepository.acceptInvitation(event.token);
+
+    await result.fold(
+      // ── Failure: emit dedicated failure state (not AuthFailureState)
+      // so only PendingActivationPage reacts, not other listeners.
+      (failure) async => emit(AuthInvitationFailed(failure.message)),
+
+      // ── Success
+      (membership) async {
+        final orgName =
+            (membership['organization']?['name'] as String?) ?? 'Organization';
+
+        // Step 1: notify the page.
+        emit(AuthInvitationAccepted(orgName: orgName));
+
+        // Step 2: refresh session → /auth/me now returns the org context
+        // → _applyOrgContext sets the org → router sees AuthAuthenticated
+        // with a valid org and navigates away from PendingActivationPage.
+        final refreshResult = await _refreshSession(NoParams());
+        await refreshResult.fold(
+          (failure) async => emit(AuthInvitationFailed(failure.message)),
+          (session) async {
+            final accountsResult = await _getSavedAccounts(NoParams());
+            final raw = accountsResult.fold<List<AccountSession>>(
+              (_) => <AccountSession>[],
+              (List<AccountSession> a) => a,
+            );
+            await _applyOrgContext(session);
+            emit(
+              AuthAuthenticated(
+                activeSession: session,
+                savedAccounts: _ensureActiveIncluded(session, raw),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 }
 
 
@@ -1669,10 +1798,6 @@ class AuthLoginRequested extends AuthEvent {
 }
 
 /// User submitted the registration form.
-///
-/// [name]     — display name shown in the UI (collected from user)
-/// [username] — auto-generated from [name], sent to API
-///              e.g. "John Mwangi" → "john_mwangi_4j2k"
 class AuthRegisterRequested extends AuthEvent {
   final String name;
   final String username;
@@ -1710,11 +1835,19 @@ class AuthAccountsRefreshRequested extends AuthEvent {}
 /// Refresh the active session data from the API.
 class AuthSessionRefreshRequested extends AuthEvent {}
 
+/// User submitted an invitation token from PendingActivationPage.
+/// The page manages its own loading indicator — AuthBloc does NOT
+/// emit AuthLoading for this event to avoid disrupting global UI state.
+class AuthInvitationAcceptRequested extends AuthEvent {
+  final String token;
+  AuthInvitationAcceptRequested(this.token);
+}
+
+
 // === FILE: lib/features/auth/presentation/bloc/auth_state.dart ===
 // auth_state.dart
 // ─────────────────────────────────────────────────────────────
-// Added: AuthNeedsAccountPicker — emitted when user logs out but
-// other saved accounts still exist. UI navigates to picker page.
+// States emitted by AuthBloc.
 // ─────────────────────────────────────────────────────────────
 
 import 'package:equatable/equatable.dart';
@@ -1730,7 +1863,8 @@ abstract class AuthState extends Equatable {
 /// Initial state before any check has run.
 class AuthInitial extends AuthState {}
 
-/// Any async operation in progress.
+/// Any async operation in progress (login, logout, session refresh).
+/// NOT emitted during invitation acceptance — the page has its own spinner.
 class AuthLoading extends AuthState {}
 
 /// Account switch animation/transition in progress.
@@ -1768,7 +1902,6 @@ class AuthAccountsUpdated extends AuthState {
 class AuthUnauthenticated extends AuthState {}
 
 /// Active account was logged out but other accounts are saved.
-/// UI should navigate to AccountPickerPage instead of login.
 class AuthNeedsAccountPicker extends AuthState {
   final List<AccountSession> savedAccounts;
 
@@ -1778,11 +1911,35 @@ class AuthNeedsAccountPicker extends AuthState {
   List<Object?> get props => [savedAccounts.length];
 }
 
-/// An error message to display (shown via SnackBar or inline).
+/// A global error message (login failure, session refresh failure, etc.).
 class AuthFailureState extends AuthState {
   final String message;
 
   const AuthFailureState(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
+
+/// Invitation accepted successfully.
+/// PendingActivationPage listens for this to stop its local spinner
+/// and show a success snackbar. AuthBloc then follows up with
+/// AuthAuthenticated which causes the router to navigate away.
+class AuthInvitationAccepted extends AuthState {
+  final String orgName;
+  const AuthInvitationAccepted({required this.orgName});
+
+  @override
+  List<Object?> get props => [orgName];
+}
+
+/// Invitation acceptance failed (bad token, expired, already used, 500).
+/// PendingActivationPage listens for this to stop its local spinner
+/// and show an error message inline — without disrupting the global
+/// AuthLoading / AuthAuthenticated state machine.
+class AuthInvitationFailed extends AuthState {
+  final String message;
+  const AuthInvitationFailed(this.message);
 
   @override
   List<Object?> get props => [message];
@@ -2851,80 +3008,201 @@ class _RegisterLink extends StatelessWidget {
 
 
 // === FILE: lib/features/auth/presentation/pages/pending_activation_page.dart ===
+// pending_activation_page.dart
+// ─────────────────────────────────────────────────────────────
+// Shown when authenticated but no org role assigned yet.
+//
+// Loading state is LOCAL (_accepting flag in StatefulWidget) — the
+// page never depends on AuthLoading, which would freeze the UI on
+// any server error during invitation acceptance.
+//
+// BlocListener reacts only to:
+//   AuthInvitationAccepted  → green snackbar, router navigates away
+//   AuthInvitationFailed    → red inline error, re-enables button
+// ─────────────────────────────────────────────────────────────
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
+import '../bloc/auth_state.dart';
 
 class PendingActivationPage extends StatelessWidget {
   const PendingActivationPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    return const _PendingActivationView();
+  }
+}
+
+class _PendingActivationView extends StatefulWidget {
+  const _PendingActivationView();
+
+  @override
+  State<_PendingActivationView> createState() => _PendingActivationViewState();
+}
+
+class _PendingActivationViewState extends State<_PendingActivationView> {
+  // Local flag — avoids depending on AuthLoading for the invitation flow.
+  bool _accepting = false;
+
+  void _setAccepting(bool value) {
+    if (mounted) setState(() => _accepting = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(20),
+
+    return BlocListener<AuthBloc, AuthState>(
+      // Only listen to invitation-specific states — ignore all others
+      // (AuthLoading, AuthAuthenticated etc.) so this listener never
+      // fires on unrelated auth operations.
+      listenWhen: (_, current) =>
+          current is AuthInvitationAccepted || current is AuthInvitationFailed,
+      listener: (context, state) {
+        _setAccepting(false); // always stop spinner first
+
+        if (state is AuthInvitationAccepted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  'You have joined ${state.orgName} successfully!',
+                ),
+                backgroundColor: Colors.green.shade700,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            );
+          // Router navigates away automatically when AuthAuthenticated fires.
+        }
+
+        if (state is AuthInvitationFailed) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: scheme.error,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            );
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // ── Icon / spinner ────────────────────────────
+                    Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: scheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: _accepting
+                          ? Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: scheme.onSecondaryContainer,
+                              ),
+                            )
+                          : Icon(
+                              Icons.hourglass_top_rounded,
+                              size: 40,
+                              color: scheme.onSecondaryContainer,
+                            ),
                     ),
-                    child: Icon(
-                      Icons.hourglass_top_rounded,
-                      size: 40,
-                      color: scheme.onSecondaryContainer,
+                    const SizedBox(height: 32),
+
+                    // ── Headline ──────────────────────────────────
+                    Text(
+                      'Account Pending Activation',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    'Account Pending Activation',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                    const SizedBox(height: 12),
+                    Text(
+                      'Your account has been created but has not been '
+                      'assigned a role yet.\n\n'
+                      'Ask your administrator to invite you, or enter '
+                      'an invitation token if you already received one.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.5,
+                          ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Your account has been created but has not been '
-                    'assigned a role yet.\n\n'
-                    'Please contact your administrator to activate '
-                    'your account.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.5,
+                    const SizedBox(height: 28),
+
+                    // ── Enter invitation token ─────────────────────
+                    FilledButton.icon(
+                      onPressed:
+                          _accepting ? null : () => _showAcceptDialog(context),
+                      icon: const Icon(Icons.vpn_key_outlined, size: 18),
+                      label: const Text('Enter Invitation Token'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Refresh — in case admin just assigned the role
-                  OutlinedButton.icon(
-                    onPressed: () => context
-                        .read<AuthBloc>()
-                        .add(AuthSessionRefreshRequested()),
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('Check Again'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton.icon(
-                    onPressed: () =>
-                        context.read<AuthBloc>().add(AuthLogoutRequested()),
-                    icon: const Icon(Icons.logout, size: 18),
-                    label: const Text('Sign Out'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: scheme.error,
+                    const SizedBox(height: 12),
+
+                    // ── Check again ───────────────────────────────
+                    OutlinedButton.icon(
+                      onPressed: _accepting
+                          ? null
+                          : () => context
+                              .read<AuthBloc>()
+                              .add(AuthSessionRefreshRequested()),
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('Check Again'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+
+                    // ── Sign out ──────────────────────────────────
+                    TextButton.icon(
+                      onPressed: _accepting
+                          ? null
+                          : () => context
+                              .read<AuthBloc>()
+                              .add(AuthLogoutRequested()),
+                      icon: const Icon(Icons.logout, size: 18),
+                      label: const Text('Sign Out'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2932,7 +3210,136 @@ class PendingActivationPage extends StatelessWidget {
       ),
     );
   }
+
+  void _showAcceptDialog(BuildContext context) {
+    final authBloc = context.read<AuthBloc>();
+
+    showDialog<String?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _AcceptInvitationDialog(),
+    ).then((token) {
+      // Dialog returns the token string on confirm, null on cancel.
+      if (token == null || token.isEmpty) return;
+      _setAccepting(true);
+      authBloc.add(AuthInvitationAcceptRequested(token));
+    });
+  }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pure UI dialog — returns the trimmed token string via Navigator.pop(token),
+// or null if cancelled. No bloc calls inside the dialog itself.
+// ─────────────────────────────────────────────────────────────────────────────
+class _AcceptInvitationDialog extends StatefulWidget {
+  const _AcceptInvitationDialog();
+
+  @override
+  State<_AcceptInvitationDialog> createState() =>
+      _AcceptInvitationDialogState();
+}
+
+class _AcceptInvitationDialogState extends State<_AcceptInvitationDialog> {
+  final _tokenCtrl = TextEditingController();
+  String? _validationError;
+
+  @override
+  void dispose() {
+    _tokenCtrl.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final token = _tokenCtrl.text.trim();
+    if (token.isEmpty) {
+      setState(() => _validationError = 'Please enter an invitation token.');
+      return;
+    }
+    Navigator.of(context).pop(token); // return token to caller
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: const Row(
+        children: [
+          Icon(Icons.group_add_outlined),
+          SizedBox(width: 10),
+          Text('Accept Invitation'),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Info banner ───────────────────────────────────────
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.blue.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: Colors.blue.shade700,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Enter the invitation token from your email to '
+                    'join an organization.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.blue.shade700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // ── Token field ───────────────────────────────────────
+          TextField(
+            controller: _tokenCtrl,
+            decoration: InputDecoration(
+              labelText: 'Invitation Token *',
+              hintText: 'Paste your token here',
+              prefixIcon: const Icon(Icons.vpn_key_outlined),
+              border: const OutlineInputBorder(),
+              errorText: _validationError,
+            ),
+            maxLines: 2,
+            minLines: 1,
+            onChanged: (_) {
+              if (_validationError != null) {
+                setState(() => _validationError = null);
+              }
+            },
+            onSubmitted: (_) => _confirm(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(null), // cancel
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed: _confirm,
+          icon: const Icon(Icons.check),
+          label: const Text('Accept'),
+        ),
+      ],
+    );
+  }
+}
+
 
 // === FILE: lib/features/auth/presentation/pages/register_page.dart ===
 // register_page.dart

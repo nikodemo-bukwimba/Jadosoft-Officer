@@ -75,13 +75,30 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             ? OrgRole.fieldOfficer
             : OrgRole.orgAdmin;
 
+    // rootOrgId from /auth/me is always the true root of the org tree.
+    // For root org users: rootOrgId == orgId.
+    // For branch users: rootOrgId is the parent root, orgId is the branch.
+    final rootId =
+        user.rootOrgId?.isNotEmpty == true ? user.rootOrgId! : resolvedOrgId;
+
     await _orgContext.setRootOrg(
-      id: resolvedOrgId,
-      name: user.name,
+      id: rootId,
+      name: user.orgName ?? user.name,
       role: role,
       actorId: user.actorId,
       actorName: user.name,
     );
+
+    // If the user belongs to a branch, also set it as the active branch
+    // so effectiveOrgId scopes other features (customers, visits, etc.)
+    // to their branch while rootOrgId remains the true root for
+    // org-tree-wide queries like promotions.
+    if (rootId != resolvedOrgId) {
+      await _orgContext.switchBranch(
+        branchId: resolvedOrgId,
+        branchName: user.orgName,
+      );
+    }
   }
 
   List<AccountSession> _ensureActiveIncluded(

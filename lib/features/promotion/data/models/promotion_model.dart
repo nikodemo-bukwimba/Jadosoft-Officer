@@ -1,4 +1,7 @@
-﻿import '../../domain/entities/promotion_entity.dart';
+﻿// lib/features/promotion/data/models/promotion_model.dart
+// jadosoft_officer
+
+import '../../domain/entities/promotion_entity.dart';
 
 class PromotionModel extends PromotionEntity {
   final int targetCount;
@@ -19,31 +22,34 @@ class PromotionModel extends PromotionEntity {
   });
 
   factory PromotionModel.fromJson(Map<String, dynamic> json) {
+    final sentAt = json['broadcast_sent_at'] != null
+        ? DateTime.tryParse(json['broadcast_sent_at'] as String)
+        : null;
+    final createdAt = json['created_at'] != null
+        ? DateTime.tryParse(json['created_at'] as String) ?? DateTime.now()
+        : DateTime.now();
+
+    final anchor = sentAt ?? createdAt;
+    final startDate = json['start_date'] != null
+        ? DateTime.tryParse(json['start_date'] as String) ?? anchor
+        : anchor;
+    final endDate = json['end_date'] != null
+        ? DateTime.tryParse(json['end_date'] as String) ??
+            startDate.add(const Duration(days: 7))
+        : startDate.add(const Duration(days: 7));
+
     return PromotionModel(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
       description: json['description'] as String?,
-      productIds: List<String>.from(
-          (json['product_ids'] as List?) ?? []),
-      startDate: json['start_date'] != null
-          ? DateTime.tryParse(json['start_date'] as String) ??
-              DateTime.now()
-          : DateTime.now(),
-      endDate: json['end_date'] != null
-          ? DateTime.tryParse(json['end_date'] as String) ??
-              DateTime.now()
-          : DateTime.now(),
-      channels: List<String>.from(
-          (json['channels'] as List?) ?? []),
+      productIds: List<String>.from((json['product_ids'] as List?) ?? []),
+      startDate: startDate,
+      endDate: endDate,
+      channels: List<String>.from((json['channels'] as List?) ?? []),
       status: json['status'] as String? ?? 'draft',
-      createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'] as String) ??
-              DateTime.now()
-          : DateTime.now(),
+      createdAt: createdAt,
       targetCount: json['target_count'] as int? ?? 0,
-      broadcastSentAt: json['broadcast_sent_at'] != null
-          ? DateTime.tryParse(json['broadcast_sent_at'] as String)
-          : null,
+      broadcastSentAt: sentAt,
     );
   }
 

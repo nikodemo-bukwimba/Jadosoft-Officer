@@ -10,7 +10,7 @@ class OrderRepositoryImpl implements OrderRepository {
   final OrderRemoteDataSource _remote;
 
   OrderRepositoryImpl({required OrderRemoteDataSource remoteDataSource})
-    : _remote = remoteDataSource;
+      : _remote = remoteDataSource;
 
   @override
   Future<Either<Failure, List<OrderEntity>>> getAll() async {
@@ -41,11 +41,14 @@ class OrderRepositoryImpl implements OrderRepository {
   @override
   Future<Either<Failure, OrderEntity>> create(OrderEntity entity) async {
     try {
-      // Build data map from entity — datasource handles Nexora shape
       final data = <String, dynamic>{
         'customer_id': entity.customerId,
         'items': entity.items,
         if (entity.paymentRef != null) 'payment_ref': entity.paymentRef,
+        // Officer identity forwarded to datasource
+        if (entity.createdByName != null)
+          'created_by_name': entity.createdByName,
+        if (entity.createdById != null) 'created_by_id': entity.createdById,
       };
       final result = await _remote.create(data);
       return Right(result);

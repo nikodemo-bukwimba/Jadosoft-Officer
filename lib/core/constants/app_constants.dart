@@ -2,8 +2,8 @@ class AppConstants {
   AppConstants._();
 
   // ── API ────────────────────────────────────────────────────
-  // static const String baseUrl = 'http://192.168.100.119:8000/api/v1/'; // ← your LAN IP for device testing
-  static const String baseUrl = 'http://localhost:8000/api/v1/';
+  static const String baseUrl = 'http://192.168.100.188:8000/api/v1/'; // ← your LAN IP for device testing
+  // static const String baseUrl = 'http://localhost:8000/api/v1/';
 
   static const int connectTimeoutSeconds = 15;
   static const int receiveTimeoutSeconds = 30;

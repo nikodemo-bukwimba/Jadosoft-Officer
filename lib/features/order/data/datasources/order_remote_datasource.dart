@@ -1,5 +1,4 @@
 ﻿// order_remote_datasource.dart — Officer App
-// ─────────────────────────────────────────────────────────────
 // Officers place orders on behalf of customers (pharmacies) and
 // view all orders under their org (Barick / branch).
 //
@@ -9,7 +8,6 @@
 //   POST /commerce/orgs/{orgId}/orders/admin    → create on behalf of customer
 //   POST /commerce/orders/{id}/confirm          → confirm order
 //   POST /commerce/orders/{id}/cancel           → cancel order
-// ─────────────────────────────────────────────────────────────
 
 import 'package:dio/dio.dart';
 import '../../../../core/context/org_context.dart';
@@ -35,7 +33,6 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
       : _dio = dio,
         _orgContext = orgContext;
 
-  // Seller-scoped list — org is the seller (Barick / branch)
   String get _sellerBase =>
       '/commerce/orgs/${_orgContext.effectiveOrgId}/orders';
 
@@ -78,13 +75,13 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
     }
   }
 
-// ── Create (admin endpoint — on behalf of customer) ─────────
+  // ── Create (admin endpoint — on behalf of customer) ─────────
+
   @override
   Future<OrderModel> create(Map<String, dynamic> data) async {
     try {
       final orgId = _orgContext.effectiveOrgId;
 
-      // Items arrive as List<OrderItemEntity> — use property access, not []
       final items = (data['items'] as List<dynamic>).map((item) {
         if (item is OrderItemEntity) {
           return {
@@ -92,7 +89,6 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
             'quantity': item.quantity,
           };
         }
-        // Fallback: legacy Map path (shouldn't happen after the usecase fix)
         final m = item as Map<String, dynamic>;
         return {
           'variant_id': m['variantId']?.toString(),
@@ -107,6 +103,11 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
           'items': items,
           if (data['payment_ref'] != null) 'payment_ref': data['payment_ref'],
           'currency': 'TZS',
+          // Officer identity — stored in order metadata by the API
+          'metadata': {
+            'created_by_name': data['created_by_name'],
+            'created_by_id': data['created_by_id'],
+          },
         },
       );
       final body = response.data;
@@ -123,7 +124,6 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
 
   @override
   Future<OrderModel> update(String id, Map<String, dynamic> data) async {
-    // Orders in Nexora are updated via status transitions only.
     return getById(id);
   }
 

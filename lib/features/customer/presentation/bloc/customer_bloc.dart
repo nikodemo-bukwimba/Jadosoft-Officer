@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/context/org_context.dart';
+import '../../domain/entities/customer_entity.dart';
 import '../../domain/usecases/create_customer_usecase.dart';
 import '../../domain/usecases/delete_customer_usecase.dart';
 import '../../domain/usecases/get_customer_usecase.dart';
@@ -32,16 +33,23 @@ class CustomerBloc extends Bloc<CustomerEvent, CustomerState> {
     on<CustomerFormReset>((_, emit) => emit(CustomerInitial()));
   }
 
-  /// Officer app: always scope the list to the authenticated officer's actorId.
+  /// Load all customers for the org — no officer_id filter.
+  ///
+  /// The order form (order_form_page.dart) calls customerRepo.getAll() with
+  /// no officerId and correctly shows all customers associated with the org.
+  /// This bloc previously passed officerId: orgContext.actorId which caused
+  /// the API to filter by assigned_officer_id only, missing customers that
+  /// were created by this officer but assigned differently, or customers
+  /// assigned via other mechanisms.
+  ///
+  /// Matching the order form pattern ensures the customer list page and the
+  /// order form dropdown always show the same set of customers.
   Future<void> _onLoadAll(
     CustomerLoadAllRequested event,
     Emitter<CustomerState> emit,
   ) async {
     emit(CustomerLoading());
-    final officerId = orgContext.actorId;
-    final result = await getAllUseCase(
-      GetAllCustomerParams(officerId: officerId),
-    );
+    final result = await getAllUseCase(const GetAllCustomerParams());
     result.fold(
       (f) => emit(CustomerFailure(f.message)),
       (paginated) => paginated.items.isEmpty
@@ -67,7 +75,6 @@ class CustomerBloc extends Bloc<CustomerEvent, CustomerState> {
     Emitter<CustomerState> emit,
   ) async {
     emit(CustomerLoading());
-    // actorId is now correctly populated in OrgContext after FILE 3 fix
     final params = event.params.copyWith(assignedOfficerId: orgContext.actorId);
     final result = await createUseCase(params);
     result.fold(

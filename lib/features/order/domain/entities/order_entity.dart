@@ -1,9 +1,6 @@
 // order_entity.dart — Officer App
-// ─────────────────────────────────────────────────────────────
-// Matches Nexora Commerce API order structure.
-// Orders are created via POST /commerce/orgs/{orgId}/orders/admin
-// on behalf of a customer (buyer pharmacy).
-// ─────────────────────────────────────────────────────────────
+// Adds createdByName / createdById to surface the officer identity on
+// order detail and list pages.
 
 import 'package:equatable/equatable.dart';
 
@@ -56,6 +53,13 @@ class OrderEntity extends Equatable {
   final DateTime? confirmedAt;
   final DateTime? cancelledAt;
 
+  // ── Order source ─────────────────────────────────────────
+  /// Display name of the officer who placed this order.
+  final String? createdByName;
+
+  /// Actor ID of the officer who placed this order.
+  final String? createdById;
+
   const OrderEntity({
     required this.id,
     this.orderNumber = '',
@@ -74,6 +78,8 @@ class OrderEntity extends Equatable {
     required this.createdAt,
     this.confirmedAt,
     this.cancelledAt,
+    this.createdByName,
+    this.createdById,
   });
 
   OrderEntity copyWith({
@@ -94,6 +100,8 @@ class OrderEntity extends Equatable {
     DateTime? createdAt,
     DateTime? confirmedAt,
     DateTime? cancelledAt,
+    String? createdByName,
+    String? createdById,
   }) {
     return OrderEntity(
       id: id ?? this.id,
@@ -113,9 +121,18 @@ class OrderEntity extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       confirmedAt: confirmedAt ?? this.confirmedAt,
       cancelledAt: cancelledAt ?? this.cancelledAt,
+      createdByName: createdByName ?? this.createdByName,
+      createdById: createdById ?? this.createdById,
     );
   }
 
   @override
-  List<Object?> get props => [id, orderNumber, status, customerId];
+  List<Object?> get props => [
+        id,
+        orderNumber,
+        status,
+        customerId,
+        createdByName,
+        createdById,
+      ];
 }

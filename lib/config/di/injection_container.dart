@@ -27,6 +27,7 @@ import '../../features/auth/domain/usecases/logout_usecase.dart';
 import '../../features/auth/domain/usecases/register_usecase.dart';
 import '../../features/auth/domain/usecases/switch_account_usecase.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
 
 // Profile
 import '../../features/profile/data/datasources/profile_remote_datasource.dart';
@@ -327,9 +328,7 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // ── 9. Conversations (PRODUCTION — real API) ───────────────
-  // Register the real datasource as a singleton so the name cache
-  // (actor_id → display name) is shared across all BLoC instances.
+  // ── 9. Conversations ───────────────────────────────────────
   sl.registerLazySingleton<ConversationRemoteDataSource>(
     () => ConversationRemoteDataSourceImpl(dio: sl<Dio>()),
   );
@@ -343,16 +342,42 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => CreateConversationUseCase(sl()));
   sl.registerLazySingleton(() => UpdateConversationUseCase(sl()));
   sl.registerLazySingleton(() => DeleteConversationUseCase(sl()));
-  sl.registerFactory<ConversationBloc>(
-    () => ConversationBloc(
+
+  // ConversationBloc is a Factory — reads live auth state at creation time.
+  // This ensures currentUserId is always the freshly logged-in officer's
+  // actor_id, even after an account switch.
+  sl.registerFactory<ConversationBloc>(() {
+    final authState = sl<AuthBloc>().state;
+
+    // actor_id is the key that matches participant IDs in conversation data.
+    final actorId = authState is AuthAuthenticated
+        ? (authState.activeSession.user.actorId ?? '')
+        : '';
+
+    // Display name — prefer actor display_name, fall back to username.
+    final name = authState is AuthAuthenticated
+        ? (authState.activeSession.user.displayName.isNotEmpty == true
+            ? authState.activeSession.user.displayName
+            : authState.activeSession.user.username ?? '')
+        : '';
+
+    // Role slug for the officer's primary org role.
+    final role = authState is AuthAuthenticated
+        ? (authState.activeSession.user.primaryRole?.slug ?? 'officer')
+        : 'officer';
+
+    return ConversationBloc(
       getAllUseCase: sl(),
       getUseCase: sl(),
       createUseCase: sl(),
       updateUseCase: sl(),
       deleteUseCase: sl(),
       dataSource: sl<ConversationRemoteDataSource>(),
-    ),
-  );
+      currentUserId: actorId,
+      currentUserName: name,
+      currentUserRole: role,
+    );
+  });
 
   // ── 10. Orders (L3) ────────────────────────────────────────
   sl.registerLazySingleton<OrderRemoteDataSource>(

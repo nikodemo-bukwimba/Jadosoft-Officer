@@ -5,6 +5,7 @@ import '../../../../app/routes/app_router.dart';
 import '../../../../core/utils/map_launcher.dart';
 import '../../domain/entities/customer_entity.dart';
 import '../bloc/customer_bloc.dart';
+import '../bloc/customer_event.dart';
 import '../bloc/customer_state.dart';
 import '../../../visit/presentation/widgets/customer_visit_history_tab.dart';
 import '../../../../config/di/injection_container.dart';
@@ -33,6 +34,17 @@ class _CustomerDetailPageState extends State<CustomerDetailPage>
     super.dispose();
   }
 
+  void _reload(String id) =>
+      context.read<CustomerBloc>().add(CustomerLoadOneRequested(id));
+
+  Future<void> _refresh(String id) async {
+    _reload(id);
+    await context
+        .read<CustomerBloc>()
+        .stream
+        .firstWhere((s) => s is! CustomerLoading);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -40,6 +52,18 @@ class _CustomerDetailPageState extends State<CustomerDetailPage>
       appBar: AppBar(
         title: const Text('Customer Detail'),
         actions: [
+          // Refresh
+          BlocBuilder<CustomerBloc, CustomerState>(
+            builder: (context, state) {
+              final id = state is CustomerDetailLoaded ? state.item.id : null;
+              return IconButton(
+                icon: const Icon(Icons.refresh),
+                tooltip: 'Refresh',
+                onPressed: id != null ? () => _reload(id) : null,
+              );
+            },
+          ),
+          // Edit
           BlocBuilder<CustomerBloc, CustomerState>(
             builder: (context, state) {
               if (state is CustomerDetailLoaded) {
@@ -102,10 +126,11 @@ class _CustomerDetailPageState extends State<CustomerDetailPage>
             return TabBarView(
               controller: _tabController,
               children: [
-                _DetailsTab(item: state.item),
-                // VisitBloc is already provided above this page in the tree.
-                // CustomerVisitHistoryTab triggers VisitLoadByCustomerRequested
-                // on initState, scoped to this customer — not filtered by officer.
+                // Details tab wrapped in RefreshIndicator.
+                RefreshIndicator(
+                  onRefresh: () => _refresh(state.item.id),
+                  child: _DetailsTab(item: state.item),
+                ),
                 BlocProvider(
                   create: (_) => sl<VisitBloc>(),
                   child: CustomerVisitHistoryTab(customerId: state.item.id),
@@ -120,7 +145,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage>
   }
 }
 
-// ── Details tab — identical to the original _buildContent ───────────────────
+// ── Details tab ──────────────────────────────────────────────────────────────
 
 class _DetailsTab extends StatelessWidget {
   final CustomerEntity item;
@@ -133,6 +158,9 @@ class _DetailsTab extends StatelessWidget {
     final contact = item.primaryContact;
 
     return SingleChildScrollView(
+      // AlwaysScrollableScrollPhysics ensures pull-to-refresh drag fires
+      // even when content is shorter than the viewport.
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.symmetric(
         horizontal: isWide ? MediaQuery.of(context).size.width * 0.1 : 16,
         vertical: 16,
@@ -241,9 +269,8 @@ class _DetailsTab extends StatelessWidget {
                   children: [
                     Text('Contact & Communication',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
-                            )),
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700)),
                     const Divider(height: 24),
                     if (item.phone != null)
                       _row(context, Icons.phone, 'Phone', item.phone!),
@@ -271,7 +298,7 @@ class _DetailsTab extends StatelessWidget {
                     ],
                     if (item.contacts.length > 1) ...[
                       const SizedBox(height: 8),
-                      Text('All Contacts (${item.contacts.length})',
+                      Text('All Contacts',
                           style: Theme.of(context)
                               .textTheme
                               .labelMedium
@@ -298,9 +325,8 @@ class _DetailsTab extends StatelessWidget {
                   children: [
                     Text('Location',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
-                            )),
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700)),
                     const Divider(height: 24),
                     if (item.address != null)
                       _row(context, Icons.location_on_outlined, 'Address',
@@ -366,12 +392,13 @@ class _DetailsTab extends StatelessWidget {
               Icon(Icons.gps_fixed, size: 20, color: scheme.primary),
               const SizedBox(width: 12),
               SizedBox(
-                  width: 110,
-                  child: Text('GPS',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: scheme.onSurfaceVariant))),
+                width: 110,
+                child: Text('GPS',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant)),
+              ),
               Expanded(
                 child: Text(coords,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -403,12 +430,13 @@ class _DetailsTab extends StatelessWidget {
                   : scheme.onSurfaceVariant),
           const SizedBox(width: 12),
           SizedBox(
-              width: 110,
-              child: Text(label,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant))),
+            width: 110,
+            child: Text(label,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
           Expanded(
             child: Text(value,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(

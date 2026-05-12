@@ -2,18 +2,24 @@
 //
 // Officer App — New Conversation / Broadcast form.
 //
-// KEY FIXES vs original:
-//  1. Shows ALL contact roles: Admins, Officers, Customers — not just
-//     officers/customers. Officers need to be able to talk to admins.
-//  2. currentUserId (actor_id) is passed in from the router so
-//     the contact list correctly excludes self.
-//  3. Form can be pushed with `extra: widget.currentUserId` from the
-//     ConversationListPage FAB.
+// HOW CONTACTS LOAD:
+//   The officer app has NO OfficerBloc. Available contact sources are:
+//     1. CustomerBloc  — all customers in the org branch
+//     2. Existing conversations — participants from prior conversations
+//        (this is how other officers/admins appear as contacts)
+//   Both sources are merged in _rebuildContacts() and pre-seeded into
+//   the ConversationBloc name cache via registerName().
+//
+// This matches exactly what the admin app does, just without ActorBloc
+// since the officer app does not have that feature registered.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_router.dart';
+import '../../../customer/presentation/bloc/customer_bloc.dart';
+import '../../../customer/presentation/bloc/customer_event.dart';
+import '../../../customer/presentation/bloc/customer_state.dart';
 import '../../domain/entities/conversation_entity.dart';
 import '../bloc/conversation_bloc.dart';
 import '../bloc/conversation_event.dart';
@@ -25,13 +31,9 @@ class ConversationFormPage extends StatefulWidget {
   final ConversationFormMode mode;
   final String? id;
 
-  /// The actor_id of the currently authenticated officer.
-  final String currentUserId;
-
   const ConversationFormPage({
     super.key,
     required this.mode,
-    required this.currentUserId,
     this.id,
   });
 
@@ -45,54 +47,27 @@ class _ConversationFormPageState extends State<ConversationFormPage>
   final _titleController = TextEditingController();
   final _messageController = TextEditingController();
   final _broadcastMsgController = TextEditingController();
+  final _contactSearchCtrl = TextEditingController();
+  String _contactSearch = '';
+  final _broadcastSearchCtrl = TextEditingController();
+  String _broadcastSearch = '';
+
   String _type = 'direct';
   final Set<String> _selectedIds = {};
   final Set<String> _broadcastConvIds = {};
   final Set<String> _broadcastNewContactIds = {};
 
-  // ---------------------------------------------------------------------------
-  // Build contact list from already-loaded conversations.
-  // Includes admins, officers and customers — anyone the officer has
-  // previously interacted with. Self (currentUserId) is excluded.
-  // ---------------------------------------------------------------------------
-  List<Map<String, String>> _buildContacts(
-    List<ConversationEntity> convs,
-  ) {
-    final seen = <String>{};
-    final contacts = <Map<String, String>>[];
-    for (final conv in convs) {
-      for (final p in conv.participants) {
-        if (p.id == widget.currentUserId) continue;
-        if (seen.contains(p.id)) continue;
-        seen.add(p.id);
-        contacts.add({
-          'id': p.id,
-          'name': p.name,
-          'role': p.role,
-        });
-      }
-    }
-    // Sort: admins first, then officers, then customers, then others
-    const roleOrder = ['admin', 'super_admin', 'officer', 'customer'];
-    contacts.sort((a, b) {
-      final ai = roleOrder.indexOf(a['role'] ?? '');
-      final bi = roleOrder.indexOf(b['role'] ?? '');
-      final aIdx = ai == -1 ? roleOrder.length : ai;
-      final bIdx = bi == -1 ? roleOrder.length : bi;
-      if (aIdx != bIdx) return aIdx.compareTo(bIdx);
-      return (a['name'] ?? '').compareTo(b['name'] ?? '');
-    });
-    return contacts;
-  }
+  // Merged contact list — rebuilt whenever CustomerBloc emits.
+  List<Map<String, String>> _contacts = [];
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    final bloc = context.read<ConversationBloc>();
-    if (bloc.state is! ConversationListLoaded) {
-      bloc.add(ConversationLoadAllRequested());
-    }
+    // Load customers — the primary contact source in officer app.
+    context.read<CustomerBloc>().add(CustomerLoadAllRequested());
+    // Also load existing conversations so prior participants appear as contacts.
+    context.read<ConversationBloc>().add(ConversationLoadAllRequested());
   }
 
   @override
@@ -101,10 +76,101 @@ class _ConversationFormPageState extends State<ConversationFormPage>
     _titleController.dispose();
     _messageController.dispose();
     _broadcastMsgController.dispose();
+    _contactSearchCtrl.dispose();
+    _broadcastSearchCtrl.dispose();
     super.dispose();
   }
 
-  bool _canSubmit(List<Map<String, String>> contacts) {
+  // ── _rebuildContacts ──────────────────────────────────────
+  // Merges all available contact sources into one deduplicated list.
+  // Called by BlocListener whenever CustomerBloc or ConversationBloc emits.
+
+  void _rebuildContacts() {
+    final convBloc = context.read<ConversationBloc>();
+    final currentUserId = convBloc.currentUserId;
+    final lowerSelf = currentUserId.toLowerCase();
+
+    bool isSelf(String id) =>
+        id.isEmpty || id == currentUserId || id.toLowerCase() == lowerSelf;
+
+    final seen = <String>{};
+    final contacts = <Map<String, String>>[];
+
+    // ── Source 1: Customers ────────────────────────────────
+    // c.id is the actor_id for customers in the officer app.
+    final customerState = context.read<CustomerBloc>().state;
+    if (customerState is CustomerListLoaded) {
+      for (final c in customerState.items) {
+        if (isSelf(c.id) || seen.contains(c.id)) continue;
+        seen.add(c.id);
+        // Pre-seed name cache so conversation detail resolves names.
+        convBloc.registerName(c.id, c.name);
+        contacts.add({
+          'id': c.id,
+          'name': c.name,
+          'role': 'customer',
+        });
+      }
+    }
+
+    // ── Source 2: Participants from existing conversations ─
+    // This is how officers/admins/managers appear as contacts —
+    // anyone the current user has already conversed with.
+    final convState = context.read<ConversationBloc>().state;
+    if (convState is ConversationListLoaded) {
+      for (final conv in convState.items) {
+        for (final p in conv.participants) {
+          if (isSelf(p.id) || seen.contains(p.id)) continue;
+          seen.add(p.id);
+          convBloc.registerName(p.id, p.name);
+          contacts.add({
+            'id': p.id,
+            'name': p.name,
+            'role': p.role,
+          });
+        }
+      }
+    }
+
+    setState(() => _contacts = contacts);
+  }
+
+  // ── Role display helpers ──────────────────────────────────
+
+  String _displayRole(String role) {
+    return switch (role.toLowerCase()) {
+      'customer' => 'Customer',
+      'officer' => 'Officer',
+      'manager' || 'org_admin' || 'admin' || 'owner' => 'Manager',
+      _ => role,
+    };
+  }
+
+  Color _roleColor(String role) {
+    return switch (role.toLowerCase()) {
+      'customer' => Colors.orange,
+      'officer' => Colors.teal,
+      'manager' || 'org_admin' || 'admin' || 'owner' => Colors.indigo,
+      _ => Colors.grey,
+    };
+  }
+
+  IconData _roleIcon(String role) {
+    return switch (role.toLowerCase()) {
+      'customer' => Icons.storefront,
+      'officer' => Icons.badge,
+      'manager' ||
+      'org_admin' ||
+      'admin' ||
+      'owner' =>
+        Icons.admin_panel_settings,
+      _ => Icons.person,
+    };
+  }
+
+  // ── Submit helpers ────────────────────────────────────────
+
+  bool get _canSubmit {
     if (_selectedIds.isEmpty) return false;
     if (_type == 'direct' && _selectedIds.length != 1) return false;
     if (_type == 'group' && _selectedIds.length < 2) return false;
@@ -112,14 +178,14 @@ class _ConversationFormPageState extends State<ConversationFormPage>
     return true;
   }
 
-  void _submit(List<Map<String, String>> contacts) {
-    if (!_canSubmit(contacts)) return;
+  void _submit() {
+    if (!_canSubmit) return;
     context.read<ConversationBloc>().add(
           ConversationStartNewRequested(
             type: _type,
             title: _type == 'group' ? _titleController.text.trim() : null,
             participants:
-                contacts.where((c) => _selectedIds.contains(c['id'])).toList(),
+                _contacts.where((c) => _selectedIds.contains(c['id'])).toList(),
             firstMessage: _messageController.text.trim().isNotEmpty
                 ? _messageController.text.trim()
                 : null,
@@ -127,65 +193,97 @@ class _ConversationFormPageState extends State<ConversationFormPage>
         );
   }
 
-  void _submitBroadcast(List<Map<String, String>> contacts) {
+  void _submitBroadcast() {
     final msg = _broadcastMsgController.text.trim();
     if (msg.isEmpty) return;
-    if (_broadcastConvIds.isEmpty && _broadcastNewContactIds.isEmpty) {
-      return;
-    }
+    if (_broadcastConvIds.isEmpty && _broadcastNewContactIds.isEmpty) return;
     final bloc = context.read<ConversationBloc>();
     if (_broadcastConvIds.isNotEmpty) {
-      bloc.add(
-        ConversationBroadcastRequested(
-          conversationIds: _broadcastConvIds.toList(),
-          content: msg,
-        ),
-      );
+      bloc.add(ConversationBroadcastRequested(
+        conversationIds: _broadcastConvIds.toList(),
+        content: msg,
+      ));
     }
     for (final contactId in _broadcastNewContactIds) {
-      final contact = contacts.firstWhere((c) => c['id'] == contactId);
-      bloc.add(
-        ConversationStartNewRequested(
-          type: 'direct',
-          participants: [contact],
-          firstMessage: msg,
-        ),
-      );
+      final contact = _contacts.firstWhere((c) => c['id'] == contactId);
+      bloc.add(ConversationStartNewRequested(
+        type: 'direct',
+        participants: [contact],
+        firstMessage: msg,
+      ));
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Broadcasting to ${_broadcastConvIds.length + _broadcastNewContactIds.length} recipients…',
-        ),
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(
+        'Broadcasting to ${_broadcastConvIds.length + _broadcastNewContactIds.length} recipients...',
       ),
-    );
+    ));
     context.go('/conversations');
   }
+
+  void _toggle(String id) {
+    setState(() {
+      if (_type == 'direct') {
+        if (_selectedIds.contains(id)) {
+          _selectedIds.remove(id);
+        } else {
+          _selectedIds
+            ..clear()
+            ..add(id);
+        }
+      } else {
+        if (_selectedIds.contains(id)) {
+          _selectedIds.remove(id);
+        } else if (_selectedIds.length < 10) {
+          _selectedIds.add(id);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Max 10 participants')),
+          );
+        }
+      }
+    });
+  }
+
+  // ── Build ─────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.of(context).size.width > 600;
-    return BlocListener<ConversationBloc, ConversationState>(
-      listener: (ctx, state) {
-        if (state is ConversationNewCreated) {
-          ctx.go(AppRouter.conversationDetailPath(state.conversationId));
-        }
-        if (state is ConversationFailure) {
-          ScaffoldMessenger.of(ctx).showSnackBar(
-            SnackBar(content: Text(state.message)),
-          );
-        }
-        if (state is ConversationBroadcastSuccess) {
-          ScaffoldMessenger.of(ctx).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Sent to ${state.sentCount} conversations',
-              ),
-            ),
-          );
-          ctx.go('/conversations');
-        }
-      },
+
+    return MultiBlocListener(
+      listeners: [
+        // Rebuild contacts whenever customer list arrives
+        BlocListener<CustomerBloc, CustomerState>(
+          listener: (_, __) => _rebuildContacts(),
+        ),
+        // Rebuild contacts when conversation list loads
+        // (picks up prior participants — officers, managers, etc.)
+        BlocListener<ConversationBloc, ConversationState>(
+          listener: (ctx, state) {
+            if (state is ConversationListLoaded || state is ConversationEmpty) {
+              _rebuildContacts();
+            }
+            if (state is ConversationNewCreated) {
+              ctx.go(
+                AppRouter.conversationDetailPath(state.conversationId),
+              );
+            }
+            if (state is ConversationFailure) {
+              ScaffoldMessenger.of(ctx).showSnackBar(
+                SnackBar(content: Text(state.message)),
+              );
+            }
+            if (state is ConversationBroadcastSuccess) {
+              ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                content: Text(
+                  'Sent to ${state.sentCount} conversations',
+                ),
+              ));
+              ctx.go('/conversations');
+            }
+          },
+        ),
+      ],
       child: Scaffold(
         appBar: AppBar(
           title: const Text('New'),
@@ -206,25 +304,11 @@ class _ConversationFormPageState extends State<ConversationFormPage>
             if (state is ConversationLoading) {
               return const Center(child: CircularProgressIndicator());
             }
-
-            final List<ConversationEntity> loadedConvs =
-                state is ConversationListLoaded ? state.items : [];
-            final contacts = _buildContacts(loadedConvs);
-
             return TabBarView(
               controller: _tabController,
               children: [
-                _buildNewConversationTab(
-                  context,
-                  isWide,
-                  contacts,
-                ),
-                _buildBroadcastTab(
-                  context,
-                  isWide,
-                  contacts,
-                  loadedConvs,
-                ),
+                _buildNewConversationTab(context, isWide),
+                _buildBroadcastTab(context, isWide),
               ],
             );
           },
@@ -235,25 +319,27 @@ class _ConversationFormPageState extends State<ConversationFormPage>
 
   // ── New Conversation tab ──────────────────────────────────
 
-  Widget _buildNewConversationTab(
-    BuildContext context,
-    bool isWide,
-    List<Map<String, String>> contacts,
-  ) {
+  Widget _buildNewConversationTab(BuildContext context, bool isWide) {
     final cs = Theme.of(context).colorScheme;
 
-    // Group contacts by role for display
-    final admins = contacts
-        .where((c) => c['role'] == 'admin' || c['role'] == 'super_admin')
-        .toList();
-    final officers = contacts.where((c) => c['role'] == 'officer').toList();
-    final customers = contacts.where((c) => c['role'] == 'customer').toList();
-    final others = contacts
+    // Group contacts by normalised role
+    final customers = _contacts.where((c) => c['role'] == 'customer').toList();
+    final officers = _contacts.where((c) => c['role'] == 'officer').toList();
+    final managers = _contacts
         .where((c) =>
-            c['role'] != 'admin' &&
-            c['role'] != 'super_admin' &&
+            c['role'] == 'manager' ||
+            c['role'] == 'org_admin' ||
+            c['role'] == 'admin' ||
+            c['role'] == 'owner')
+        .toList();
+    final others = _contacts
+        .where((c) =>
+            c['role'] != 'customer' &&
             c['role'] != 'officer' &&
-            c['role'] != 'customer')
+            c['role'] != 'manager' &&
+            c['role'] != 'org_admin' &&
+            c['role'] != 'admin' &&
+            c['role'] != 'owner')
         .toList();
 
     return SingleChildScrollView(
@@ -267,12 +353,13 @@ class _ConversationFormPageState extends State<ConversationFormPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Type selector ──────────────────────────────
+              // ── Type selector ─────────────────────────────
               Text(
                 'Type',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               Row(
@@ -285,9 +372,7 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                       selected: _type == 'direct',
                       onTap: () => setState(() {
                         _type = 'direct';
-                        if (_selectedIds.length > 1) {
-                          _selectedIds.clear();
-                        }
+                        if (_selectedIds.length > 1) _selectedIds.clear();
                       }),
                     ),
                   ),
@@ -303,10 +388,10 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                   ),
                 ],
               ),
+              const SizedBox(height: 24),
 
-              // ── Group name ─────────────────────────────────
+              // ── Group name ────────────────────────────────
               if (_type == 'group') ...[
-                const SizedBox(height: 24),
                 Text(
                   'Group Name',
                   style: Theme.of(context)
@@ -318,7 +403,7 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                 TextField(
                   controller: _titleController,
                   decoration: InputDecoration(
-                    hintText: 'Enter group name…',
+                    hintText: 'Enter group name...',
                     prefixIcon: const Icon(Icons.group),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -326,9 +411,10 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
+                const SizedBox(height: 24),
               ],
 
-              const SizedBox(height: 24),
+              // ── Contact header ────────────────────────────
               Row(
                 children: [
                   Text(
@@ -353,57 +439,56 @@ class _ConversationFormPageState extends State<ConversationFormPage>
               ),
               const SizedBox(height: 8),
 
-              if (contacts.isEmpty)
+              // ── Search ────────────────────────────────────
+              _ContactSearchField(
+                controller: _contactSearchCtrl,
+                onChanged: (v) => setState(() => _contactSearch = v),
+              ),
+              const SizedBox(height: 8),
+
+              // ── Contact list ──────────────────────────────
+              if (_contacts.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  padding: const EdgeInsets.symmetric(vertical: 32),
                   child: Center(
                     child: Column(
                       children: [
-                        Icon(
-                          Icons.people_outline,
-                          size: 48,
-                          color: cs.outline,
-                        ),
-                        const SizedBox(height: 8),
+                        Icon(Icons.people_outline, size: 48, color: cs.outline),
+                        const SizedBox(height: 12),
                         Text(
-                          'No contacts yet.',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: cs.outline),
+                          'Loading contacts...',
+                          style: TextStyle(color: cs.outline),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Start by having an existing conversation or\nask your admin to add you to a group.',
+                          'Your customers will appear here.\n'
+                          'Officers and managers appear once you\n'
+                          'have exchanged messages with them.',
                           textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: cs.onSurfaceVariant),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
                         ),
                       ],
                     ),
                   ),
                 )
               else ...[
-                // Admins
-                if (admins.isNotEmpty) ...[
+                if (managers.isNotEmpty) ...[
                   _SectionHeader(
-                    label: 'Admins',
+                    label: 'Managers & Admins',
                     icon: Icons.admin_panel_settings,
                     color: Colors.indigo,
                   ),
                   const SizedBox(height: 4),
-                  ...admins.map(
-                    (c) => _ContactTile(
-                      contact: c,
-                      selected: _selectedIds.contains(c['id']),
-                      onTap: () => _toggle(c['id']!),
-                    ),
+                  ..._filteredTiles(
+                    managers,
+                    _selectedIds,
+                    (id) => _toggle(id),
                   ),
                   const SizedBox(height: 12),
                 ],
-                // Officers
                 if (officers.isNotEmpty) ...[
                   _SectionHeader(
                     label: 'Officers',
@@ -411,16 +496,13 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                     color: Colors.teal,
                   ),
                   const SizedBox(height: 4),
-                  ...officers.map(
-                    (c) => _ContactTile(
-                      contact: c,
-                      selected: _selectedIds.contains(c['id']),
-                      onTap: () => _toggle(c['id']!),
-                    ),
+                  ..._filteredTiles(
+                    officers,
+                    _selectedIds,
+                    (id) => _toggle(id),
                   ),
                   const SizedBox(height: 12),
                 ],
-                // Customers
                 if (customers.isNotEmpty) ...[
                   _SectionHeader(
                     label: 'Customers',
@@ -428,16 +510,13 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                     color: Colors.orange,
                   ),
                   const SizedBox(height: 4),
-                  ...customers.map(
-                    (c) => _ContactTile(
-                      contact: c,
-                      selected: _selectedIds.contains(c['id']),
-                      onTap: () => _toggle(c['id']!),
-                    ),
+                  ..._filteredTiles(
+                    customers,
+                    _selectedIds,
+                    (id) => _toggle(id),
                   ),
                   if (others.isNotEmpty) const SizedBox(height: 12),
                 ],
-                // Others
                 if (others.isNotEmpty) ...[
                   _SectionHeader(
                     label: 'Others',
@@ -445,30 +524,29 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                     color: Colors.grey,
                   ),
                   const SizedBox(height: 4),
-                  ...others.map(
-                    (c) => _ContactTile(
-                      contact: c,
-                      selected: _selectedIds.contains(c['id']),
-                      onTap: () => _toggle(c['id']!),
-                    ),
+                  ..._filteredTiles(
+                    others,
+                    _selectedIds,
+                    (id) => _toggle(id),
                   ),
                 ],
               ],
 
-              // ── First message (optional) ───────────────────
+              // ── First message ─────────────────────────────
               const SizedBox(height: 24),
               Text(
                 'First Message (Optional)',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _messageController,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: 'Type your first message…',
+                  hintText: 'Type your first message...',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -479,8 +557,7 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                 width: double.infinity,
                 height: 48,
                 child: FilledButton.icon(
-                  onPressed:
-                      _canSubmit(contacts) ? () => _submit(contacts) : null,
+                  onPressed: _canSubmit ? _submit : null,
                   icon: const Icon(Icons.send),
                   label: Text(
                     _type == 'direct' ? 'Start Conversation' : 'Create Group',
@@ -497,25 +574,25 @@ class _ConversationFormPageState extends State<ConversationFormPage>
 
   // ── Broadcast tab ─────────────────────────────────────────
 
-  Widget _buildBroadcastTab(
-    BuildContext context,
-    bool isWide,
-    List<Map<String, String>> contacts,
-    List<ConversationEntity> existingConvs,
-  ) {
+  Widget _buildBroadcastTab(BuildContext context, bool isWide) {
     final cs = Theme.of(context).colorScheme;
+    final convBloc = context.read<ConversationBloc>();
+    final currentUserId = convBloc.currentUserId;
+    final convState = convBloc.state;
 
-    final existingDirectParticipantIds = existingConvs
+    final List<ConversationEntity> existingConvs = convState
+            is ConversationListLoaded
+        ? convState.items.where((c) => c.hasParticipant(currentUserId)).toList()
+        : [];
+
+    final existingParticipantIds = existingConvs
         .where((c) => c.type == ConversationType.direct)
-        .expand(
-          (c) => c.participants
-              .where((p) => p.id != widget.currentUserId)
-              .map((p) => p.id),
-        )
+        .expand((c) =>
+            c.participants.where((p) => p.id != currentUserId).map((p) => p.id))
         .toSet();
 
-    final newContacts = contacts
-        .where((c) => !existingDirectParticipantIds.contains(c['id']))
+    final newContacts = _contacts
+        .where((c) => !existingParticipantIds.contains(c['id']))
         .toList();
 
     final totalSelected =
@@ -534,16 +611,17 @@ class _ConversationFormPageState extends State<ConversationFormPage>
             children: [
               Text(
                 'Broadcast Message',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _broadcastMsgController,
                 maxLines: 4,
                 decoration: InputDecoration(
-                  hintText: 'Type the message to broadcast…',
+                  hintText: 'Type the message to broadcast...',
                   prefixIcon: const Padding(
                     padding: EdgeInsets.only(bottom: 48),
                     child: Icon(Icons.campaign),
@@ -555,13 +633,12 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 24),
-
-              // ── Existing conversations ─────────────────────
               Text(
                 'Existing Conversations',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               Text(
@@ -572,20 +649,35 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                     ?.copyWith(color: cs.outline),
               ),
               const SizedBox(height: 8),
-              ...existingConvs.map(
-                (c) => Card(
+              _ContactSearchField(
+                controller: _broadcastSearchCtrl,
+                hint: 'Search conversations or contacts...',
+                onChanged: (v) => setState(() => _broadcastSearch = v),
+              ),
+              const SizedBox(height: 8),
+              ...existingConvs
+                  .where((c) =>
+                      _broadcastSearch.isEmpty ||
+                      c
+                          .displayName(currentUserId)
+                          .toLowerCase()
+                          .contains(_broadcastSearch.toLowerCase()))
+                  .map((c) {
+                final name = c.displayName(currentUserId);
+                final selected = _broadcastConvIds.contains(c.id);
+                return Card(
                   elevation: 0,
                   margin: const EdgeInsets.symmetric(vertical: 2),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                     side: BorderSide(
-                      color: _broadcastConvIds.contains(c.id)
+                      color: selected
                           ? cs.primary
                           : cs.outlineVariant.withValues(alpha: 0.3),
-                      width: _broadcastConvIds.contains(c.id) ? 1.5 : 0.5,
+                      width: selected ? 1.5 : 0.5,
                     ),
                   ),
-                  color: _broadcastConvIds.contains(c.id)
+                  color: selected
                       ? cs.primaryContainer.withValues(alpha: 0.15)
                       : null,
                   child: ListTile(
@@ -597,15 +689,9 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                       radius: 18,
                       backgroundColor: cs.primaryContainer,
                       child: c.type == ConversationType.group
-                          ? Icon(
-                              Icons.group,
-                              size: 16,
-                              color: cs.primary,
-                            )
+                          ? Icon(Icons.group, size: 16, color: cs.primary)
                           : Text(
-                              c.displayName(widget.currentUserId).isNotEmpty
-                                  ? c.displayName(widget.currentUserId)[0]
-                                  : '?',
+                              name.isNotEmpty ? name[0].toUpperCase() : '?',
                               style: TextStyle(
                                 color: cs.primary,
                                 fontWeight: FontWeight.w600,
@@ -613,12 +699,11 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                             ),
                     ),
                     title: Text(
-                      c.displayName(widget.currentUserId),
+                      name,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: _broadcastConvIds.contains(c.id)
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+                        fontWeight:
+                            selected ? FontWeight.w600 : FontWeight.w400,
                       ),
                     ),
                     subtitle: Text(
@@ -627,25 +712,20 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                           : 'Direct',
                       style: TextStyle(fontSize: 10, color: cs.outline),
                     ),
-                    trailing: _broadcastConvIds.contains(c.id)
+                    trailing: selected
                         ? Icon(Icons.check_circle, color: cs.primary)
-                        : Icon(
-                            Icons.circle_outlined,
-                            color: cs.outlineVariant,
-                            size: 20,
-                          ),
+                        : Icon(Icons.circle_outlined,
+                            color: cs.outlineVariant, size: 20),
                     onTap: () => setState(() {
-                      if (_broadcastConvIds.contains(c.id)) {
+                      if (selected) {
                         _broadcastConvIds.remove(c.id);
                       } else {
                         _broadcastConvIds.add(c.id);
                       }
                     }),
                   ),
-                ),
-              ),
-
-              // ── New recipients ─────────────────────────────
+                );
+              }),
               if (newContacts.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 Text(
@@ -664,21 +744,19 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                       ?.copyWith(color: cs.outline),
                 ),
                 const SizedBox(height: 8),
-                ...newContacts.map(
-                  (c) => _ContactTile(
-                    contact: c,
-                    selected: _broadcastNewContactIds.contains(c['id']),
-                    onTap: () => setState(() {
-                      if (_broadcastNewContactIds.contains(c['id'])) {
-                        _broadcastNewContactIds.remove(c['id']);
-                      } else {
-                        _broadcastNewContactIds.add(c['id']!);
-                      }
-                    }),
-                  ),
+                ..._filteredTiles(
+                  newContacts,
+                  _broadcastNewContactIds,
+                  (id) => setState(() {
+                    if (_broadcastNewContactIds.contains(id)) {
+                      _broadcastNewContactIds.remove(id);
+                    } else {
+                      _broadcastNewContactIds.add(id);
+                    }
+                  }),
+                  query: _broadcastSearch,
                 ),
               ],
-
               const SizedBox(height: 32),
               SizedBox(
                 width: double.infinity,
@@ -686,7 +764,7 @@ class _ConversationFormPageState extends State<ConversationFormPage>
                 child: FilledButton.icon(
                   onPressed: totalSelected > 0 &&
                           _broadcastMsgController.text.trim().isNotEmpty
-                      ? () => _submitBroadcast(contacts)
+                      ? _submitBroadcast
                       : null,
                   icon: const Icon(Icons.campaign),
                   label: Text(
@@ -703,31 +781,115 @@ class _ConversationFormPageState extends State<ConversationFormPage>
     );
   }
 
-  void _toggle(String id) {
-    setState(() {
-      if (_type == 'direct') {
-        if (_selectedIds.contains(id)) {
-          _selectedIds.remove(id);
-        } else {
-          _selectedIds.clear();
-          _selectedIds.add(id);
-        }
-      } else {
-        if (_selectedIds.contains(id)) {
-          _selectedIds.remove(id);
-        } else if (_selectedIds.length < 10) {
-          _selectedIds.add(id);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Max 10 participants')),
-          );
-        }
-      }
-    });
+  // ── Helpers ───────────────────────────────────────────────
+
+  List<Widget> _filteredTiles(
+    List<Map<String, String>> contacts,
+    Set<String> selected,
+    void Function(String id) onTap, {
+    String? query,
+  }) {
+    final q = (query ?? _contactSearch).toLowerCase();
+    return contacts
+        .where((c) =>
+            q.isEmpty ||
+            (c['name'] ?? '').toLowerCase().contains(q) ||
+            (c['id'] ?? '').toLowerCase().contains(q))
+        .map((c) {
+      final isSelected = selected.contains(c['id']);
+      final role = c['role'] ?? '';
+      final color = _roleColor(role);
+      final cs = Theme.of(context).colorScheme;
+      return Card(
+        elevation: 0,
+        margin: const EdgeInsets.symmetric(vertical: 2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: isSelected
+                ? cs.primary
+                : cs.outlineVariant.withValues(alpha: 0.3),
+            width: isSelected ? 1.5 : 0.5,
+          ),
+        ),
+        color: isSelected ? cs.primaryContainer.withValues(alpha: 0.15) : null,
+        child: ListTile(
+          onTap: () => onTap(c['id']!),
+          dense: true,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          leading: CircleAvatar(
+            radius: 18,
+            backgroundColor: color.withValues(alpha: 0.15),
+            child: Text(
+              (c['name'] ?? '?')[0].toUpperCase(),
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          title: Text(
+            c['name'] ?? '',
+            style: TextStyle(
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+          subtitle: Text(
+            _displayRole(role),
+            style: TextStyle(
+              fontSize: 11,
+              color: color.withValues(alpha: 0.8),
+            ),
+          ),
+          trailing: isSelected
+              ? Icon(Icons.check_circle, color: cs.primary)
+              : Icon(Icons.circle_outlined, color: cs.outlineVariant, size: 20),
+        ),
+      );
+    }).toList();
   }
 }
 
-// ── Private widgets ───────────────────────────────────────────
+// ── Supporting widgets ────────────────────────────────────────
+
+class _ContactSearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final void Function(String) onChanged;
+
+  const _ContactSearchField({
+    required this.controller,
+    this.hint = 'Search contacts...',
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          hintText: hint,
+          prefixIcon: const Icon(Icons.search, size: 20),
+          suffixIcon: controller.text.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () {
+                    controller.clear();
+                    onChanged('');
+                  },
+                )
+              : null,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          isDense: true,
+        ),
+        onChanged: onChanged,
+      );
+}
 
 class _TypeCard extends StatelessWidget {
   final IconData icon;
@@ -764,27 +926,19 @@ class _TypeCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              Icon(
-                icon,
-                size: 32,
-                color: selected ? cs.primary : cs.onSurfaceVariant,
-              ),
+              Icon(icon,
+                  size: 32, color: selected ? cs.primary : cs.onSurfaceVariant),
               const SizedBox(height: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: selected ? cs.primary : cs.onSurface,
-                ),
-              ),
+              Text(label,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: selected ? cs.primary : cs.onSurface)),
               const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(color: cs.outline),
-              ),
+              Text(subtitle,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(color: cs.outline)),
             ],
           ),
         ),
@@ -805,82 +959,18 @@ class _SectionHeader extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 2),
-      child: Row(
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ContactTile extends StatelessWidget {
-  final Map<String, String> contact;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ContactTile({
-    required this.contact,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final role = contact['role'] ?? '';
-    final roleColor = switch (role) {
-      'admin' || 'super_admin' => Colors.indigo,
-      'officer' => Colors.teal,
-      'customer' => Colors.orange,
-      _ => cs.outline,
-    };
-
-    return ListTile(
-      dense: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundColor: roleColor.withValues(alpha: 0.12),
-        child: Text(
-          (contact['name'] ?? '?')[0].toUpperCase(),
-          style: TextStyle(
-            color: roleColor,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 2),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Text(label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                    )),
+          ],
         ),
-      ),
-      title: Text(
-        contact['name'] ?? '',
-        style: const TextStyle(fontSize: 13),
-      ),
-      subtitle: Text(
-        role == 'super_admin' ? 'admin' : role,
-        style: TextStyle(fontSize: 11, color: roleColor),
-      ),
-      trailing: selected
-          ? Icon(Icons.check_circle, color: cs.primary)
-          : Icon(
-              Icons.circle_outlined,
-              color: cs.outlineVariant,
-              size: 20,
-            ),
-      onTap: onTap,
-    );
-  }
+      );
 }

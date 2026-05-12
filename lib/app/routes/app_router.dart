@@ -335,44 +335,64 @@ class AppRouter {
               },
             ),
 
-// ── Conversations ──────────────────────────────
+// ── Conversations ───────────────────────────────────────────────
             GoRoute(
               path: conversationList,
               builder: (context, state) {
-                final authState = context.read<AuthBloc>().state;
-                final actorId = authState is AuthAuthenticated
-                    ? (authState.activeSession.user.actorId ?? '')
-                    : '';
                 return BlocProvider(
                   create: (_) => sl<ConversationBloc>()
                     ..add(ConversationLoadAllRequested()),
-                  child: ConversationListPage(currentUserId: actorId),
-                );
-              },
-            ),
-            GoRoute(
-              path: conversationNew, // ← MUST be before conversationDetail
-              builder: (_, s) {
-                final actorId = s.extra as String? ?? '';
-                return BlocProvider(
-                  create: (_) => sl<ConversationBloc>()
-                    ..add(ConversationLoadAllRequested()),
-                  child: ConversationFormPage(
-                    mode: ConversationFormMode.create,
-                    currentUserId: actorId,
+                  child: Builder(
+                    builder: (ctx) {
+                      // Read actorId from the already-created bloc (set at DI time)
+                      // and pass it to the list page for displayName() calls.
+                      final bloc = ctx.read<ConversationBloc>();
+                      return ConversationListPage(
+                        currentUserId: bloc.currentUserId,
+                      );
+                    },
                   ),
                 );
               },
             ),
+
+            GoRoute(
+              path: conversationNew, // MUST be before conversationDetail
+              builder: (_, s) {
+                return MultiBlocProvider(
+                  providers: [
+                    BlocProvider(
+                      create: (_) => sl<ConversationBloc>()
+                        ..add(ConversationLoadAllRequested()),
+                    ),
+                    // CustomerBloc provides the contact list for the form page.
+                    BlocProvider(
+                      create: (_) =>
+                          sl<CustomerBloc>()..add(CustomerLoadAllRequested()),
+                    ),
+                  ],
+                  child: const ConversationFormPage(
+                    mode: ConversationFormMode.create,
+                  ),
+                );
+              },
+            ),
+
             GoRoute(
               path: conversationDetail,
               builder: (_, s) {
                 final id = s.pathParameters['id'] ?? '';
-                final actorId = s.extra as String? ?? '';
                 return BlocProvider(
                   create: (_) => sl<ConversationBloc>()
                     ..add(ConversationLoadOneRequested(id)),
-                  child: ConversationDetailPage(currentUserId: actorId),
+                  child: Builder(
+                    builder: (ctx) {
+                      final bloc = ctx.read<ConversationBloc>();
+                      return ConversationDetailPage(
+                        currentUserId: bloc.currentUserId,
+                      );
+                    },
+                  ),
                 );
               },
             ),

@@ -1,14 +1,13 @@
 ﻿// ================================================================
 // features_order_source.txt
 // Project Type : Flutter/Dart
-// Generated    : 2026-04-29 10:22:03
-// Files        : 28
+// Generated    : 2026-05-06 00:33:19
+// Files        : 27
 // Usage        : Upload to Claude Project documents as reference.
 // ================================================================
 
 // === FILE: lib/features/order/data/datasources/order_remote_datasource.dart ===
 // order_remote_datasource.dart — Officer App
-// ─────────────────────────────────────────────────────────────
 // Officers place orders on behalf of customers (pharmacies) and
 // view all orders under their org (Barick / branch).
 //
@@ -18,7 +17,6 @@
 //   POST /commerce/orgs/{orgId}/orders/admin    → create on behalf of customer
 //   POST /commerce/orders/{id}/confirm          → confirm order
 //   POST /commerce/orders/{id}/cancel           → cancel order
-// ─────────────────────────────────────────────────────────────
 
 import 'package:dio/dio.dart';
 import '../../../../core/context/org_context.dart';
@@ -44,7 +42,6 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
       : _dio = dio,
         _orgContext = orgContext;
 
-  // Seller-scoped list — org is the seller (Barick / branch)
   String get _sellerBase =>
       '/commerce/orgs/${_orgContext.effectiveOrgId}/orders';
 
@@ -87,13 +84,13 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
     }
   }
 
-// ── Create (admin endpoint — on behalf of customer) ─────────
+  // ── Create (admin endpoint — on behalf of customer) ─────────
+
   @override
   Future<OrderModel> create(Map<String, dynamic> data) async {
     try {
       final orgId = _orgContext.effectiveOrgId;
 
-      // Items arrive as List<OrderItemEntity> — use property access, not []
       final items = (data['items'] as List<dynamic>).map((item) {
         if (item is OrderItemEntity) {
           return {
@@ -101,7 +98,6 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
             'quantity': item.quantity,
           };
         }
-        // Fallback: legacy Map path (shouldn't happen after the usecase fix)
         final m = item as Map<String, dynamic>;
         return {
           'variant_id': m['variantId']?.toString(),
@@ -116,6 +112,11 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
           'items': items,
           if (data['payment_ref'] != null) 'payment_ref': data['payment_ref'],
           'currency': 'TZS',
+          // Officer identity — stored in order metadata by the API
+          'metadata': {
+            'created_by_name': data['created_by_name'],
+            'created_by_id': data['created_by_id'],
+          },
         },
       );
       final body = response.data;
@@ -132,7 +133,6 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
 
   @override
   Future<OrderModel> update(String id, Map<String, dynamic> data) async {
-    // Orders in Nexora are updated via status transitions only.
     return getById(id);
   }
 
@@ -225,15 +225,15 @@ class OrderItemModel extends OrderItemEntity {
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'product_id': productId,
-    'product_name': productName,
-    'variant_id': variantId,
-    'variant_name': variantName,
-    'quantity': quantity,
-    'unit_price': unitPrice.toString(),
-    'subtotal': subtotal.toString(),
-  };
+        'id': id,
+        'product_id': productId,
+        'product_name': productName,
+        'variant_id': variantId,
+        'variant_name': variantName,
+        'quantity': quantity,
+        'unit_price': unitPrice.toString(),
+        'subtotal': subtotal.toString(),
+      };
 }
 
 class OrderModel extends OrderEntity {
@@ -255,6 +255,8 @@ class OrderModel extends OrderEntity {
     required super.createdAt,
     super.confirmedAt,
     super.cancelledAt,
+    super.createdByName,
+    super.createdById,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
@@ -263,13 +265,14 @@ class OrderModel extends OrderEntity {
         .map((e) => OrderItemModel.fromJson(e as Map<String, dynamic>))
         .toList();
 
-    // customerId may come as buyer_org_id or metadata customer_id
-    final customerId =
-        (json['buyer_org_id'] ??
-                json['customer_id'] ??
-                json['metadata']?['customer_id'] ??
-                '')
-            .toString();
+    final customerId = (json['buyer_org_id'] ??
+            json['customer_id'] ??
+            json['metadata']?['customer_id'] ??
+            '')
+        .toString();
+
+    // ── Parse metadata for created_by fields ────────────────
+    final meta = _parseMeta(json['metadata']);
 
     return OrderModel(
       id: json['id']?.toString() ?? '',
@@ -296,7 +299,25 @@ class OrderModel extends OrderEntity {
       cancelledAt: json['cancelled_at'] != null
           ? DateTime.tryParse(json['cancelled_at'].toString())
           : null,
+      // ── Officer identity ─────────────────────────────────
+      createdByName: meta['created_by_name']?.toString() ??
+          json['created_by_name']?.toString(),
+      createdById: meta['created_by_id']?.toString() ??
+          json['created_by_id']?.toString(),
     );
+  }
+
+  static Map<String, dynamic> _parseMeta(dynamic raw) {
+    if (raw == null) return {};
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is String) {
+      try {
+        // ignore: avoid_dynamic_calls
+        final decoded = (raw as dynamic) is Map ? raw : null;
+        if (decoded != null) return decoded as Map<String, dynamic>;
+      } catch (_) {}
+    }
+    return {};
   }
 }
 
@@ -314,7 +335,7 @@ class OrderRepositoryImpl implements OrderRepository {
   final OrderRemoteDataSource _remote;
 
   OrderRepositoryImpl({required OrderRemoteDataSource remoteDataSource})
-    : _remote = remoteDataSource;
+      : _remote = remoteDataSource;
 
   @override
   Future<Either<Failure, List<OrderEntity>>> getAll() async {
@@ -345,11 +366,14 @@ class OrderRepositoryImpl implements OrderRepository {
   @override
   Future<Either<Failure, OrderEntity>> create(OrderEntity entity) async {
     try {
-      // Build data map from entity — datasource handles Nexora shape
       final data = <String, dynamic>{
         'customer_id': entity.customerId,
         'items': entity.items,
         if (entity.paymentRef != null) 'payment_ref': entity.paymentRef,
+        // Officer identity forwarded to datasource
+        if (entity.createdByName != null)
+          'created_by_name': entity.createdByName,
+        if (entity.createdById != null) 'created_by_id': entity.createdById,
       };
       final result = await _remote.create(data);
       return Right(result);
@@ -410,16 +434,10 @@ class OrderRepositoryImpl implements OrderRepository {
 }
 
 
-// === FILE: lib/features/order/data/repositories/product_detail_page.dart ===
-
-
 // === FILE: lib/features/order/domain/entities/order_entity.dart ===
 // order_entity.dart — Officer App
-// ─────────────────────────────────────────────────────────────
-// Matches Nexora Commerce API order structure.
-// Orders are created via POST /commerce/orgs/{orgId}/orders/admin
-// on behalf of a customer (buyer pharmacy).
-// ─────────────────────────────────────────────────────────────
+// Adds createdByName / createdById to surface the officer identity on
+// order detail and list pages.
 
 import 'package:equatable/equatable.dart';
 
@@ -472,6 +490,13 @@ class OrderEntity extends Equatable {
   final DateTime? confirmedAt;
   final DateTime? cancelledAt;
 
+  // ── Order source ─────────────────────────────────────────
+  /// Display name of the officer who placed this order.
+  final String? createdByName;
+
+  /// Actor ID of the officer who placed this order.
+  final String? createdById;
+
   const OrderEntity({
     required this.id,
     this.orderNumber = '',
@@ -490,6 +515,8 @@ class OrderEntity extends Equatable {
     required this.createdAt,
     this.confirmedAt,
     this.cancelledAt,
+    this.createdByName,
+    this.createdById,
   });
 
   OrderEntity copyWith({
@@ -510,6 +537,8 @@ class OrderEntity extends Equatable {
     DateTime? createdAt,
     DateTime? confirmedAt,
     DateTime? cancelledAt,
+    String? createdByName,
+    String? createdById,
   }) {
     return OrderEntity(
       id: id ?? this.id,
@@ -529,11 +558,20 @@ class OrderEntity extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       confirmedAt: confirmedAt ?? this.confirmedAt,
       cancelledAt: cancelledAt ?? this.cancelledAt,
+      createdByName: createdByName ?? this.createdByName,
+      createdById: createdById ?? this.createdById,
     );
   }
 
   @override
-  List<Object?> get props => [id, orderNumber, status, customerId];
+  List<Object?> get props => [
+        id,
+        orderNumber,
+        status,
+        customerId,
+        createdByName,
+        createdById,
+      ];
 }
 
 
@@ -740,6 +778,9 @@ class OrderDomainService {
 
 // === FILE: lib/features/order/domain/usecases/create_order_usecase.dart ===
 // create_order_usecase.dart — Officer App
+// CreateOrderParams now carries createdByName / createdById.
+// The officer's identity is resolved from OrgContext at the call site
+// (order_form_page.dart _submit method).
 
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
@@ -753,11 +794,19 @@ class CreateOrderParams {
   final double total;
   final String? paymentRef;
 
+  /// Display name of the officer placing the order.
+  final String? createdByName;
+
+  /// Actor ID of the officer placing the order.
+  final String? createdById;
+
   const CreateOrderParams({
     required this.customerId,
     required this.items,
     required this.total,
     this.paymentRef,
+    this.createdByName,
+    this.createdById,
   });
 }
 
@@ -778,7 +827,6 @@ class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
       return const Left(ValidationFailure('Total must be positive'));
     }
 
-    // Convert List<Map> → List<OrderItemEntity> so the entity type matches.
     final orderItems = p.items
         .map((m) => OrderItemEntity(
               id: '',
@@ -801,6 +849,8 @@ class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
         paymentRef: p.paymentRef?.trim(),
         status: '',
         createdAt: DateTime.now(),
+        createdByName: p.createdByName,
+        createdById: p.createdById,
       ),
     );
   }
@@ -1404,15 +1454,19 @@ class _OrderBody extends StatelessWidget {
               ),
               if (item.customerId.isNotEmpty)
                 _Field('Customer ID', item.customerId),
-              _Field('Subtotal',
-                  'TZS ${item.subtotal.toStringAsFixed(0)}'),
+              _Field('Subtotal', 'TZS ${item.subtotal.toStringAsFixed(0)}'),
               if (item.shippingAmount > 0)
-                _Field('Shipping',
-                    'TZS ${item.shippingAmount.toStringAsFixed(0)}'),
+                _Field(
+                  'Shipping',
+                  'TZS ${item.shippingAmount.toStringAsFixed(0)}',
+                ),
               _Field('Total', 'TZS ${item.total.toStringAsFixed(0)}'),
               _Field('Currency', item.currency),
               _Field('Status', status.displayName),
               _Field('Placed', _formatDate(item.createdAt)),
+              // ── Officer who placed the order ─────────────
+              if (item.createdByName != null && item.createdByName!.isNotEmpty)
+                _Field('Placed by', item.createdByName!),
               if (item.confirmedAt != null)
                 _Field('Confirmed', _formatDate(item.confirmedAt!)),
               if (item.cancelledAt != null)
@@ -1436,8 +1490,7 @@ class _OrderBody extends StatelessWidget {
   bool _hasActions(OrderStatus s) =>
       s == OrderStatus.draft || s == OrderStatus.confirmed;
 
-  String _formatDate(DateTime dt) =>
-      '${dt.day}/${dt.month}/${dt.year}  '
+  String _formatDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}  '
       '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}';
 }
@@ -1461,8 +1514,7 @@ class _OfficerActionBar extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1485,8 +1537,8 @@ class _OfficerActionBar extends StatelessWidget {
                     onPressed: () => _confirmOrder(context),
                     icon: const Icon(Icons.check_circle_outline, size: 18),
                     label: const Text('Confirm Order'),
-                    style: FilledButton.styleFrom(
-                        backgroundColor: Colors.green),
+                    style:
+                        FilledButton.styleFrom(backgroundColor: Colors.green),
                   ),
                 if (canCancel)
                   OutlinedButton.icon(
@@ -1527,8 +1579,7 @@ class _OfficerActionBar extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style:
-                FilledButton.styleFrom(backgroundColor: Colors.green),
+            style: FilledButton.styleFrom(backgroundColor: Colors.green),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Confirm'),
           ),
@@ -1606,8 +1657,7 @@ class _StatusBanner extends StatelessWidget {
               color: status.color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(_statusIcon(status),
-                color: status.color, size: 22),
+            child: Icon(_statusIcon(status), color: status.color, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -1691,8 +1741,7 @@ class _ItemsCard extends StatelessWidget {
             const SizedBox(height: 12),
             ...items.map(
               (item) => Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 child: Row(
                   children: [
                     Expanded(
@@ -1709,14 +1758,13 @@ class _ItemsCard extends StatelessWidget {
                               item.variantName != 'Default')
                             Text(
                               item.variantName,
-                              style: textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant),
+                              style: textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
                         ],
                       ),
                     ),
-                    Text('x${item.quantity}',
-                        style: textTheme.bodySmall),
+                    Text('x${item.quantity}', style: textTheme.bodySmall),
                     const SizedBox(width: 12),
                     Text(
                       'TZS ${item.subtotal.toStringAsFixed(0)}',
@@ -1809,7 +1857,9 @@ class _Field extends StatelessWidget {
             width: 110,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
@@ -1824,6 +1874,7 @@ class _Field extends StatelessWidget {
     );
   }
 }
+
 
 // === FILE: lib/features/order/presentation/pages/order_form_page.dart ===
 // order_form_page.dart — Officer App
@@ -1844,6 +1895,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../config/di/injection_container.dart';
+import '../../../../core/context/org_context.dart';
 import '../../../customer/domain/repositories/customer_repository.dart';
 import '../../../customer/data/models/customer_model.dart';
 import '../../../product/domain/repositories/product_repository.dart';
@@ -2469,7 +2521,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final items = _lineItems
         .map((e) => {
               'productId': e.product.id,
-              'variantId': e.product.defaultVariantId ?? e.product.id,
+              'variantId': (e.product.defaultVariantId != null &&
+                      e.product.defaultVariantId!.isNotEmpty)
+                  ? e.product.defaultVariantId!
+                  : e.product.id,
               'name': e.product.name,
               'unitPrice': e.product.price,
               'qty': e.quantity,
@@ -2478,6 +2533,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
         .toList();
 
     // Build effective paymentRef — append mobile payment info if provided
+    final orgContext = sl<OrgContext>();
+    final officerName =
+        orgContext.actorName ?? orgContext.rootOrgName ?? 'Officer';
+    final officerId = orgContext.actorId ?? orgContext.effectiveOrgId;
+
     final baseRef = _paymentRefController.text.trim();
     final mobileNote = _sendMobilePayment &&
             _paymentPhoneCtrl.text.trim().isNotEmpty
@@ -2495,6 +2555,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
               items: items,
               total: _calculatedTotal,
               paymentRef: effectiveRef.isEmpty ? null : effectiveRef,
+              // ── Officer identity ──────────────────────────
+              createdByName: officerName,
+              createdById: officerId,
             ),
           ),
         );

@@ -1,29 +1,17 @@
 ﻿// lib/features/conversation/data/datasources/conversation_remote_datasource.dart
+//
+// Exact admin app datasource — no custom fetchOrgMembers, no extra events.
+// Name resolution works via:
+//   1. registerName() called at DI time with current officer's actor_id + name
+//   2. _cacheParticipantName() called on every getAll/getById participant
+//   3. _resolveName() called on every message sender_actor_id
+//   4. ConversationFormPage._rebuildContacts() pre-seeds all officers+customers
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
 import '../../domain/entities/message_entity.dart';
-
-// ── Contact model returned by fetchOrgMembers ────────────────
-class OrgMemberContact {
-  final String actorId;
-  final String name;
-  final String role;
-
-  const OrgMemberContact({
-    required this.actorId,
-    required this.name,
-    required this.role,
-  });
-
-  Map<String, String> toContactMap() => {
-        'id': actorId,
-        'name': name,
-        'role': role,
-      };
-}
 
 abstract class ConversationRemoteDataSource {
   Future<List<ConversationModel>> getAll();
@@ -66,11 +54,7 @@ abstract class ConversationRemoteDataSource {
   Future<void> reopenConversation(String convId);
 
   Future<void> addParticipant(
-    String convId,
-    String pId,
-    String name,
-    String role,
-  );
+      String convId, String pId, String name, String role);
   Future<void> removeParticipant(String convId, String pId, String name);
 
   Future<int> broadcastMessage(List<String> convIds, String content);
@@ -80,14 +64,6 @@ abstract class ConversationRemoteDataSource {
     String participantName,
     String participantRole,
     String? message,
-  );
-
-  /// Fetch all active org members from the platform API.
-  /// Hits GET /api/v1/orgs/{orgId}/members and seeds the name cache.
-  /// [currentUserId] is excluded from results.
-  Future<List<OrgMemberContact>> fetchOrgMembers(
-    String orgId,
-    String currentUserId,
   );
 
   void Function(String conversationId, MessageModel message)? onAutoReply;
@@ -106,7 +82,6 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
   ConversationRemoteDataSourceImpl({required Dio dio}) : _dio = dio;
 
   static const _base = 'communications';
-  static const _platformBase = 'platform';
 
   @override
   void Function(String, MessageModel)? onAutoReply;
@@ -115,15 +90,14 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
   @override
   void Function(String)? onTypingStop;
 
-  /// Type cache: conversation ID → 'direct' | 'group'
+  /// type cache: conversation ID → 'direct' | 'group'
   final Map<String, String> _typeCache = {};
 
   /// Actor-ID → display name cache.
   /// Populated from:
-  ///   1. registerName() called at DI time with the current user
-  ///   2. fetchOrgMembers() — all branch members including name + role
-  ///   3. Participant data in getAll() / getById() responses
-  ///   4. Message sender_name in getMessages() responses
+  ///   1. registerName() called at DI time with current user
+  ///   2. _cacheParticipantName() on every getAll/getById participant
+  ///   3. _resolveName() on every message sender
   final Map<String, String> _nameCache = {};
 
   @override
@@ -131,45 +105,33 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
 
   @override
   void registerName(String actorId, String name) {
-    if (actorId.isNotEmpty && name.isNotEmpty) {
-      _nameCache[actorId] = name;
-    }
+    if (actorId.isNotEmpty && name.isNotEmpty) _nameCache[actorId] = name;
   }
 
   // ── Helpers ───────────────────────────────────────────────
 
-  /// Returns true if the value looks like a raw ULID.
   bool _isUlid(String? v) {
     if (v == null || v.length != 26) return false;
     return RegExp(r'^[0-9A-Z]{26}$', caseSensitive: false).hasMatch(v);
   }
 
-  /// Resolve a name: use cache when the raw value is a ULID or absent.
   String _resolveName(String? raw, String? actorId) {
-    // Non-ULID string from API → use it and cache it
     if (raw != null && raw.isNotEmpty && !_isUlid(raw)) {
-      if (actorId != null && actorId.isNotEmpty) {
-        _nameCache[actorId] = raw;
-      }
+      if (actorId != null && actorId.isNotEmpty) _nameCache[actorId] = raw;
       return raw;
     }
-    // Try the cache by ID
     final id = actorId ?? raw ?? '';
     if (_nameCache.containsKey(id)) return _nameCache[id]!;
-    // Case-insensitive fallback
     final lower = id.toLowerCase();
     for (final entry in _nameCache.entries) {
       if (entry.key.toLowerCase() == lower) return entry.value;
     }
-    // Last resort: truncated ID
     if (id.length > 8) {
       return '${id.substring(0, 4)}…${id.substring(id.length - 4)}';
     }
     return id.isNotEmpty ? id : 'Unknown';
   }
 
-  /// Cache name from a participant map. Handles actor_id / id / name /
-  /// display_name / full_name field variants.
   void _cacheParticipantName(Map<String, dynamic> p) {
     final id = p['actor_id'] as String? ?? p['id'] as String? ?? '';
     final name = p['name'] as String? ??
@@ -181,7 +143,6 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
     }
   }
 
-  /// Unwraps a standard Laravel JSON resource response.
   Map<String, dynamic> _unwrapResponse(dynamic raw, {String? wrapperKey}) {
     if (raw is! Map<String, dynamic>) return <String, dynamic>{};
     if (wrapperKey != null && raw[wrapperKey] is Map) {
@@ -207,12 +168,11 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
 
   Map<String, dynamic> _normalizeDirect(Map<String, dynamic> j) {
     debugPrint(
-      '  [_normalizeDirect] id=${j['id']} '
+      '[_normalizeDirect] id=${j['id']} '
       'initiator=${j['initiator_actor_id']} '
       'recipient=${j['recipient_actor_id']}',
     );
 
-    // If the API already sent a participants array, use it
     final existing = j['participants'] as List?;
     if (existing != null && existing.isNotEmpty) {
       for (final p in existing) {
@@ -311,10 +271,8 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
         .toList();
     if (actorIds.isEmpty) return;
     try {
-      final r = await _dio.post(
-        '$_base/presence/bulk',
-        data: {'actor_ids': actorIds},
-      );
+      final r = await _dio
+          .post('$_base/presence/bulk', data: {'actor_ids': actorIds});
       final presenceList = r.data is List
           ? r.data as List
           : (r.data is Map ? (r.data['data'] as List? ?? []) : []);
@@ -334,7 +292,7 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
         }
       }
     } catch (_) {
-      // Best-effort
+      // Best-effort — never fail conversation load
     }
   }
 
@@ -347,123 +305,6 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
     if (data.containsKey('initiator_actor_id') ||
         data.containsKey('recipient_actor_id')) return 'direct';
     return 'direct';
-  }
-
-  // ── Org Members ───────────────────────────────────────────
-
-  /// Fetch all active members of the given org (branch) from the platform
-  /// members API. Seeds the name cache so every subsequent conversation /
-  /// message can resolve actor IDs to human-readable names.
-  ///
-  /// Endpoint: GET /api/v1/orgs/{orgId}/members?status=active&per_page=200
-  ///
-  /// Response shape (Laravel paginated):
-  /// {
-  ///   "data": [
-  ///     {
-  ///       "id": "<membership_ulid>",
-  ///       "user_id": "<user_ulid>",
-  ///       "org_id": "<org_ulid>",
-  ///       "org_role_id": "...",
-  ///       "level": 50,
-  ///       "status": "active",
-  ///       "user": {
-  ///         "id": "...",
-  ///         "actor_id": "<actor_ulid>",   ← this is the key we need
-  ///         "username": "john_doe",
-  ///         "actor": { "display_name": "John Doe" }
-  ///       },
-  ///       "org_role": { "name": "officer", "slug": "officer" }
-  ///     }
-  ///   ]
-  /// }
-  @override
-  Future<List<OrgMemberContact>> fetchOrgMembers(
-    String orgId,
-    String currentUserId,
-  ) async {
-    try {
-      final r = await _dio.get(
-        'orgs/$orgId/members',
-        queryParameters: {'status': 'active', 'per_page': 200},
-      );
-
-      final raw = r.data;
-      List<dynamic> list;
-      if (raw is Map) {
-        list = raw['data'] as List? ?? [];
-      } else if (raw is List) {
-        list = raw;
-      } else {
-        list = [];
-      }
-
-      final contacts = <OrgMemberContact>[];
-
-      for (final item in list) {
-        final m = item as Map<String, dynamic>;
-
-        // ── Extract actor_id ─────────────────────────────────────────
-        // The user embedded object has actor_id.
-        final userMap = m['user'] as Map<String, dynamic>?;
-        final actorId =
-            userMap?['actor_id'] as String? ?? m['actor_id'] as String? ?? '';
-
-        if (actorId.isEmpty) continue;
-        if (actorId == currentUserId) continue; // skip self
-
-        // ── Extract display name ─────────────────────────────────────
-        // Try actor.display_name first (richest), then user.username, then member-level fields.
-        final actorMap = userMap?['actor'] as Map<String, dynamic>?;
-        final name = actorMap?['display_name'] as String? ??
-            actorMap?['name'] as String? ??
-            userMap?['username'] as String? ??
-            m['name'] as String? ??
-            '';
-
-        if (name.isEmpty || _isUlid(name)) continue;
-
-        // ── Extract role ─────────────────────────────────────────────
-        final roleMap = m['org_role'] as Map<String, dynamic>?;
-        final role = roleMap?['slug'] as String? ??
-            roleMap?['name'] as String? ??
-            m['role'] as String? ??
-            'member';
-
-        // Seed the name cache so all subsequent calls resolve correctly
-        _nameCache[actorId] = name;
-
-        contacts.add(OrgMemberContact(
-          actorId: actorId,
-          name: name,
-          role: _normalizeRole(role),
-        ));
-      }
-
-      debugPrint(
-        '[fetchOrgMembers] orgId=$orgId loaded ${contacts.length} members, '
-        'nameCache size=${_nameCache.length}',
-      );
-
-      return contacts;
-    } on DioException catch (e) {
-      debugPrint('[fetchOrgMembers] error: ${_msg(e)}');
-      // Non-fatal — return empty list; form falls back to conversation-derived contacts
-      return [];
-    } catch (e) {
-      debugPrint('[fetchOrgMembers] unexpected error: $e');
-      return [];
-    }
-  }
-
-  /// Normalise role slugs to a consistent display value.
-  String _normalizeRole(String raw) {
-    final r = raw.toLowerCase().trim();
-    if (r.contains('admin') || r.contains('super')) return 'admin';
-    if (r.contains('manager')) return 'manager';
-    if (r.contains('officer')) return 'officer';
-    if (r.contains('customer')) return 'customer';
-    return r;
   }
 
   // ── CRUD ──────────────────────────────────────────────────
@@ -493,10 +334,8 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
       }).toList();
 
       final all = [...dms, ...groups];
-      all.sort(
-        (a, b) => (b.lastMessageAt ?? b.createdAt)
-            .compareTo(a.lastMessageAt ?? a.createdAt),
-      );
+      all.sort((a, b) => (b.lastMessageAt ?? b.createdAt)
+          .compareTo(a.lastMessageAt ?? a.createdAt));
       return all;
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
@@ -585,9 +424,7 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
                 .where((id) => id != null && id.isNotEmpty)
                 .firstOrNull;
 
-        final body = <String, dynamic>{
-          'recipient_actor_id': recipientId,
-        };
+        final body = <String, dynamic>{'recipient_actor_id': recipientId};
         final r = await _dio.post('$_base/conversations', data: body);
         final conv = _unwrapResponse(r.data);
         final newId = conv['id'] as String? ?? '';
@@ -832,9 +669,7 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
         '$_base/groups/$convId/participants',
         data: {'actor_id': pId},
       );
-      if (name.isNotEmpty && !_isUlid(name)) {
-        _nameCache[pId] = name;
-      }
+      if (name.isNotEmpty && !_isUlid(name)) _nameCache[pId] = name;
     } on DioException catch (e) {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
@@ -878,7 +713,6 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
       if (participantName.isNotEmpty && !_isUlid(participantName)) {
         _nameCache[participantId] = participantName;
       }
-
       final r = await _dio.post(
         '$_base/conversations',
         data: {'recipient_actor_id': participantId},
@@ -886,7 +720,6 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
       final conv = _unwrapResponse(r.data);
       final convId = conv['id'] as String? ?? '';
       _typeCache[convId] = 'direct';
-
       if (message != null && message.isNotEmpty) {
         await _dio.post(
           '$_base/conversations/$convId/messages',
@@ -898,8 +731,6 @@ class ConversationRemoteDataSourceImpl implements ConversationRemoteDataSource {
       throw ServerException(_msg(e), statusCode: e.response?.statusCode);
     }
   }
-
-  // ── Error helper ──────────────────────────────────────────
 
   String _msg(DioException e) {
     final data = e.response?.data;

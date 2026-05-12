@@ -1,4 +1,7 @@
 ﻿// create_order_usecase.dart — Officer App
+// CreateOrderParams now carries createdByName / createdById.
+// The officer's identity is resolved from OrgContext at the call site
+// (order_form_page.dart _submit method).
 
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
@@ -12,11 +15,19 @@ class CreateOrderParams {
   final double total;
   final String? paymentRef;
 
+  /// Display name of the officer placing the order.
+  final String? createdByName;
+
+  /// Actor ID of the officer placing the order.
+  final String? createdById;
+
   const CreateOrderParams({
     required this.customerId,
     required this.items,
     required this.total,
     this.paymentRef,
+    this.createdByName,
+    this.createdById,
   });
 }
 
@@ -37,7 +48,6 @@ class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
       return const Left(ValidationFailure('Total must be positive'));
     }
 
-    // Convert List<Map> → List<OrderItemEntity> so the entity type matches.
     final orderItems = p.items
         .map((m) => OrderItemEntity(
               id: '',
@@ -60,6 +70,8 @@ class CreateOrderUseCase implements UseCase<OrderEntity, CreateOrderParams> {
         paymentRef: p.paymentRef?.trim(),
         status: '',
         createdAt: DateTime.now(),
+        createdByName: p.createdByName,
+        createdById: p.createdById,
       ),
     );
   }

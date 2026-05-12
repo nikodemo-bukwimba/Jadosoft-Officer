@@ -1,7 +1,19 @@
+// lib/features/customer/presentation/pages/customer_form_page.dart  (jadosoft-officer)
+//
+// Location section replaced: old _cityCtl / _countyCtl free-text fields
+// removed. LocationSectionWidget + LocationValue handle the full
+// Country → Region → District → Ward → Street hierarchy.
+//
+// Officer app specifics preserved:
+//   - No officer dropdown (assignedOfficerId is auto-set from OrgContext in bloc)
+//   - No app-login section (customers created by officers don't need logins here)
+//   - Refresh button on edit mode
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/widgets/location_section_widget.dart';
 import '../bloc/customer_bloc.dart';
 import '../bloc/customer_event.dart';
 import '../bloc/customer_state.dart';
@@ -28,8 +40,6 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
   final _emailCtl = TextEditingController();
   final _whatsappCtl = TextEditingController();
   final _addressCtl = TextEditingController();
-  final _cityCtl = TextEditingController();
-  final _countyCtl = TextEditingController();
   final _gpsLatCtl = TextEditingController();
   final _gpsLngCtl = TextEditingController();
   final _notesCtl = TextEditingController();
@@ -40,6 +50,9 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
   String? _category;
   String? _tier;
   String? _contactRole;
+
+  // Location hierarchy
+  LocationValue _location = const LocationValue();
 
   bool _isSubmitting = false;
   bool _fieldsPopulated = false;
@@ -55,7 +68,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     'hospital',
     'pharmacy',
     'wholesaler',
-    'other',
+    'other'
   ];
   static const _tiers = ['standard', 'silver', 'gold', 'platinum'];
   static const _contactRoles = [
@@ -65,7 +78,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     'nurse',
     'procurement',
     'manager',
-    'other',
+    'other'
   ];
 
   @override
@@ -84,8 +97,6 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       _emailCtl,
       _whatsappCtl,
       _addressCtl,
-      _cityCtl,
-      _countyCtl,
       _gpsLatCtl,
       _gpsLngCtl,
       _notesCtl,
@@ -105,14 +116,16 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       _emailCtl.text = item.email ?? '';
       _whatsappCtl.text = item.whatsappNumber ?? '';
       _addressCtl.text = item.address ?? '';
-      _cityCtl.text = item.city ?? '';
-      _countyCtl.text = item.county ?? '';
       _gpsLatCtl.text = item.latitude?.toString() ?? '';
       _gpsLngCtl.text = item.longitude?.toString() ?? '';
       _notesCtl.text = item.notes ?? '';
       _customerType = item.customerType;
       _category = _categories.contains(item.category) ? item.category : null;
       _tier = _tiers.contains(item.tier) ? item.tier : null;
+      _location = LocationValue.fromApiFields(
+        city: item.city,
+        county: item.county,
+      );
       final pc = item.primaryContact;
       if (pc != null) {
         _contactNameCtl.text = pc.name;
@@ -123,13 +136,12 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     }
   }
 
+  // ── GPS ───────────────────────────────────────────────────
+
   Future<void> _captureGps() async {
     if (!mounted) return;
-
     setState(() => _gpsLoading = true);
-
     try {
-      // 1. Check if location services are enabled
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (mounted) {
@@ -140,39 +152,30 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
         }
         return;
       }
-
-      // 2. Check permission
       LocationPermission permission = await Geolocator.checkPermission();
-
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-
       if (permission == LocationPermission.deniedForever) {
         if (mounted) {
           setState(() => _gpsLoading = false);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Location permission permanently denied. Enable it in Settings.',
-              ),
+                  'Location permission permanently denied. Enable it in Settings.'),
             ),
           );
         }
         return;
       }
-
       if (permission != LocationPermission.always &&
           permission != LocationPermission.whileInUse) {
         if (mounted) setState(() => _gpsLoading = false);
         return;
       }
-
-      // 3. Get position
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
-
       if (mounted) {
         setState(() {
           _gpsLatCtl.text = position.latitude.toStringAsFixed(6);
@@ -183,9 +186,8 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _gpsLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('GPS error: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('GPS error: $e')));
       }
     }
   }
@@ -194,20 +196,40 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     final lat = double.tryParse(_gpsLatCtl.text.trim());
     final lng = double.tryParse(_gpsLngCtl.text.trim());
     if (lat == null || lng == null) return;
-    final gmaps = Uri.parse(
+    final uri = Uri.parse(
       'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
     );
-    if (await canLaunchUrl(gmaps)) {
-      await launchUrl(gmaps, mode: LaunchMode.externalApplication);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
+
+  // ── Build ─────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isWide = MediaQuery.of(context).size.width >= 600;
+
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit Customer' : 'New Customer')),
+      appBar: AppBar(
+        title: Text(_isEdit ? 'Edit Customer' : 'New Customer'),
+        actions: [
+          if (_isEdit)
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Reload',
+              onPressed: () {
+                if (widget.id != null) {
+                  setState(() => _fieldsPopulated = false);
+                  context.read<CustomerBloc>().add(
+                        CustomerLoadOneRequested(widget.id!),
+                      );
+                }
+              },
+            ),
+        ],
+      ),
       body: BlocConsumer<CustomerBloc, CustomerState>(
         listener: (context, state) {
           if (state is CustomerDetailLoaded) {
@@ -244,21 +266,19 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // ── Customer Type + Name ──
+                    // ── Customer Information ──
                     _sectionLabel(context, 'Customer Information'),
                     const SizedBox(height: 8),
                     SegmentedButton<String>(
                       segments: const [
                         ButtonSegment(
-                          value: 'b2b',
-                          label: Text('B2B'),
-                          icon: Icon(Icons.store),
-                        ),
+                            value: 'b2b',
+                            label: Text('B2B'),
+                            icon: Icon(Icons.store)),
                         ButtonSegment(
-                          value: 'b2c',
-                          label: Text('B2C'),
-                          icon: Icon(Icons.person),
-                        ),
+                            value: 'b2c',
+                            label: Text('B2C'),
+                            icon: Icon(Icons.person)),
                       ],
                       selected: {_customerType},
                       onSelectionChanged: (s) =>
@@ -274,45 +294,29 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                     const SizedBox(height: 16),
                     if (isWide)
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_customerType == 'b2b') ...[
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_customerType == 'b2b') ...[
+                              Expanded(
+                                  child: _dropdown(
+                                      'Category',
+                                      _categories,
+                                      _category,
+                                      (v) => setState(() => _category = v))),
+                              const SizedBox(width: 16),
+                            ],
                             Expanded(
-                              child: _dropdown(
-                                'Category',
-                                _categories,
-                                _category,
-                                (v) => setState(() => _category = v),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                          ],
-                          Expanded(
-                            child: _dropdown(
-                              'Tier',
-                              _tiers,
-                              _tier,
-                              (v) => setState(() => _tier = v),
-                            ),
-                          ),
-                        ],
-                      )
+                                child: _dropdown('Tier', _tiers, _tier,
+                                    (v) => setState(() => _tier = v))),
+                          ])
                     else ...[
                       if (_customerType == 'b2b') ...[
-                        _dropdown(
-                          'Category',
-                          _categories,
-                          _category,
-                          (v) => setState(() => _category = v),
-                        ),
+                        _dropdown('Category', _categories, _category,
+                            (v) => setState(() => _category = v)),
                         const SizedBox(height: 16),
                       ],
-                      _dropdown(
-                        'Tier',
-                        _tiers,
-                        _tier,
-                        (v) => setState(() => _tier = v),
-                      ),
+                      _dropdown('Tier', _tiers, _tier,
+                          (v) => setState(() => _tier = v)),
                     ],
                     const SizedBox(height: 24),
 
@@ -321,49 +325,27 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                     const SizedBox(height: 8),
                     if (isWide)
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: _field(
-                              _phoneCtl,
-                              'Phone',
-                              Icons.phone,
-                              keyboard: TextInputType.phone,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _field(
-                              _emailCtl,
-                              'Email',
-                              Icons.email_outlined,
-                              keyboard: TextInputType.emailAddress,
-                            ),
-                          ),
-                        ],
-                      )
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                                child: _field(_phoneCtl, 'Phone', Icons.phone,
+                                    keyboard: TextInputType.phone)),
+                            const SizedBox(width: 16),
+                            Expanded(
+                                child: _field(
+                                    _emailCtl, 'Email', Icons.email_outlined,
+                                    keyboard: TextInputType.emailAddress)),
+                          ])
                     else ...[
-                      _field(
-                        _phoneCtl,
-                        'Phone',
-                        Icons.phone,
-                        keyboard: TextInputType.phone,
-                      ),
+                      _field(_phoneCtl, 'Phone', Icons.phone,
+                          keyboard: TextInputType.phone),
                       const SizedBox(height: 16),
-                      _field(
-                        _emailCtl,
-                        'Email',
-                        Icons.email_outlined,
-                        keyboard: TextInputType.emailAddress,
-                      ),
+                      _field(_emailCtl, 'Email', Icons.email_outlined,
+                          keyboard: TextInputType.emailAddress),
                     ],
                     const SizedBox(height: 16),
-                    _field(
-                      _whatsappCtl,
-                      'WhatsApp Number',
-                      Icons.chat,
-                      keyboard: TextInputType.phone,
-                    ),
+                    _field(_whatsappCtl, 'WhatsApp Number', Icons.chat,
+                        keyboard: TextInputType.phone),
                     const SizedBox(height: 24),
 
                     // ── Primary Contact Person ──
@@ -371,202 +353,124 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                     const SizedBox(height: 8),
                     if (isWide)
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: _field(
-                              _contactNameCtl,
-                              'Contact Name',
-                              Icons.person_outline,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _dropdown(
-                              'Role',
-                              _contactRoles,
-                              _contactRole,
-                              (v) => setState(() => _contactRole = v),
-                            ),
-                          ),
-                        ],
-                      )
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                                child: _field(_contactNameCtl, 'Contact Name',
+                                    Icons.person_outline)),
+                            const SizedBox(width: 16),
+                            Expanded(
+                                child: _dropdown(
+                                    'Role',
+                                    _contactRoles,
+                                    _contactRole,
+                                    (v) => setState(() => _contactRole = v))),
+                          ])
                     else ...[
-                      _field(
-                        _contactNameCtl,
-                        'Contact Name',
-                        Icons.person_outline,
-                      ),
+                      _field(_contactNameCtl, 'Contact Name',
+                          Icons.person_outline),
                       const SizedBox(height: 16),
-                      _dropdown(
-                        'Role',
-                        _contactRoles,
-                        _contactRole,
-                        (v) => setState(() => _contactRole = v),
-                      ),
+                      _dropdown('Role', _contactRoles, _contactRole,
+                          (v) => setState(() => _contactRole = v)),
                     ],
                     const SizedBox(height: 16),
-                    _field(
-                      _contactPhoneCtl,
-                      'Contact Phone',
-                      Icons.phone_forwarded_outlined,
-                      keyboard: TextInputType.phone,
-                    ),
+                    _field(_contactPhoneCtl, 'Contact Phone',
+                        Icons.phone_forwarded_outlined,
+                        keyboard: TextInputType.phone),
                     const SizedBox(height: 24),
 
-                    // ── Location ──
+                    // ── Location ──────────────────────────────────────────
                     _sectionLabel(context, 'Location'),
                     const SizedBox(height: 8),
-                    _field(
-                      _addressCtl,
-                      'Address',
-                      Icons.location_on_outlined,
-                      maxLines: 2,
+                    LocationSectionWidget(
+                      value: _location,
+                      onChanged: (v) => setState(() => _location = v),
                     ),
                     const SizedBox(height: 16),
-                    if (isWide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: _field(
-                              _cityCtl,
-                              'City',
-                              Icons.location_city,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _field(
-                              _countyCtl,
-                              'County / Region',
-                              Icons.map_outlined,
-                            ),
-                          ),
-                        ],
-                      )
-                    else ...[
-                      _field(_cityCtl, 'City', Icons.location_city),
-                      const SizedBox(height: 16),
-                      _field(_countyCtl, 'County / Region', Icons.map_outlined),
-                    ],
+                    _field(_addressCtl, 'Full Address (optional)',
+                        Icons.location_on_outlined,
+                        maxLines: 2),
                     const SizedBox(height: 16),
-                    // GPS header row
-                    Row(
-                      children: [
-                        Text(
-                          'GPS Coordinates',
+
+                    // GPS
+                    Row(children: [
+                      Text('GPS Coordinates',
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
-                              ?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                        const Spacer(),
-                        if (_gpsLoading)
-                          const SizedBox(
+                              ?.copyWith(color: scheme.onSurfaceVariant)),
+                      const Spacer(),
+                      if (_gpsLoading)
+                        const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        else
-                          TextButton.icon(
-                            onPressed: _captureGps,
-                            icon: const Icon(Icons.my_location, size: 16),
-                            label: const Text('Auto-capture'),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(width: 4),
-                        ValueListenableBuilder(
-                          valueListenable: _gpsLatCtl,
-                          builder: (_, __, ___) => ValueListenableBuilder(
-                            valueListenable: _gpsLngCtl,
-                            builder: (_, __, ___) => _hasValidGps
-                                ? TextButton.icon(
-                                    onPressed: _openInMap,
-                                    icon: const Icon(
-                                      Icons.map_outlined,
-                                      size: 16,
-                                    ),
-                                    label: const Text('Open in Map'),
-                                    style: TextButton.styleFrom(
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                      ),
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                      else
+                        TextButton.icon(
+                          onPressed: _captureGps,
+                          icon: const Icon(Icons.my_location, size: 16),
+                          label: const Text('Auto-capture'),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
                         ),
-                      ],
-                    ),
+                      const SizedBox(width: 4),
+                      ValueListenableBuilder(
+                        valueListenable: _gpsLatCtl,
+                        builder: (_, __, ___) => ValueListenableBuilder(
+                          valueListenable: _gpsLngCtl,
+                          builder: (_, __, ___) => _hasValidGps
+                              ? TextButton.icon(
+                                  onPressed: _openInMap,
+                                  icon:
+                                      const Icon(Icons.map_outlined, size: 16),
+                                  label: const Text('Open in Map'),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8),
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ),
+                    ]),
                     const SizedBox(height: 6),
                     if (isWide)
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: _field(
-                              _gpsLatCtl,
-                              'Latitude',
-                              Icons.gps_fixed,
-                              keyboard: const TextInputType.numberWithOptions(
-                                decimal: true,
-                                signed: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _field(
-                              _gpsLngCtl,
-                              'Longitude',
-                              Icons.gps_fixed,
-                              keyboard: const TextInputType.numberWithOptions(
-                                decimal: true,
-                                signed: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                                child: _field(
+                                    _gpsLatCtl, 'Latitude', Icons.gps_fixed,
+                                    keyboard:
+                                        const TextInputType.numberWithOptions(
+                                            decimal: true, signed: true))),
+                            const SizedBox(width: 16),
+                            Expanded(
+                                child: _field(
+                                    _gpsLngCtl, 'Longitude', Icons.gps_fixed,
+                                    keyboard:
+                                        const TextInputType.numberWithOptions(
+                                            decimal: true, signed: true))),
+                          ])
                     else ...[
-                      _field(
-                        _gpsLatCtl,
-                        'Latitude',
-                        Icons.gps_fixed,
-                        keyboard: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: true,
-                        ),
-                      ),
+                      _field(_gpsLatCtl, 'Latitude', Icons.gps_fixed,
+                          keyboard: const TextInputType.numberWithOptions(
+                              decimal: true, signed: true)),
                       const SizedBox(height: 16),
-                      _field(
-                        _gpsLngCtl,
-                        'Longitude',
-                        Icons.gps_fixed,
-                        keyboard: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: true,
-                        ),
-                      ),
+                      _field(_gpsLngCtl, 'Longitude', Icons.gps_fixed,
+                          keyboard: const TextInputType.numberWithOptions(
+                              decimal: true, signed: true)),
                     ],
                     const SizedBox(height: 24),
 
                     // ── Notes ──
                     _sectionLabel(context, 'Notes'),
                     const SizedBox(height: 8),
-                    _field(
-                      _notesCtl,
-                      'Internal notes',
-                      Icons.notes,
-                      maxLines: 3,
-                    ),
+                    _field(_notesCtl, 'Internal notes', Icons.notes,
+                        maxLines: 3),
                     const SizedBox(height: 32),
 
                     FilledButton.icon(
@@ -575,8 +479,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                           ? const SizedBox(
                               height: 18,
                               width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                              child: CircularProgressIndicator(strokeWidth: 2))
                           : Icon(_isEdit ? Icons.save : Icons.store_outlined),
                       label: Text(_isEdit ? 'Save Changes' : 'Create Customer'),
                     ),
@@ -590,6 +493,8 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       ),
     );
   }
+
+  // ── Helpers ───────────────────────────────────────────────
 
   Widget _sectionLabel(BuildContext context, String text) => Text(
         text,
@@ -634,7 +539,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     ValueChanged<String?> onChanged,
   ) =>
       DropdownButtonFormField<String>(
-        value: value,
+        value: items.contains(value) ? value : null,
         isExpanded: true,
         decoration: InputDecoration(
           labelText: label,
@@ -642,21 +547,23 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
           prefixIcon: const Icon(Icons.arrow_drop_down),
         ),
         items: items
-            .map(
-              (e) => DropdownMenuItem(
-                value: e,
-                child: Text(e[0].toUpperCase() + e.substring(1)),
-              ),
-            )
+            .map((e) => DropdownMenuItem(
+                  value: e,
+                  child: Text(e[0].toUpperCase() + e.substring(1),
+                      overflow: TextOverflow.ellipsis),
+                ))
             .toList(),
         onChanged: onChanged,
       );
+
+  // ── Submit ────────────────────────────────────────────────
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSubmitting = true);
     final lat = double.tryParse(_gpsLatCtl.text.trim());
     final lng = double.tryParse(_gpsLngCtl.text.trim());
+
     if (_isEdit) {
       final s = context.read<CustomerBloc>().state;
       if (s is CustomerDetailLoaded) {
@@ -668,8 +575,9 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                   email: _emailCtl.text.trim(),
                   whatsappNumber: _whatsappCtl.text.trim(),
                   address: _addressCtl.text.trim(),
-                  city: _cityCtl.text.trim(),
-                  county: _countyCtl.text.trim(),
+                  city: _location.effectiveCity,
+                  county: _location.effectiveCounty,
+                  country: _location.country,
                   latitude: lat,
                   longitude: lng,
                   notes: _notesCtl.text.trim(),
@@ -692,14 +600,15 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                 email: _emailCtl.text.trim(),
                 whatsappNumber: _whatsappCtl.text.trim(),
                 address: _addressCtl.text.trim(),
-                city: _cityCtl.text.trim(),
-                county: _countyCtl.text.trim(),
+                city: _location.effectiveCity,
+                county: _location.effectiveCounty,
                 latitude: lat,
                 longitude: lng,
                 notes: _notesCtl.text.trim(),
                 contactName: _contactNameCtl.text.trim(),
                 contactRole: _contactRole,
                 contactPhone: _contactPhoneCtl.text.trim(),
+                // assignedOfficerId set automatically by CustomerBloc._onCreate
               ),
             ),
           );

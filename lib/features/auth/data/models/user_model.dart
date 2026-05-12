@@ -58,7 +58,8 @@ class UserModel extends UserEntity {
     required super.subscriptionStatus,
     super.createdAt,
     super.orgId,
-    super.orgName, // 👈 ADD THIS
+    super.orgName,
+    super.rootOrgId, // ← ADD
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -87,8 +88,9 @@ class UserModel extends UserEntity {
       name: effectiveName,
       email: json['email'] as String,
       phone: json['phone'] as String?,
-      orgId: json['org_id']?.toString(), // ← ADD THIS — reads from /auth/me
-      orgName: json['org_name'] as String?, // 👈 THIS FIXES EVERYTHING
+      orgId: json['org_id']?.toString(),
+      orgName: json['org_name'] as String?,
+      rootOrgId: json['root_org_id']?.toString(), // ← ADD
       isActive: json['is_active'] == true ||
           json['is_active'] == 1 ||
           json['status'] == 'active',
@@ -113,8 +115,9 @@ class UserModel extends UserEntity {
         'name': name,
         'email': email,
         'phone': phone,
-        'org_id': orgId, // ← ADD THIS — persisted in secure storage
+        'org_id': orgId,
         'org_name': orgName,
+        'root_org_id': rootOrgId, // ← ADD
         'is_active': isActive,
         'email_verified_at': emailVerifiedAt?.toIso8601String(),
         'primary_role': primaryRole == null

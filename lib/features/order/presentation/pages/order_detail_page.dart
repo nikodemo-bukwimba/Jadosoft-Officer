@@ -96,15 +96,19 @@ class _OrderBody extends StatelessWidget {
               ),
               if (item.customerId.isNotEmpty)
                 _Field('Customer ID', item.customerId),
-              _Field('Subtotal',
-                  'TZS ${item.subtotal.toStringAsFixed(0)}'),
+              _Field('Subtotal', 'TZS ${item.subtotal.toStringAsFixed(0)}'),
               if (item.shippingAmount > 0)
-                _Field('Shipping',
-                    'TZS ${item.shippingAmount.toStringAsFixed(0)}'),
+                _Field(
+                  'Shipping',
+                  'TZS ${item.shippingAmount.toStringAsFixed(0)}',
+                ),
               _Field('Total', 'TZS ${item.total.toStringAsFixed(0)}'),
               _Field('Currency', item.currency),
               _Field('Status', status.displayName),
               _Field('Placed', _formatDate(item.createdAt)),
+              // ── Officer who placed the order ─────────────
+              if (item.createdByName != null && item.createdByName!.isNotEmpty)
+                _Field('Placed by', item.createdByName!),
               if (item.confirmedAt != null)
                 _Field('Confirmed', _formatDate(item.confirmedAt!)),
               if (item.cancelledAt != null)
@@ -128,8 +132,7 @@ class _OrderBody extends StatelessWidget {
   bool _hasActions(OrderStatus s) =>
       s == OrderStatus.draft || s == OrderStatus.confirmed;
 
-  String _formatDate(DateTime dt) =>
-      '${dt.day}/${dt.month}/${dt.year}  '
+  String _formatDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}  '
       '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}';
 }
@@ -153,8 +156,7 @@ class _OfficerActionBar extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -177,8 +179,8 @@ class _OfficerActionBar extends StatelessWidget {
                     onPressed: () => _confirmOrder(context),
                     icon: const Icon(Icons.check_circle_outline, size: 18),
                     label: const Text('Confirm Order'),
-                    style: FilledButton.styleFrom(
-                        backgroundColor: Colors.green),
+                    style:
+                        FilledButton.styleFrom(backgroundColor: Colors.green),
                   ),
                 if (canCancel)
                   OutlinedButton.icon(
@@ -219,8 +221,7 @@ class _OfficerActionBar extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style:
-                FilledButton.styleFrom(backgroundColor: Colors.green),
+            style: FilledButton.styleFrom(backgroundColor: Colors.green),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Confirm'),
           ),
@@ -298,8 +299,7 @@ class _StatusBanner extends StatelessWidget {
               color: status.color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(_statusIcon(status),
-                color: status.color, size: 22),
+            child: Icon(_statusIcon(status), color: status.color, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -383,8 +383,7 @@ class _ItemsCard extends StatelessWidget {
             const SizedBox(height: 12),
             ...items.map(
               (item) => Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 child: Row(
                   children: [
                     Expanded(
@@ -401,14 +400,13 @@ class _ItemsCard extends StatelessWidget {
                               item.variantName != 'Default')
                             Text(
                               item.variantName,
-                              style: textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant),
+                              style: textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
                         ],
                       ),
                     ),
-                    Text('x${item.quantity}',
-                        style: textTheme.bodySmall),
+                    Text('x${item.quantity}', style: textTheme.bodySmall),
                     const SizedBox(width: 12),
                     Text(
                       'TZS ${item.subtotal.toStringAsFixed(0)}',
@@ -501,7 +499,9 @@ class _Field extends StatelessWidget {
             width: 110,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),

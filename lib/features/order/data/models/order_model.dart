@@ -27,15 +27,15 @@ class OrderItemModel extends OrderItemEntity {
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'product_id': productId,
-    'product_name': productName,
-    'variant_id': variantId,
-    'variant_name': variantName,
-    'quantity': quantity,
-    'unit_price': unitPrice.toString(),
-    'subtotal': subtotal.toString(),
-  };
+        'id': id,
+        'product_id': productId,
+        'product_name': productName,
+        'variant_id': variantId,
+        'variant_name': variantName,
+        'quantity': quantity,
+        'unit_price': unitPrice.toString(),
+        'subtotal': subtotal.toString(),
+      };
 }
 
 class OrderModel extends OrderEntity {
@@ -57,6 +57,8 @@ class OrderModel extends OrderEntity {
     required super.createdAt,
     super.confirmedAt,
     super.cancelledAt,
+    super.createdByName,
+    super.createdById,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
@@ -65,13 +67,14 @@ class OrderModel extends OrderEntity {
         .map((e) => OrderItemModel.fromJson(e as Map<String, dynamic>))
         .toList();
 
-    // customerId may come as buyer_org_id or metadata customer_id
-    final customerId =
-        (json['buyer_org_id'] ??
-                json['customer_id'] ??
-                json['metadata']?['customer_id'] ??
-                '')
-            .toString();
+    final customerId = (json['buyer_org_id'] ??
+            json['customer_id'] ??
+            json['metadata']?['customer_id'] ??
+            '')
+        .toString();
+
+    // ── Parse metadata for created_by fields ────────────────
+    final meta = _parseMeta(json['metadata']);
 
     return OrderModel(
       id: json['id']?.toString() ?? '',
@@ -98,6 +101,24 @@ class OrderModel extends OrderEntity {
       cancelledAt: json['cancelled_at'] != null
           ? DateTime.tryParse(json['cancelled_at'].toString())
           : null,
+      // ── Officer identity ─────────────────────────────────
+      createdByName: meta['created_by_name']?.toString() ??
+          json['created_by_name']?.toString(),
+      createdById: meta['created_by_id']?.toString() ??
+          json['created_by_id']?.toString(),
     );
+  }
+
+  static Map<String, dynamic> _parseMeta(dynamic raw) {
+    if (raw == null) return {};
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is String) {
+      try {
+        // ignore: avoid_dynamic_calls
+        final decoded = (raw as dynamic) is Map ? raw : null;
+        if (decoded != null) return decoded as Map<String, dynamic>;
+      } catch (_) {}
+    }
+    return {};
   }
 }

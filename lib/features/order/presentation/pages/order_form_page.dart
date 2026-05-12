@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../config/di/injection_container.dart';
+import '../../../../core/context/org_context.dart';
 import '../../../customer/domain/repositories/customer_repository.dart';
 import '../../../customer/data/models/customer_model.dart';
 import '../../../product/domain/repositories/product_repository.dart';
@@ -641,7 +642,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final items = _lineItems
         .map((e) => {
               'productId': e.product.id,
-              'variantId': e.product.defaultVariantId ?? e.product.id,
+              'variantId': (e.product.defaultVariantId != null &&
+                      e.product.defaultVariantId!.isNotEmpty)
+                  ? e.product.defaultVariantId!
+                  : e.product.id,
               'name': e.product.name,
               'unitPrice': e.product.price,
               'qty': e.quantity,
@@ -650,6 +654,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
         .toList();
 
     // Build effective paymentRef — append mobile payment info if provided
+    final orgContext = sl<OrgContext>();
+    final officerName =
+        orgContext.actorName ?? orgContext.rootOrgName ?? 'Officer';
+    final officerId = orgContext.actorId ?? orgContext.effectiveOrgId;
+
     final baseRef = _paymentRefController.text.trim();
     final mobileNote = _sendMobilePayment &&
             _paymentPhoneCtrl.text.trim().isNotEmpty
@@ -667,6 +676,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
               items: items,
               total: _calculatedTotal,
               paymentRef: effectiveRef.isEmpty ? null : effectiveRef,
+              // ── Officer identity ──────────────────────────
+              createdByName: officerName,
+              createdById: officerId,
             ),
           ),
         );

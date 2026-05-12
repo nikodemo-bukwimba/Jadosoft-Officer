@@ -27,33 +27,36 @@ class AccountSessionModel extends AccountSession {
         .toList();
 
     return AccountSessionModel(
-      token:       json['token'] as String,
-      user:        UserModel.fromJson(json['user'] as Map<String, dynamic>),
+      token: json['token'] as String,
+      user: UserModel.fromJson(json['user'] as Map<String, dynamic>),
       permissions: permissions,
-      savedAt:     DateTime.parse(json['saved_at'] as String),
+      savedAt: DateTime.parse(json['saved_at'] as String),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'token':       token,
-        'user':        UserModel(
-          id:                    user.id,
-          actorId:               user.actorId,
-          username:              user.username,
-          name:                  user.name,
-          email:                 user.email,
-          phone:                 user.phone,
-          isActive:              user.isActive,
-          emailVerifiedAt:       user.emailVerifiedAt,
-          primaryRole:           user.primaryRole,
-          roles:                 user.roles,
+        'token': token,
+        'user': UserModel(
+          id: user.id,
+          actorId: user.actorId,
+          username: user.username,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          isActive: user.isActive,
+          emailVerifiedAt: user.emailVerifiedAt,
+          primaryRole: user.primaryRole,
+          roles: user.roles,
           hasActiveSubscription: user.hasActiveSubscription,
-          subscriptionStatus:    user.subscriptionStatus,
-          createdAt:             user.createdAt,
+          subscriptionStatus: user.subscriptionStatus,
+          createdAt: user.createdAt,
+          orgId: user.orgId, // ← ADD (was missing)
+          orgName: user.orgName, // ← ADD (was missing)
+          rootOrgId: user.rootOrgId, // ← ADD
         ).toJson(),
         'permissions': permissions
             .map((p) => PermissionModel(
-                  id:   p.id,
+                  id: p.id,
                   name: p.name,
                   slug: p.slug,
                 ).toJson())
@@ -72,14 +75,14 @@ class AccountSessionModel extends AccountSession {
 
   /// Create from a fresh login response + fetched roles.
   factory AccountSessionModel.fromLoginResponse({
-    required String                 token,
-    required UserModel              user,
+    required String token,
+    required UserModel user,
     required List<PermissionEntity> permissions,
   }) =>
       AccountSessionModel(
-        token:       token,
-        user:        user,
+        token: token,
+        user: user,
         permissions: permissions,
-        savedAt:     DateTime.now(),
+        savedAt: DateTime.now(),
       );
 }

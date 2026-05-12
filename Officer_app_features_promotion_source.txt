@@ -1,7 +1,7 @@
 ﻿// ================================================================
 // features_promotion_source.txt
 // Project Type : Flutter/Dart
-// Generated    : 2026-04-27 16:39:14
+// Generated    : 2026-05-03 16:33:45
 // Files        : 27
 // Usage        : Upload to Claude Project documents as reference.
 // ================================================================
